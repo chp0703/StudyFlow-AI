@@ -1,0 +1,9 @@
+﻿Ma_loi,Muc_do,Layer,Tom_tat_loi,Nguoi_sua,DEV_da_fix,PR_hoac_Commit_SHA,QA_da_duyet,Ghi_chu
+F3-FIX-01,P1,FE,learningError() ở learningApi.ts bỏ qua errorText() do ApiError kế thừa Error -> rò thông báo lỗi tiếng Anh,,FALSE,,FALSE,Soi tĩnh từ main @ 02414eb; QA Hương kiểm tra cùng F3-M-HUONG-04
+F3-FIX-02,P1,FE,Modal 'Xoá tài liệu?' (MaterialsCard.tsx) không hiển thị error bên trong khi DELETE gặp 409 MATERIAL_IN_USE,,FALSE,,FALSE,Soi tĩnh từ main @ 02414eb; QA Hương kiểm tra cùng F3-M-HUONG-05
+F3-FIX-03,P1,FE,Khôi phục sau F5 ở LearningSession.tsx giữ mức HINT cũ dù đã có lượt ASK mới -> khóa nhầm 3/3 gợi ý,,FALSE,,FALSE,Soi tĩnh từ main @ 02414eb; QA Hùng kiểm tra cùng F3-M-HUNG-04
+F3-FIX-04,P0,FE,F5 khi phiên ở SUMMARY_PENDING mất modal tóm tắt và hiện nhầm 'Phiên học đã kết thúc.' (LearningSession.tsx),,FALSE,,FALSE,Soi tĩnh từ main @ 02414eb; QA Hiển kiểm tra cùng F3-M-HIEN-04
+F3-FIX-05,P1,FE + BE,uploadLearningMaterial thiếu retry:false (endpoints.ts); DeepSeekLearningModel chưa tắt thinking & kiểm finish_reason (answer.py),,FALSE,,FALSE,Soi tĩnh từ main @ 02414eb; kiểm tra bằng F3-UI-04 & F3-L08-01
+F3-FIX-06,P2,BE,write_learning trong chat.py đòi slots['topic'] khác rỗng dù ngay sau đó ghi đè bằng course_label/mặc định,,FALSE,,FALSE,Soi tĩnh từ main @ 02414eb; dùng chung với F2-FIX-03
+F3-FIX-07,P1,BE/RAG,"Ngưỡng 0.82 từ chối câu tiếng Việt không dấu (cos=0.7723-0.7736) & paraphrase không dấu (0.8159-0.8170) trong khi có dấu đạt 0.9087-0.9164",,FALSE,,FALSE,"Số liệu đo thật trong f3_qa_report_20261129_032604.json (chốt giữ 0.82 sang Bảng 5.1 hoặc hiệu chỉnh có hồi quy F3-L02-03)"
+F3-FIX-08,P1,BE,Race đa luồng FastTokenizer (RuntimeError: Already borrowed) ở embedding.py:102 khi embed_query chạy song song từ CCU=10,,FALSE,,FALSE,Phát hiện thực nghiệm trong run_f3_load_test.py (task-4518); bọc Lock quanh model.encode()
