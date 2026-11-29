@@ -83,6 +83,8 @@ export default function Study({
         {apiEnabled ? (
           <div className="study-container study-assessment-container">
             <AssessmentWorkspace
+              key={userId}
+              userId={userId}
               revisionScheduling={revisionScheduling}
               onRevisionTaskConfirmed={onRevisionTaskConfirmed}
               onOpenPlanner={onOpenPlanner}

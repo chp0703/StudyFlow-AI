@@ -146,9 +146,15 @@ class WriteLearningTests(unittest.TestCase):
         self.run_step(proc, intent("PROPOSE_REVISION", topic="x", priority=1.0, suggested_minutes=45))
         self.assertIs(type(proc.recs[0][2]["priority"]), int)
 
-    def test_missing_topic_and_invalid_slots_fail_the_step_without_calling_f2(self):
+    def test_missing_topic_still_uses_the_materials_own_topic(self):
+        proc = FakeProc([material(MAT_A, "so.pdf", course_label="Toán rời rạc")])
+        outcome, ref = self.run_step(proc, intent("CREATE_QUIZ"))
+        self.assertIsNone(outcome)
+        self.assertEqual(proc.drafts[0][2]["topic"], "Toán rời rạc")
+
+    def test_invalid_slots_fail_the_step_without_calling_f2(self):
         proc = FakeProc([material(MAT_A, "so.pdf")])
-        for item in (intent("CREATE_QUIZ"), intent("CREATE_QUIZ", topic="x", count=99),
+        for item in (intent("CREATE_QUIZ", topic="x", count=99),
                      intent("PROPOSE_REVISION", topic="x", suggested_minutes=5)):
             with self.subTest(item=item):
                 outcome, ref = self.run_step(proc, item)

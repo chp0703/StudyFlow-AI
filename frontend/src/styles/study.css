@@ -920,13 +920,13 @@
     var(--bg-page);
 }
 
-.main-content:has(.study-assessment-container) {
+.main-content:has(.study-page-wrapper:not([hidden]) .study-area-panel:not([hidden]) > .study-assessment-container) {
   height: auto;
   min-height: calc(100dvh - 58px);
   overflow: visible;
 }
 
-.study-page-wrapper:has(.study-assessment-container) {
+.study-page-wrapper:has(.study-area-panel:not([hidden]) > .study-assessment-container) {
   flex: 0 0 auto;
   min-height: 0;
 }

@@ -25,7 +25,7 @@ test("assessment workspace keeps one compact heading and four stages", () => {
 test("assessment layout uses natural page scrolling and compact controls", () => {
   assert.match(
     studyStyles,
-    /\.main-content:has\(\.study-assessment-container\)[\s\S]*?overflow: visible;/,
+    /\.main-content:has\(\.study-page-wrapper:not\(\[hidden\]\) \.study-area-panel:not\(\[hidden\]\) > \.study-assessment-container\)[\s\S]*?overflow: visible;/,
   )
   assert.match(studyStyles, /\.assessment-step \{[^}]*min-height: 48px;/)
   assert.match(studyStyles, /\.assessment-dropzone \{[^}]*min-height: 124px;/)

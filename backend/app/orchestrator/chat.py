@@ -266,10 +266,6 @@ class ChatProcessor:
             return self.outcome(cont, index, None, "FAILED", error=self.error(
                 "ACTION_REVIEW_REQUIRED", "Đang có một thao tác chờ xác nhận; hãy xác nhận hoặc hủy trước.")), None
         slots = item["slots"]
-        topic = slots.get("topic")
-        if not isinstance(topic, str) or not topic.strip():
-            return self.outcome(cont, index, None, "FAILED", error=self.error(
-                "INVALID_PARAMETER", "Bạn muốn ôn chủ đề nào? Hãy nêu tên chủ đề.")), None
         material = self.pick_material(ctx, slots.get("material"))
         # F3 materials carry one topic (their course label, else the default); F2 only accepts topics of the material.
         body = {"schema_version": "1.1", "conversation_id": conversation, "material_id": material["material_id"],

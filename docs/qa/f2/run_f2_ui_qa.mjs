@@ -54,7 +54,7 @@ async function runLayer1Checks() {
   const chatSrc = fs.readFileSync(path.join(BACKEND_DIR, "app", "orchestrator", "chat.py"), "utf8")
 
   // 1. F2-UI-01 / F2-FIX-01: candidate_details form must offer a Cancel/(Hủy) escape action
-  const detailsBlock = workspaceSrc.match(/recommendationState === "candidate_details"[\s\S]*?\n\s*\)\}/)?.[0] ?? ""
+  const detailsBlock = workspaceSrc.match(/\{recommendationState === "candidate_details" && \([\s\S]*?<\/form>/)?.[0] ?? ""
   const hasCancelInCandidateDetails =
     detailsBlock.length > 0 && /Hủy|Huỷ|REJECT|decideRecommendation/.test(detailsBlock)
   results.push({
@@ -70,8 +70,9 @@ async function runLayer1Checks() {
 
   // 2. F2-UI-02 / F2-FIX-02: study.css :has(.study-assessment-container) must scope :not([hidden])
   const hasScopedCss =
-    /\.main-content:has\(\.study-assessment-container:not\(\[hidden\]\)\)/.test(studyCssSrc) &&
-    /\.study-page-wrapper:has\(\.study-assessment-container:not\(\[hidden\]\)\)/.test(studyCssSrc)
+    // hidden sits on the ancestors (wrapper, tab panel), so the visible chain is what must be scoped.
+    /\.main-content:has\(.*:not\(\[hidden\]\).*\.study-assessment-container\)/.test(studyCssSrc) &&
+    /\.study-page-wrapper:has\(.*:not\(\[hidden\]\).*\.study-assessment-container\)/.test(studyCssSrc)
   results.push({
     test_id: "F2-UI-02",
     priority: "P2",

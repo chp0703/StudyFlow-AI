@@ -617,9 +617,7 @@ function summarizeBase(
           : command.arguments.change_type === "UPDATE"
             ? "Sửa"
             : "Thêm"
-      } ${
-        "giờ bận"
-      }`,
+      } ${"giờ bận"}`,
 
       ...windowSummary,
     }
@@ -715,6 +713,14 @@ function summarizeBase(
   return { title: "Thao tác đang chờ", details: [] }
 }
 
+const CONFIDENCE_LABELS: Record<string, string> = {
+  LOW: "Thấp",
+
+  MEDIUM: "Trung bình",
+
+  HIGH: "Cao",
+}
+
 export function summarize(
   p: ActionPresentation,
 
@@ -747,17 +753,17 @@ export function summarize(
       {
         label: "Giới hạn tin cậy",
 
-        value: `${r.confidence_limit.level}: ${r.confidence_limit.limitations.join(" ")}`,
+        value: `${CONFIDENCE_LABELS[r.confidence_limit.level] ?? r.confidence_limit.level}: ${r.confidence_limit.limitations.join(" ")}`,
       },
 
-      { label: "Lượt làm bài", value: r.evidence.attempt_ids.join(", ") },
+      { label: "Lượt làm bài", value: `${r.evidence.attempt_ids.length} lượt` },
 
       { label: "Thời lượng do bạn chọn", value: `${r.suggested_minutes} phút` },
 
       { label: "Ưu tiên do bạn chọn", value: String(r.priority) },
 
       ...(p.revision_source_chunks ?? []).map((c) => ({
-        label: `Nguồn trang ${c.page} (${c.chunk_id})`,
+        label: `Nguồn trang ${c.page}`,
 
         value: c.text,
       })),

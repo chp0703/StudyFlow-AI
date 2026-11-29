@@ -20,6 +20,11 @@ import Card from "../../components/ui/Card"
 import DecisionActions from "./DecisionActions"
 import QuizOverview from "./QuizOverview"
 import {
+  clearAssessmentSnapshot,
+  loadAssessmentSnapshot,
+  saveAssessmentSnapshot,
+} from "./assessmentRecovery"
+import {
   assessmentStageState,
   type AssessmentStage,
 } from "./assessmentProgress"
@@ -97,18 +102,36 @@ function readBase64(file: File): Promise<string> {
   })
 }
 
+function browserStorage() {
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
 export default function AssessmentWorkspace({
+  userId,
   revisionScheduling,
   onRevisionTaskConfirmed,
   onOpenPlanner,
   onRetryScheduling,
 }: {
+  userId: string
   revisionScheduling?: RevisionSchedulingState | null
   onRevisionTaskConfirmed?: (task: ApiTask) => void
   onOpenPlanner?: () => void
   onRetryScheduling?: () => void
 }) {
-  const [conversationId] = useState(() => crypto.randomUUID())
+  const [initialSnapshot] = useState(() => {
+    const storage = browserStorage()
+    return storage ? loadAssessmentSnapshot(storage, userId) : null
+  })
+  // The server ties a material to its upload conversation, so the id must survive F5.
+  const [conversationId] = useState(
+    () => initialSnapshot?.conversationId ?? crypto.randomUUID(),
+  )
+  const [hydrated, setHydrated] = useState(!initialSnapshot?.materialId)
   const [file, setFile] = useState<File | null>(null)
   const [topic, setTopic] = useState("")
   const [material, setMaterial] = useState<AssessmentMaterialDetailData | null>(
@@ -191,6 +214,78 @@ export default function AssessmentWorkspace({
   useEffect(() => {
     setSelectedQuizCount(defaultQuizQuestionCount(verified.length))
   }, [current?.material_id, verified.length])
+
+  useEffect(() => {
+    const snapshot = initialSnapshot
+    if (!snapshot?.materialId) return
+    const materialId = snapshot.materialId
+    let cancelled = false
+    void (async () => {
+      try {
+        const detail = await api.getAssessmentMaterial(
+          conversationId,
+          materialId,
+        )
+        const list = await api.listAssessmentQuestions({
+          material_id: materialId,
+        })
+        if (cancelled) return
+        setMaterial(detail.data)
+        setQuestions(list)
+        if (snapshot.stage === "practice" && snapshot.attempt) {
+          setAttempt(snapshot.attempt)
+          setAnswers(snapshot.answers)
+          setQuizIndex(snapshot.quizIndex)
+          setStage("practice")
+        } else if (snapshot.stage !== "materials") {
+          setStage("questions")
+        }
+      } catch {
+        const storage = browserStorage()
+        if (storage) clearAssessmentSnapshot(storage, userId)
+      } finally {
+        if (!cancelled) setHydrated(true)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+    // Runs once per mount; the snapshot is read-only initial state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    if (!hydrated) return
+    const storage = browserStorage()
+    if (!storage) return
+    if (!current) {
+      clearAssessmentSnapshot(storage, userId)
+      return
+    }
+    const resumable = stage === "practice" && attempt && !result
+    saveAssessmentSnapshot(storage, userId, {
+      conversationId,
+      materialId: current.material_id,
+      stage: resumable
+        ? "practice"
+        : stage === "materials"
+          ? "materials"
+          : "questions",
+      attempt: resumable ? attempt : null,
+      answers: resumable ? answers : {},
+      quizIndex: resumable ? quizIndex : 0,
+    })
+  }, [
+    hydrated,
+    userId,
+    conversationId,
+    current,
+    stage,
+    attempt,
+    result,
+    answers,
+    quizIndex,
+  ])
 
   function selectFile(nextFile: File | null) {
     setFile(nextFile)
@@ -507,9 +602,27 @@ export default function AssessmentWorkspace({
     }
   }
 
-  async function decideRecommendation(decision: "APPROVE" | "REJECT") {
-    if (!recommendationReference || busy) return
-    const fingerprint = decisionFingerprint(recommendationReference, decision)
+  // At candidate_details the reference was cleared on APPROVE; rebuild it from the draft candidate.
+  function candidateDetailsReference(): ActionReference | null {
+    const pending = recommendation?.pending_action
+    const candidate = recommendation?.candidate
+    if (!pending || !candidate || typeof pending.version !== "number")
+      return null
+    return {
+      action_id: pending.action_id,
+      action_version: pending.version,
+      target_type: "TASK_CANDIDATE",
+      target_id: candidate.candidate_id,
+      target_version: candidate.version,
+    }
+  }
+
+  async function decideRecommendation(
+    decision: "APPROVE" | "REJECT",
+    reference: ActionReference | null = recommendationReference,
+  ) {
+    if (!reference || busy) return
+    const fingerprint = decisionFingerprint(reference, decision)
     if (
       recommendationOperation.current &&
       recommendationOperation.current.fingerprint !== fingerprint
@@ -530,7 +643,7 @@ export default function AssessmentWorkspace({
     try {
       const reply = await api.decide(
         conversationId,
-        recommendationReference,
+        reference,
         decision,
         operation.key,
       )
@@ -567,7 +680,11 @@ export default function AssessmentWorkspace({
         recommendationOperation.current = null
         setRecommendationReference(null)
         setRecommendationState("rejected")
-        setNotice("Đã từ chối đề xuất ôn tập.")
+        setNotice(
+          recommendationState === "candidate_details"
+            ? "Đã hủy công việc ôn tập nháp."
+            : "Đã từ chối đề xuất ôn tập.",
+        )
         return
       }
 
@@ -1725,6 +1842,19 @@ export default function AssessmentWorkspace({
                           />
                         </label>
                       </div>
+                      <Button
+                        className="secondary assessment-reject"
+                        type="button"
+                        onClick={() =>
+                          void decideRecommendation(
+                            "REJECT",
+                            candidateDetailsReference(),
+                          )
+                        }
+                        disabled={Boolean(busy)}
+                      >
+                        Hủy
+                      </Button>
                       <Button
                         className="primary"
                         type="submit"

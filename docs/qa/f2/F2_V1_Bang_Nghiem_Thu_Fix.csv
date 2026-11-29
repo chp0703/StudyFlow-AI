@@ -1,5 +1,5 @@
 ﻿Ma_loi,Muc_do,Layer,Tom_tat_loi,Nguoi_sua,DEV_da_fix,PR_hoac_Commit_SHA,QA_da_duyet,Ghi_chu
-F2-FIX-01,P1,FE,candidate_details ở AssessmentWorkspace.tsx thiếu nút (Hủy) gây nguy cơ kẹt 409 ACTION_REVIEW_REQUIRED,,FALSE,,FALSE,Soi tĩnh từ main @ 02414eb; QA Hương kiểm tra cùng F2-M-HUONG-04
-F2-FIX-02,P2,FE CSS,Selector .main-content:has(.study-assessment-container) ở study.css thiếu :not([hidden]),,FALSE,,FALSE,Soi tĩnh từ main @ 02414eb; QA Hiển kiểm tra cùng F2-M-HIEN-05
-F2-FIX-03,P1,FE + BE,Thẻ đề xuất ôn tập qua Chat rò nhãn 'LOW:' và UUID thô (mappers.ts); chat.py đòi slots['topic'] dù tự ghi đè,,FALSE,,FALSE,Soi tĩnh từ main @ 02414eb; QA Khang kiểm tra cùng F2-M-KHANG-02
-F2-FIX-04,P1,FE,Bấm F5 ở Bước 2-4 AssessmentWorkspace làm mất trạng thái bước/lượt làm đang dở,,FALSE,,FALSE,Soi tĩnh từ main @ 02414eb; QA Hiển kiểm tra cùng F2-M-HIEN-04
+F2-FIX-01,P1,FE,candidate_details ở AssessmentWorkspace.tsx thiếu nút (Hủy) gây nguy cơ kẹt 409 ACTION_REVIEW_REQUIRED,Khôi,TRUE,,FALSE,Soi tĩnh từ main @ 02414eb; QA Hương kiểm tra cùng F2-M-HUONG-04
+F2-FIX-02,P2,FE CSS,Selector .main-content:has(.study-assessment-container) ở study.css thiếu :not([hidden]),Khôi,TRUE,,FALSE,Soi tĩnh từ main @ 02414eb; QA Hiển kiểm tra cùng F2-M-HIEN-05
+F2-FIX-03,P1,FE + BE,Thẻ đề xuất ôn tập qua Chat rò nhãn 'LOW:' và UUID thô (mappers.ts); chat.py đòi slots['topic'] dù tự ghi đè,Khôi,TRUE,,FALSE,Soi tĩnh từ main @ 02414eb; QA Khang kiểm tra cùng F2-M-KHANG-02
+F2-FIX-04,P1,FE,Bấm F5 ở Bước 2-4 AssessmentWorkspace làm mất trạng thái bước/lượt làm đang dở,Khôi,TRUE,,FALSE,Soi tĩnh từ main @ 02414eb; QA Hiển kiểm tra cùng F2-M-HIEN-04
