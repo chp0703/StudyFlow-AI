@@ -62,7 +62,7 @@ async function runLayer1Checks() {
 
   // 1. F3-UI-01 / F3-FIX-01: learningError() must NOT let `error instanceof Error` shadow ApiError into raw English messages
   const errFnBlock = learningApiSrc.match(/export function learningError\([\s\S]*?\n\}/)?.[0] ?? ""
-  const skipsErrorTextForApiError = /error instanceof Error \? error\.message : errorText\(error\)/.test(errFnBlock)
+  const skipsErrorTextForApiError = !/return errorText\(error\)\r?\n  \}/.test(errFnBlock)
   results.push({
     test_id: "F3-UI-01",
     priority: "P1",

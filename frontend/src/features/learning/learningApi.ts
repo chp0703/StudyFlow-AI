@@ -77,10 +77,16 @@ export function formatMaterialError(material: DailyLearningMaterial) {
 
 export function learningError(error: unknown) {
   if (error instanceof ApiError) {
+    if (error.message === "F3 material quota reached.")
+      return "Bạn đã đạt giới hạn 20 tài liệu. Hãy xoá bớt rồi thử lại."
+    if (error.message === "Material is still indexing.")
+      return "Tài liệu đang lập chỉ mục. Hãy thử lại sau."
     if (error.status === 413) return "Tệp không được vượt quá 5 MiB."
     if (error.status === 415) return "Định dạng tài liệu chưa được hỗ trợ."
     if (error.status === 503)
       return "Trợ lý AI tạm thời không khả dụng. Hãy thử lại sau."
+    if (/[À-ỹ]/u.test(error.message)) return error.message
+    return errorText(error)
   }
   return error instanceof Error ? error.message : errorText(error)
 }

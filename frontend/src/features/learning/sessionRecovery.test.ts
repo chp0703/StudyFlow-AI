@@ -1,6 +1,9 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import {
+  clearSummaryKey,
+  loadSummaryKey,
+  saveSummaryKey,
   clearLearningSessionId,
   learningSessionKey,
   loadLearningSessionId,
@@ -27,4 +30,14 @@ test("session recovery is user-scoped and stores only the session id", () => {
   )
   clearLearningSessionId(storage, "user-a")
   assert.equal(loadLearningSessionId(storage, "user-a"), null)
+})
+
+test("summary key is user- and session-scoped and clears after the decision", () => {
+  const storage = memoryStorage()
+  saveSummaryKey(storage, "user-a", "session-1", "key-1")
+  assert.equal(loadSummaryKey(storage, "user-a", "session-1"), "key-1")
+  assert.equal(loadSummaryKey(storage, "user-a", "session-2"), null)
+  assert.equal(loadSummaryKey(storage, "user-b", "session-1"), null)
+  clearSummaryKey(storage, "user-a")
+  assert.equal(loadSummaryKey(storage, "user-a", "session-1"), null)
 })

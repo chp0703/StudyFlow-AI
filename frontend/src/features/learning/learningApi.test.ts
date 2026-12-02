@@ -1,11 +1,13 @@
 import assert from "node:assert/strict"
 import test from "node:test"
+import { ApiError } from "../../api/client.ts"
 import type {
   DailyLearningMaterial,
   DailyLearningTurn,
 } from "../../api/types.ts"
 import {
   MAX_MATERIAL_BYTES,
+  learningError,
   mapLearningTurn,
   materialStatus,
   validateMaterialFile,
@@ -93,5 +95,18 @@ test("material status and upload validation match the Daily Learning contract", 
       type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     })!,
     /PDF, TXT hoặc Markdown/,
+  )
+})
+
+test("learningError maps English quota text and keeps Vietnamese server text", () => {
+  const body = (code: string, message: string) =>
+    ({ code, message, field: null, details: {}, retryable: false }) as never
+  assert.match(
+    learningError(new ApiError(409, body("TIME_CONFLICT", "F3 material quota reached."))),
+    /giới hạn 20 tài liệu/,
+  )
+  assert.equal(
+    learningError(new ApiError(409, body("TIME_CONFLICT", "Tài liệu đang được Assessment sử dụng."))),
+    "Tài liệu đang được Assessment sử dụng.",
   )
 })

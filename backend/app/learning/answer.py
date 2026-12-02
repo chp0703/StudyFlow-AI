@@ -37,7 +37,8 @@ HINT_LEVEL_GUIDANCE = {
     ),
     2: (
         "Mức 2 (chỉ đoạn/trang cần đọc): Chỉ rõ sinh viên cần đọc lại phần hoặc trang nào trong tài liệu "
-        "và điểm mấu chốt cần chú ý ở đó, kèm citation_ids hợp lệ; vẫn KHÔNG đưa đáp án hoàn chỉnh."
+        "và điểm mấu chốt cần chú ý ở đó, kèm citation_ids hợp lệ; chỉ nêu số trang, KHÔNG nhắc chunk_id/UUID; "
+        "vẫn KHÔNG đưa đáp án hoàn chỉnh."
     ),
     3: (
         "Mức 3 (các bước giải gần hoàn chỉnh): Trình bày các bước giải/lập luận gần hoàn chỉnh dựa trên tài liệu "
@@ -230,6 +231,20 @@ def build_hint_messages(
     ]
 
 
+_UUID_RE = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.IGNORECASE)
+
+
+def _scrub_chunk_ids(text: str, chunk_map: dict[str, dict[str, Any]]) -> str:
+    """The model sometimes quotes raw chunk ids; students only need the page."""
+    for cid, chunk in chunk_map.items():
+        text = re.sub(
+            rf"(?i)(?:\bchunk(?:_id)?\s*[:=]?\s*)?[\"'`]?\b{cid[:8]}[0-9a-f-]*(?:\.{{3}}|…)?[\"'`]?",
+            f"trang {chunk['page']}",
+            text,
+        )
+    return _UUID_RE.sub("", text).strip()
+
+
 def normalize_learning_answer(
     raw: object,
     retrieved_chunks: list[dict[str, Any]],
@@ -277,6 +292,7 @@ def normalize_learning_answer(
     if not supported_flag or not citations or not answer_text:
         return NormalizedAnswer(UNSUPPORTED_ANSWER, [], False, model, prompt_version)
 
+    answer_text = _scrub_chunk_ids(answer_text, chunk_map)
     return NormalizedAnswer(answer_text, citations, True, model, prompt_version)
 
 
@@ -310,6 +326,7 @@ class DeepSeekLearningModel:
             "temperature": 0,
             "max_tokens": self.max_tokens,
             "response_format": {"type": "json_object"},
+            "thinking": {"type": "disabled"},
             "messages": messages,
         }
         try:
@@ -331,6 +348,8 @@ class DeepSeekLearningModel:
             choices = envelope.get("choices")
             if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
                 raise LearningModelError("Thiếu choices trong phản hồi mô hình.")
+            if choices[0].get("finish_reason") != "stop":
+                raise LearningModelError("Phản hồi mô hình chưa hoàn tất.")
             message = choices[0].get("message")
             if not isinstance(message, dict) or not isinstance(message.get("content"), str):
                 raise LearningModelError("Thiếu nội dung trả lời từ mô hình.")

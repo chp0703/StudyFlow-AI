@@ -47,6 +47,7 @@ test("M0 material endpoints preserve contract paths, bodies, and idempotency", a
     content_base64: "aGk=",
   })
   assert.equal(calls[0].options.idempotencyKey, "upload-key-123456")
+  assert.equal(calls[0].options.retry, false)
   assert.deepEqual(calls[1].options.query, { limit: 20, cursor: undefined })
   assert.equal(calls[2].path, "/v1/materials/mat%2F1")
   assert.equal(calls[3].method, "DELETE")

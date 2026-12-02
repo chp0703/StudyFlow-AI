@@ -309,6 +309,7 @@ export default function MaterialsCard({
                       disabled={Boolean(busy)}
                       onClick={() => {
                         deleteKey.current = ""
+                        setError("")
                         setDeleteTarget(material)
                       }}
                     >
@@ -353,6 +354,11 @@ export default function MaterialsCard({
               Bạn sắp xoá <strong>{deleteTarget.filename}</strong>. Lịch sử
               trích dẫn vẫn được giữ dưới nhãn “Tài liệu đã xoá”.
             </p>
+            {error && (
+              <p className="learning-inline-message is-error" role="alert">
+                {error}
+              </p>
+            )}
             <div className="learning-modal-actions">
               <Button
                 className="secondary"

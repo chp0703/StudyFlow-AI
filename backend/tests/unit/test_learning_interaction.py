@@ -316,19 +316,68 @@ class TestDeepSeekLearningModel(unittest.TestCase):
             model.generate([{"role": "user", "content": "hi"}])
 
     def test_parses_valid_json_and_rejects_duplicate_keys(self):
-        payload = {"choices": [{"message": {"content": json.dumps({"answer": "OK", "citation_ids": [], "supported": False})}}]}
+        payload = {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps({"answer": "OK", "citation_ids": [], "supported": False})}}]}
         transport = httpx.MockTransport(lambda req: httpx.Response(200, json=payload))
         model = DeepSeekLearningModel("https://api.deepseek.com/v1", "sk-test", "deepseek-chat", transport)
         parsed, name = model.generate([{"role": "user", "content": "hi"}])
         self.assertEqual(name, "deepseek-chat")
         self.assertEqual(parsed["supported"], False)
 
-        dup = {"choices": [{"message": {"content": '{"answer":"a","answer":"b","citation_ids":[],"supported":false}'}}]}
+        dup = {"choices": [{"finish_reason": "stop", "message": {"content": '{"answer":"a","answer":"b","citation_ids":[],"supported":false}'}}]}
         dup_model = DeepSeekLearningModel(
             "https://api.deepseek.com/v1", "sk-test", "deepseek-chat", httpx.MockTransport(lambda req: httpx.Response(200, json=dup))
         )
         with self.assertRaises(LearningModelError):
             dup_model.generate([{"role": "user", "content": "hi"}])
+
+    def test_thinking_is_disabled_and_incomplete_generation_is_rejected(self):
+        sent = []
+
+        def handler(req):
+            sent.append(json.loads(req.content))
+            return httpx.Response(200, json={"choices": [{"finish_reason": "length", "message": {"content": "{}"}}]})
+
+        model = DeepSeekLearningModel("https://api.deepseek.com/v1", "sk-test", "deepseek-chat", httpx.MockTransport(handler))
+        with self.assertRaises(LearningModelError):
+            model.generate([{"role": "user", "content": "hi"}])
+        self.assertEqual(sent[0]["thinking"], {"type": "disabled"})
+
+
+class TestChunkIdScrub(unittest.TestCase):
+    def test_raw_chunk_id_prefixes_become_page_references(self):
+        from backend.app.learning.answer import normalize_learning_answer
+
+        c1, c2 = "cb3e6650-1111-4111-8111-111111111111", "a8ac094e-2222-4222-8222-222222222222"
+        mat = "00000000-0000-4000-8000-000000000001"
+        chunks = [{"chunk_id": c1, "material_id": mat, "page": 1}, {"chunk_id": c2, "material_id": mat, "page": 3}]
+        raw = {"answer": "Đọc chunk cb3e6650... và a8ac094e... rồi thử lại.", "citation_ids": [c1], "supported": True}
+        result = normalize_learning_answer(raw, chunks, model="m", prompt_version="p")
+        self.assertEqual(result.content, "Đọc trang 1 và trang 3 rồi thử lại.")
+
+
+class TestEncodeLock(unittest.TestCase):
+    def test_concurrent_embedding_never_enters_the_model_twice(self):
+        import threading
+        import time
+
+        from backend.app.learning.embedding import embed_passages
+
+        state = {"inside": 0, "overlap": False}
+
+        class Model:
+            def encode(self, batch, **kwargs):
+                state["inside"] += 1
+                state["overlap"] = state["overlap"] or state["inside"] > 1
+                time.sleep(0.01)
+                state["inside"] -= 1
+                return [[1.0] + [0.0] * 383 for _ in batch]
+
+        threads = [threading.Thread(target=lambda: embed_passages(["a"], model=Model())) for _ in range(8)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertFalse(state["overlap"])
 
 
 if __name__ == "__main__":
