@@ -104,11 +104,33 @@ const infoModals: Record<string, ModalInfo> = {
 }
 
 export default function App() {
-  const [page, setPage] = useState("Assistant")
+  const [page, setPage] = useState(() => {
+    try {
+      const saved = localStorage.getItem("studyflow_page")
+      return saved === "Planner" || saved === "Study" ? saved : "Assistant"
+    } catch {
+      return "Assistant"
+    }
+  })
 
   const [studyArea, setStudyArea] = useState<"assessment" | "learning">(
-    "assessment",
+    () => {
+      try {
+        return localStorage.getItem("studyflow_study_area") === "learning"
+          ? "learning"
+          : "assessment"
+      } catch {
+        return "assessment"
+      }
+    },
   )
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("studyflow_page", page)
+      localStorage.setItem("studyflow_study_area", studyArea)
+    } catch {}
+  }, [page, studyArea])
 
   const [learningEntry, setLearningEntry] = useState<{
     blockId: string

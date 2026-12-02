@@ -18,6 +18,10 @@ def material(material_id, filename, status="READY", course_label=None):
     return {"material_id": material_id, "filename": filename, "status": status, "course_label": course_label}
 
 
+def stat(material_id, topic, errors, last):
+    return {"material_id": material_id, "topic": topic, "error_count": errors, "last_attempt_at": last}
+
+
 def intent(kind, **slots):
     return {"intent": kind, "slots": slots, "raw_expressions": {}, "ambiguities": []}
 
@@ -25,8 +29,9 @@ def intent(kind, **slots):
 class FakeProc:
     """Replaces only the database/F2 boundary used by ChatProcessor."""
 
-    def __init__(self, materials=None, active=None):
+    def __init__(self, materials=None, active=None, stats=None):
         self.materials, self.active = materials or [], active
+        self.stats = stats if stats is not None else [stat(MAT_A, "Mạng máy tính", 3, "2026-12-01T10:00:00Z")]
         self.steps, self.drafts, self.recs = [], [], []
         self.questions_ops = SimpleNamespace(generate_drafts=self._drafts)
         self.recommendations_ops = SimpleNamespace(create=self._rec)
@@ -35,6 +40,8 @@ class FakeProc:
         self.steps.append((operation, arguments))
         if operation == "list_learning_materials":
             return {"data": {"materials": self.materials, "has_more": False}}
+        if operation == "get_topic_stats":
+            return {"data": {"material_id": None, "items": self.stats}}
         raise AssertionError(operation)
 
     def workflow_context(self, ctx, conversation, action_id, key, tolerate_absent):
@@ -140,6 +147,26 @@ class WriteLearningTests(unittest.TestCase):
         _, _, body, record_message = proc.recs[0]
         self.assertEqual((body["suggested_minutes"], body["priority"], record_message), (30, 0.5, False))
         self.assertEqual(ref["target_type"], "PENDING_ACTION")
+
+    def test_revision_uses_the_topic_and_material_the_quiz_was_taken_on(self):
+        proc = FakeProc([material(MAT_A, "f3.pdf")], stats=[
+            stat(MAT_B, "Cũ", 2, "2026-11-01T10:00:00Z"), stat(MAT_B, "Mạng máy tính", 3, "2026-12-01T10:00:00Z"),
+            stat(MAT_A, "Sạch", 0, "2026-12-02T10:00:00Z")])
+        outcome, _ = self.run_step(proc, intent("PROPOSE_REVISION"))
+        self.assertIsNone(outcome)
+        body = proc.recs[0][2]
+        self.assertEqual((body["material_id"], body["topic"]), (MAT_B, "Mạng máy tính"))
+
+    def test_revision_prefers_the_spoken_topic(self):
+        proc = FakeProc(stats=[stat(MAT_A, "Toán", 2, "2026-12-02T10:00:00Z"), stat(MAT_B, "Mạng máy tính", 1, "2026-11-01T10:00:00Z")])
+        self.run_step(proc, intent("PROPOSE_REVISION", topic="mạng máy tính"))
+        self.assertEqual(proc.recs[0][2]["material_id"], MAT_B)
+
+    def test_revision_without_wrong_answers_is_a_clear_error(self):
+        proc = FakeProc(stats=[stat(MAT_A, "Sạch", 0, "2026-12-02T10:00:00Z")])
+        with self.assertRaises(Exception) as caught:
+            self.run_step(proc, intent("PROPOSE_REVISION"))
+        self.assertEqual(caught.exception.error["code"], "INVALID_PARAMETER")
 
     def test_priority_one_is_sent_as_integer_one(self):
         proc = FakeProc([material(MAT_A, "so.pdf")])

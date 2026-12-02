@@ -266,10 +266,13 @@ class ChatProcessor:
             return self.outcome(cont, index, None, "FAILED", error=self.error(
                 "ACTION_REVIEW_REQUIRED", "Đang có một thao tác chờ xác nhận; hãy xác nhận hoặc hủy trước.")), None
         slots = item["slots"]
-        material = self.pick_material(ctx, slots.get("material"))
-        # F3 materials carry one topic (their course label, else the default); F2 only accepts topics of the material.
-        body = {"schema_version": "1.1", "conversation_id": conversation, "material_id": material["material_id"],
-                "topic": material.get("course_label") or DEFAULT_MATERIAL_TOPIC}
+        if item["intent"] == "CREATE_QUIZ":
+            material = self.pick_material(ctx, slots.get("material"))
+            # F3 materials carry one topic (their course label, else the default); F2 only accepts topics of the material.
+            target = {"material_id": material["material_id"], "topic": material.get("course_label") or DEFAULT_MATERIAL_TOPIC}
+        else:
+            target = self.pick_revision_topic(ctx, slots.get("material"), slots.get("topic"))
+        body = {"schema_version": "1.1", "conversation_id": conversation, **target}
         receipt = {"action_id": action_id, "message_id": message_id}
         step_key = child_key(key, f"learning{index}")
         if item["intent"] == "CREATE_QUIZ":
@@ -289,6 +292,19 @@ class ChatProcessor:
             return self.outcome(cont, index, None, "FAILED", error=self.error(
                 "INVALID_PARAMETER", payload.get("message") or "Không tạo được thao tác chờ xác nhận.")), None
         return None, payload["action_reference"]
+
+    def pick_revision_topic(self, ctx, name, topic=None):
+        """Chủ đề có câu sai gần nhất trên mọi tài liệu của người dùng (F2 hoặc F3), khớp tên tài liệu nếu được nêu."""
+        items = self.proc.step(ctx, "get_topic_stats", {"material_id": None})["data"]["items"]
+        wrong = [i for i in items if i["error_count"] > 0]
+        for hint in (topic, name):  # the spoken topic is the best hint, the file name is the fallback
+            if isinstance(hint, str) and hint.strip():
+                named = [i for i in wrong if hint.strip().lower() in i["topic"].lower()]
+                wrong = named or wrong
+        if not wrong:
+            raise Terminal("INVALID_PARAMETER", "Bạn chưa có câu trả lời sai hợp lệ nào để đề xuất ôn tập. Hãy làm bài luyện tập trước.")
+        best = max(wrong, key=lambda i: i["last_attempt_at"] or "")
+        return {"material_id": best["material_id"], "topic": best["topic"]}
 
     def pick_material(self, ctx, name):
         """Một tài liệu học đã index: khớp theo tên nếu người dùng nêu, tự chọn khi chỉ có một."""

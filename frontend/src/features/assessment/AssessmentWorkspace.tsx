@@ -1929,9 +1929,20 @@ export default function AssessmentWorkspace({
                     </div>
                   )}
                   {recommendationState === "rejected" && (
-                    <p className="assessment-recommendation-state">
-                      Đề xuất hoặc công việc nháp đã bị từ chối.
-                    </p>
+                    <div className="assessment-recommendation-state">
+                      <p>Đề xuất hoặc công việc nháp đã bị từ chối.</p>
+                      <Button
+                        className="secondary"
+                        onClick={() => {
+                          setRecommendation(null)
+                          setRecommendationReference(null)
+                          setRecommendationState("ready")
+                          recommendationOperation.current = null
+                        }}
+                      >
+                        Tạo đề xuất mới
+                      </Button>
+                    </div>
                   )}
                   {recommendationState === "stale" && (
                     <p className="assessment-recommendation-state" role="alert">

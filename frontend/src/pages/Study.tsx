@@ -29,9 +29,16 @@ export default function Study({
   onRetryScheduling?: () => void
   onAreaChange?: (area: StudyArea) => void
 }) {
-  const [area, setArea] = useState<StudyArea>(
-    plannerBlockId ? "learning" : "assessment",
-  )
+  const [area, setArea] = useState<StudyArea>(() => {
+    if (plannerBlockId) return "learning"
+    try {
+      return localStorage.getItem("studyflow_study_area") === "learning"
+        ? "learning"
+        : "assessment"
+    } catch {
+      return "assessment"
+    }
+  })
 
   useEffect(() => {
     if (plannerBlockId) setArea("learning")
