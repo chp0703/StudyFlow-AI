@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from typing import Any, Callable
 
 from fastapi.concurrency import run_in_threadpool
@@ -32,6 +33,90 @@ from .summary import SummaryNormalizationError, build_summary_messages, normaliz
 
 log = logging.getLogger(__name__)
 DEFAULT_RETRIEVAL_K = 6
+_FOLLOWUP_MAX_CHARS = 180
+_FOLLOWUP_MAX_WORDS = 14
+_CHOICE_REPLY_RE = re.compile(r"(?:^|[\n,;\s])\d+[.):\-\s]+[a-dA-D](?:$|[\s.,;)])")
+_QUESTION_OPTION_RE = re.compile(r"\bcâu\s*\d+\b[^?\n]{0,24}\b[a-dA-D]\b")
+_STANDALONE_OPTIONS_RE = re.compile(r"^[a-dA-D](?:\s*[,;/\-\s]\s*[a-dA-D]){0,9}$")
+_QUESTION_REF_RE = re.compile(r"\bcâu\s*\d+\b")
+_FOLLOWUP_CUES = (
+    "đáp án",
+    "lời giải",
+    "câu trên",
+    "các câu trên",
+    "các câu đó",
+    "mấy câu trên",
+    "mấy câu đó",
+    "4 câu trên",
+    "4 câu đó",
+    "những câu trên",
+    "những câu đó",
+    "vừa rồi",
+    "ở trên",
+    "phần trên",
+    "ý trên",
+    "giải thích thêm",
+    "giải thích rõ",
+    "giải thích lại",
+    "chi tiết hơn",
+    "nói rõ hơn",
+    "cho ví dụ",
+    "chấm giúp",
+    "kiểm tra giúp",
+    "đúng không",
+    "có đúng",
+    "sai chỗ nào",
+    "câu này",
+    "bài này",
+    "đoạn này",
+    "câu hỏi trên",
+)
+
+
+def _is_quiz_choice_reply(text: str) -> bool:
+    """Return True if the message is a short multiple-choice or numbered option submission."""
+    cleaned = text.strip()
+    if not cleaned or len(cleaned) > _FOLLOWUP_MAX_CHARS:
+        return False
+    lower = cleaned.lower()
+    return bool(
+        _CHOICE_REPLY_RE.search(cleaned)
+        or _QUESTION_OPTION_RE.search(lower)
+        or _STANDALONE_OPTIONS_RE.fullmatch(cleaned)
+    )
+
+
+def _is_referential_followup(text: str) -> bool:
+    """Return True only for short quiz choices or explicit back-references to prior turns."""
+    cleaned = text.strip()
+    if not cleaned or len(cleaned) > _FOLLOWUP_MAX_CHARS:
+        return False
+    if _is_quiz_choice_reply(cleaned):
+        return True
+    if len(cleaned.split()) > _FOLLOWUP_MAX_WORDS:
+        return False
+    lower = cleaned.lower()
+    return _QUESTION_REF_RE.search(lower) is not None or any(cue in lower for cue in _FOLLOWUP_CUES)
+
+
+def _find_grounded_anchor_question(turns: list[dict[str, Any]]) -> str | None:
+    """Find the most recent supported ASK question (preferring a substantive anchor over bare follow-ups)."""
+    ordered = sorted(turns, key=lambda turn: int(turn.get("ordinal", 0)))
+    pending_user_ask: str | None = None
+    latest_any_supported: str | None = None
+    latest_substantive_supported: str | None = None
+    for turn in ordered:
+        role = turn.get("role")
+        kind = turn.get("kind")
+        if role == "USER" and kind == "ASK":
+            pending_user_ask = str(turn.get("content") or "").strip() or None
+        elif role == "ASSISTANT" and kind == "ASK":
+            if turn.get("supported") is True and pending_user_ask:
+                latest_any_supported = pending_user_ask
+                if not _is_referential_followup(pending_user_ask):
+                    latest_substantive_supported = pending_user_ask
+            pending_user_ask = None
+    return latest_substantive_supported or latest_any_supported
 
 def _require_owner(session: dict[str, Any], ctx) -> None:
     # RLS already scopes rows to the caller; a foreign row means the RPC broke that guarantee.
@@ -93,6 +178,58 @@ class LearningSessionOperations:
             _require_owner(session, ctx)
         return result_response(result, ctx.request_id, schema="DailyLearningSessionReadResult", statuses=LEARNING_STATUS)
 
+    async def _search_chunks(
+        self,
+        ctx,
+        session_id: str,
+        query_text: str,
+    ) -> tuple[Any | None, list[dict[str, Any]]]:
+        """Embed a query string and fetch matching session material chunks."""
+        try:
+            query_vector = await run_in_threadpool(self.embedder, query_text)
+        except IndexingError:
+            raise ApiError(
+                "SERVICE_UNAVAILABLE",
+                "Dịch vụ embedding hiện không khả dụng.",
+                status=503,
+                retryable=True,
+                retry_after=1,
+            ) from None
+        except Exception:
+            log.error("Learning query embedding failed request_id=%s", ctx.request_id)
+            raise ApiError(
+                "SERVICE_UNAVAILABLE",
+                "Không thể tạo vector truy vấn lúc này.",
+                status=503,
+                retryable=True,
+                retry_after=1,
+            ) from None
+
+        embedding_literal = json.dumps(query_vector, allow_nan=False, separators=(",", ":"))
+        retrieved = await run_in_threadpool(
+            self.rpc,
+            ctx,
+            "search_learning_material_chunks",
+            {
+                "session_id": session_id,
+                "query_embedding": embedding_literal,
+                "query_text": query_text,
+                "k": DEFAULT_RETRIEVAL_K,
+            },
+        )
+        if retrieved["outcome"] == "ERROR":
+            return (
+                result_response(
+                    retrieved,
+                    ctx.request_id,
+                    schema="DailyLearningTurnResult",
+                    statuses=LEARNING_STATUS,
+                    write=True,
+                ),
+                [],
+            )
+        return None, retrieved["data"]["chunks"]
+
     async def add_turn(self, ctx, key: str, session_id: str, body: dict[str, Any]):
         if not contract.is_valid("DailyLearningTurnRequest", body):
             raise ApiError("INVALID_PARAMETER", "Yêu cầu lượt học không đúng định dạng.", status=400)
@@ -139,42 +276,31 @@ class LearningSessionOperations:
             hint_level = target.hint_level
             prior_answer = target.prior_answer
 
-        try:
-            query_vector = await run_in_threadpool(self.embedder, target_question)
-        except IndexingError:
-            raise ApiError(
-                "SERVICE_UNAVAILABLE",
-                "Dịch vụ embedding hiện không khả dụng.",
-                status=503,
-                retryable=True,
-                retry_after=1,
-            ) from None
-        except Exception:
-            log.error("Learning query embedding failed request_id=%s", ctx.request_id)
-            raise ApiError(
-                "SERVICE_UNAVAILABLE",
-                "Không thể tạo vector truy vấn lúc này.",
-                status=503,
-                retryable=True,
-                retry_after=1,
-            ) from None
-
-        embedding_literal = json.dumps(query_vector, allow_nan=False, separators=(",", ":"))
-        retrieved = await run_in_threadpool(
-            self.rpc,
-            ctx,
-            "search_learning_material_chunks",
-            {
-                "session_id": session_id,
-                "query_embedding": embedding_literal,
-                "query_text": target_question,
-                "k": DEFAULT_RETRIEVAL_K,
-            },
+        anchor_question = (
+            _find_grounded_anchor_question(turns)
+            if kind == "ASK" and _is_referential_followup(target_question)
+            else None
         )
-        if retrieved["outcome"] == "ERROR":
-            return result_response(retrieved, ctx.request_id, schema="DailyLearningTurnResult", statuses=LEARNING_STATUS, write=True)
+        retrieval_query = anchor_question or target_question
+        error_result, chunks = await self._search_chunks(ctx, session_id, retrieval_query)
+        if error_result is not None:
+            return error_result
 
-        chunks = retrieved["data"]["chunks"]
+        if anchor_question and has_sufficient_grounding(
+            chunks, threshold=self.settings.learning_grounding_threshold
+        ):
+            if _is_quiz_choice_reply(target_question):
+                model_question = (
+                    f"Sinh viên nộp đáp án cho các câu hỏi ở lượt trước ({anchor_question}):\n"
+                    f"{target_question}\n"
+                    "Hãy đối chiếu với câu hỏi ở lượt trước và tài liệu trích dẫn để chấm từng câu (đúng/sai), "
+                    "nêu đáp án đúng và giải thích ngắn gọn."
+                )
+            else:
+                model_question = f"Lượt nối tiếp (tham chiếu '{anchor_question}'): {target_question}"
+        else:
+            model_question = target_question
+
         if not has_sufficient_grounding(chunks, threshold=self.settings.learning_grounding_threshold):
             normalized = NormalizedAnswer(
                 content=UNSUPPORTED_ANSWER,
@@ -198,7 +324,7 @@ class LearningSessionOperations:
             if kind == "ASK":
                 messages = build_ask_messages(
                     goal=session["goal"],
-                    question=target_question,
+                    question=model_question,
                     chunks=chunks,
                     session_context=session_context,
                 )

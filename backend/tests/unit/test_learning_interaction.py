@@ -380,5 +380,104 @@ class TestEncodeLock(unittest.TestCase):
         self.assertFalse(state["overlap"])
 
 
+class TestFollowUpGrounding(unittest.TestCase):
+    def _run_ask(self, text: str, turns: list[dict]):
+        import asyncio
+        from backend.app.learning.sessions import LearningSessionOperations
+        from backend.tests.unit.test_learning_outcome import (
+            CTX, SESSION, SETTINGS, FakeModel, FakeRpc, error, ok, session,
+        )
+
+        anchor_text = "cho tôi 4 câu trắc nghiệm về chia subnet"
+        low_chunks = [{**c, "cosine_similarity": 0.35} for c in sample_chunks()]
+        model = FakeModel({"answer": "Đáp án đúng [1].", "citation_ids": [CHUNK_1], "supported": True})
+
+        def handle_search(args):
+            if args["query_text"] == anchor_text:
+                return ok("READ", {"chunks": sample_chunks()})
+            return ok("READ", {"chunks": low_chunks})
+
+        rpc = FakeRpc({
+            "lookup_learning_turn_receipt": ok("READ", {"found": False}),
+            "get_learning_session": ok("READ", {"session": session(), "turns": turns}),
+            "search_learning_material_chunks": handle_search,
+            "append_learning_turn": error("STALE_ENTITY_VERSION"),
+        })
+        ops = LearningSessionOperations(rpc, SETTINGS, embedder=lambda _: [0.1], model=model)
+        asyncio.run(ops.add_turn(CTX, "followup-key-00000001", SESSION, {
+            "schema_version": "1.1",
+            "kind": "ASK",
+            "text": text,
+        }))
+        search_queries = [c[1]["query_text"] for c in rpc.calls if c[0] == "search_learning_material_chunks"]
+        append_args = next(c[1] for c in rpc.calls if c[0] == "append_learning_turn")
+        return append_args, model.messages, search_queries
+
+    def test_quiz_choice_and_answer_request_resolve_via_grounded_anchor(self):
+        from backend.tests.unit.test_learning_outcome import turn
+
+        turns = [
+            turn(1, "USER", "cho tôi 4 câu trắc nghiệm về chia subnet"),
+            {**turn(2, "ASSISTANT", "1. ...\n2. ..."), "supported": True},
+        ]
+        for query in ("1. C\n2. C\n3. C\n4. C", "đưa đáp án 4 câu trên"):
+            append_args, messages, searches = self._run_ask(query, turns)
+            self.assertTrue(append_args["supported"], msg=query)
+            self.assertEqual(append_args["user_content"], query)
+            self.assertEqual(
+                append_args["citations"],
+                [{"chunk_id": CHUNK_1, "material_id": MAT_1, "page": 1}],
+            )
+            self.assertIsNotNone(messages)
+            self.assertIn("cho tôi 4 câu trắc nghiệm về chia subnet", messages[1]["content"])
+            self.assertEqual(searches, ["cho tôi 4 câu trắc nghiệm về chia subnet"])
+
+    def test_multi_turn_followup_keeps_substantive_anchor(self):
+        from backend.tests.unit.test_learning_outcome import turn
+
+        turns = [
+            turn(1, "USER", "cho tôi 4 câu trắc nghiệm về chia subnet"),
+            {**turn(2, "ASSISTANT", "1. ..."), "supported": True},
+            turn(3, "USER", "1. C\n2. C"),
+            {**turn(4, "ASSISTANT", "Câu 1 đúng."), "supported": True},
+        ]
+        append_args, messages, searches = self._run_ask("giải thích thêm câu 2", turns)
+        self.assertTrue(append_args["supported"])
+        self.assertEqual(append_args["user_content"], "giải thích thêm câu 2")
+        self.assertIsNotNone(messages)
+        self.assertEqual(searches, ["cho tôi 4 câu trắc nghiệm về chia subnet"])
+
+    def test_offtopic_and_nondiacritic_queries_never_trigger_followup_fallback(self):
+        from backend.tests.unit.test_learning_outcome import turn
+
+        turns = [
+            turn(1, "USER", "cho tôi 4 câu trắc nghiệm về chia subnet"),
+            {**turn(2, "ASSISTANT", "1. ..."), "supported": True},
+        ]
+        for query in (
+            "Thủ đô của Pháp là gì và giá vàng hôm nay bao nhiêu?",
+            "tong hai so chan la so gi",
+        ):
+            append_args, messages, searches = self._run_ask(query, turns)
+            self.assertFalse(append_args["supported"], msg=query)
+            self.assertEqual(append_args["assistant_content"], UNSUPPORTED_ANSWER)
+            self.assertEqual(append_args["citations"], [])
+            self.assertIsNone(messages)
+            self.assertEqual(searches, [query])
+
+    def test_followup_without_prior_grounded_turn_stays_unsupported(self):
+        from backend.tests.unit.test_learning_outcome import turn
+
+        turns = [
+            turn(1, "USER", "câu hỏi ngoài tài liệu"),
+            {**turn(2, "ASSISTANT", UNSUPPORTED_ANSWER), "supported": False},
+        ]
+        append_args, messages, searches = self._run_ask("1. C\n2. C", turns)
+        self.assertFalse(append_args["supported"])
+        self.assertEqual(append_args["citations"], [])
+        self.assertIsNone(messages)
+        self.assertEqual(searches, ["1. C\n2. C"])
+
+
 if __name__ == "__main__":
     unittest.main()

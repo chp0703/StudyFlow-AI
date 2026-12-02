@@ -8,10 +8,14 @@ export default function DailyLearningWorkspace({
   userId,
   plannerBlockId,
   initialGoal,
+  sharedMaterialsSignal,
+  onSharedMaterialsChanged,
 }: {
   userId: string
   plannerBlockId: string | null
   initialGoal: string
+  sharedMaterialsSignal?: number
+  onSharedMaterialsChanged?: () => void
 }) {
   const [selected, setSelected] = useState<DailyLearningMaterial[]>([])
   const [materials, setMaterials] = useState<DailyLearningMaterial[]>([])
@@ -56,6 +60,8 @@ export default function DailyLearningWorkspace({
           <MaterialsCard
             onSelectionChange={select}
             onMaterialsChange={updateMaterials}
+            refreshSignal={sharedMaterialsSignal}
+            onMaterialsMutated={onSharedMaterialsChanged}
           />
         </div>
         <div className={mobileView !== "session" ? "is-mobile-hidden" : ""}>

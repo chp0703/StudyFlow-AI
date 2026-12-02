@@ -39,6 +39,9 @@ export default function Study({
       return "assessment"
     }
   })
+  const [sharedMaterialsSignal, setSharedMaterialsSignal] = useState(0)
+  const notifySharedMaterials = () =>
+    setSharedMaterialsSignal((value) => value + 1)
 
   useEffect(() => {
     if (plannerBlockId) setArea("learning")
@@ -96,6 +99,10 @@ export default function Study({
               onRevisionTaskConfirmed={onRevisionTaskConfirmed}
               onOpenPlanner={onOpenPlanner}
               onRetryScheduling={onRetryScheduling}
+              sharedMaterialsSignal={
+                sharedMaterialsSignal + (area === "assessment" ? 1 : 0)
+              }
+              onSharedMaterialsChanged={notifySharedMaterials}
             />
           </div>
         ) : (
@@ -116,6 +123,10 @@ export default function Study({
             userId={userId}
             plannerBlockId={plannerBlockId ?? null}
             initialGoal={plannerGoal ?? ""}
+            sharedMaterialsSignal={
+              sharedMaterialsSignal + (area === "learning" ? 1 : 0)
+            }
+            onSharedMaterialsChanged={notifySharedMaterials}
           />
         ) : (
           <DemoLearningWorkspace />
