@@ -326,7 +326,14 @@ export default function Assistant({
 
     composer.style.height = "auto"
 
-    composer.style.height = `${Math.min(composer.scrollHeight, 180)}px`
+    const measured = composer.scrollHeight
+    if (measured > 0) {
+      composer.style.height = `${Math.min(measured, 180)}px`
+      composer.style.overflowY = measured > 180 ? "auto" : "hidden"
+    } else {
+      composer.style.height = ""
+      composer.style.overflowY = "hidden"
+    }
   }, [input, activeId])
 
   useEffect(() => {
