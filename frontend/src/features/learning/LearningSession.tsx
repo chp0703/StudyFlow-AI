@@ -28,6 +28,9 @@ import {
 } from "./hintState"
 import { learningError, mapLearningTurn } from "./learningApi"
 import {
+  clearSummaryKey,
+  loadSummaryKey,
+  saveSummaryKey,
   clearLearningSessionId,
   loadLearningSessionId,
   saveLearningSessionId,
@@ -119,9 +122,10 @@ export default function LearningSession({
       recovered = loadLearningSessionId(localStorage, userId)
     } catch {}
     if (!recovered) return
+    const sessionId: string = recovered
     setBusy("recover")
     void api
-      .getLearningSession(recovered)
+      .getLearningSession(sessionId)
       .then((data) => {
         if (!active) return
         if (new Date(data.session.expires_at).getTime() <= Date.now()) {
@@ -134,11 +138,28 @@ export default function LearningSession({
         setSession(data.session)
         setTurns(data.turns)
         setGoal(data.session.goal)
-        const lastHint = [...data.turns]
+        // A newer ASK starts a fresh hint ladder, so only the latest assistant turn counts.
+        const last = [...data.turns]
           .reverse()
-          .find((turn) => turn.role === "ASSISTANT" && turn.kind === "HINT")
-        if (lastHint?.hint_level)
-          setHint(applyServerHintLevel(initialHintState(), lastHint.hint_level))
+          .find((turn) => turn.role === "ASSISTANT")
+        if (last?.kind === "HINT" && last.hint_level)
+          setHint(applyServerHintLevel(initialHintState(), last.hint_level))
+        if (data.session.status === "SUMMARY_PENDING") {
+          const key = loadSummaryKey(localStorage, userId, sessionId)
+          if (key) {
+            summaryKey.current = key
+            // Same key replays the stored receipt, rebuilding the modal without a model call.
+            return api
+              .prepareLearningSummary(sessionId, key)
+              .then((result) => {
+                if (!active) return
+                setSummary(result)
+                setSession(result.session)
+                summaryKey.current = ""
+              })
+              .catch(() => undefined)
+          }
+        }
       })
       .catch((cause) => {
         if (!active) return
@@ -259,6 +280,9 @@ export default function LearningSession({
   async function prepareSummary() {
     if (!session || busy) return
     if (!summaryKey.current) summaryKey.current = crypto.randomUUID()
+    try {
+      saveSummaryKey(localStorage, userId, session.session_id, summaryKey.current)
+    } catch {}
     setBusy("summary")
     setError("")
     try {
@@ -301,6 +325,9 @@ export default function LearningSession({
         return
       }
       decisionAttempt.current = null
+      try {
+        clearSummaryKey(localStorage, userId)
+      } catch {}
       setSummary(null)
       if (decision === "APPROVE") {
         setSession((current) =>

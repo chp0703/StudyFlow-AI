@@ -240,7 +240,11 @@ const MESSAGES: Record<string, string> = {
 
 export function errorText(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.code === "INVALID_PARAMETER" && /[À-ỹ]/u.test(error.message))
+    if (
+      (error.code === "INVALID_PARAMETER" ||
+        error.code === "UNSUPPORTED_OPERATION") &&
+      /[À-ỹ]/u.test(error.message)
+    )
       return error.message
 
     return MESSAGES[error.code] ?? error.message ?? MESSAGES.INTERNAL_ERROR

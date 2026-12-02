@@ -1027,3 +1027,26 @@
 
 - Chưa có test pgTAP riêng cho việc nới điều kiện tài liệu; chưa kiểm thử tay trên trình duyệt; `npm run format` chưa chạy (repo chưa được format).
 - Codex review lỗi 401 Invalid API key, chưa review độc lập.
+
+## 2026-12-02 — Sửa lỗi QA vòng 1 của F3 (nhánh mới từ main)
+
+**Mục tiêu:** xử lý các lỗi F3 còn mở trong sheet QA_Studyflow (tab F3_QA) trên nhánh mới từ `main`.
+
+**Đã làm**
+
+- `frontend/src/features/learning/learningApi.ts`: dịch thông báo hết quota/đang lập chỉ mục, giữ thông báo tiếng Việt của server (F3-FIX-01).
+- `MaterialsCard.tsx`: hiện lỗi 409 ngay trong hộp thoại xoá (F3-FIX-02).
+- `LearningSession.tsx`, `sessionRecovery.ts`: khôi phục mức gợi ý theo lượt trả lời gần nhất; mở lại tóm tắt SUMMARY_PENDING sau F5 bằng key lưu ở localStorage (F3-FIX-03, F3-FIX-04).
+- `frontend/src/api/endpoints.ts`: upload thêm `retry:false`; `client.ts`: hiển thị thông báo tiếng Việt của UNSUPPORTED_OPERATION trong Chat (F3-FIX-05, F3-M-KHANG-01).
+- `backend/app/learning/answer.py`: tắt thinking, kiểm tra `finish_reason`, gỡ chunk id lộ trong câu trả lời (F3-FIX-05, F3-M-HUNG-03).
+- `backend/app/learning/chunking.py`, `embedding.py`: khoá quanh tokenizer/encode (F3-FIX-08).
+- `docs/qa/f3/run_f3_ui_qa.mjs`: sửa kiểm tra tĩnh F3-UI-01 cho khớp code mới (chịu CRLF).
+- Thêm test cho các thay đổi trên; F3-FIX-06 đã được sửa ở nhánh F2.
+
+**Kết quả:** nhánh `fix/f3-qa-findings` (chưa mở PR). Unit backend 270/270, `tsc --noEmit` sạch, `node --test` 134/134, F3 UI QA runner 5/5.
+
+**Ghi chú**
+
+- F3-FIX-07 chưa sửa: đo E5 thật cho thấy chấm lại bằng chunk bỏ dấu đưa câu ngoài tài liệu không dấu lên 0.8237-0.8351 (> 0.82); giữ ngưỡng 0.82, đưa vào Bảng 5.1.
+- "7 tầng OSI" trong gợi ý mức 2 là kiến thức ngoài tài liệu của model, chưa lọc được.
+- Chưa chạy integration; chưa kiểm thử tay trên trình duyệt; `npm run format` chưa chạy. Codex review lỗi 401 Invalid API key.

@@ -183,6 +183,18 @@ test("a domain error is not retried and keeps its code", async () => {
   )
 })
 
+test("errorText keeps Vietnamese guidance for UNSUPPORTED_OPERATION", () => {
+  const error = errBody("UNSUPPORTED_OPERATION").error
+  assert.equal(
+    errorText(new ApiError(422, { ...error, message: "Hãy dùng màn hình học." })),
+    "Hãy dùng màn hình học.",
+  )
+  assert.match(
+    errorText(new ApiError(422, { ...error, message: "Not supported" })),
+    /chưa được hỗ trợ/,
+  )
+})
+
 test("401 notifies the app and a missing token never reaches the network", async () => {
   const first = setup([json(errBody("UNAUTHENTICATED"), 401)])
 

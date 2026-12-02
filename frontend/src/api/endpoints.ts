@@ -413,6 +413,8 @@ export function createEndpoints(client: ApiClient) {
           },
 
           idempotencyKey: key,
+
+          retry: false,
         })
 
         .then((result) => result.data),

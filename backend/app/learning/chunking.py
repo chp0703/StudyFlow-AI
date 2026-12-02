@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from typing import Any
 
 from .exceptions import InvalidDocumentError
@@ -13,8 +14,16 @@ E5_PREFIX = "passage: "
 F2_CHUNK_SIZE = 2000
 F2_MAX_ROWS = 500
 
+# The shared fast tokenizer keeps mutable truncation/padding state; concurrent use raises "Already borrowed".
+ENCODE_LOCK = threading.RLock()
+
 
 def count_passage_tokens(text: str, tokenizer: Any, *, prefix: str = E5_PREFIX) -> int:
+    with ENCODE_LOCK:
+        return _count_passage_tokens(text, tokenizer, prefix=prefix)
+
+
+def _count_passage_tokens(text: str, tokenizer: Any, *, prefix: str = E5_PREFIX) -> int:
     """Count tokens for text formatted with passage prefix and special tokens."""
     if tokenizer is None:
         return 0

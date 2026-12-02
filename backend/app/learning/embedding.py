@@ -8,6 +8,7 @@ import time
 from typing import Any
 
 from ..core.config import LEARNING_EMBEDDING_MODEL
+from .chunking import ENCODE_LOCK
 from .exceptions import IndexTimeoutError, IndexUnavailableError, InvalidDocumentError
 
 EMBEDDING_DIM = 384
@@ -97,23 +98,24 @@ def embed_passages(
         check_deadline(deadline)
         batch = prefixed_inputs[i : i + batch_size]
 
-        if hasattr(model, "encode"):
-            try:
-                embeddings = model.encode(
-                    batch,
-                    normalize_embeddings=True,
-                    show_progress_bar=False,
-                    batch_size=len(batch),
-                )
-            except TypeError:
+        with ENCODE_LOCK:
+            if hasattr(model, "encode"):
                 try:
-                    embeddings = model.encode(batch, normalize_embeddings=True)
+                    embeddings = model.encode(
+                        batch,
+                        normalize_embeddings=True,
+                        show_progress_bar=False,
+                        batch_size=len(batch),
+                    )
                 except TypeError:
-                    embeddings = model.encode(batch)
-        elif callable(model):
-            embeddings = model(batch)
-        else:
-            raise IndexUnavailableError(f"Mô hình embedding không hợp lệ: {type(model)}")
+                    try:
+                        embeddings = model.encode(batch, normalize_embeddings=True)
+                    except TypeError:
+                        embeddings = model.encode(batch)
+            elif callable(model):
+                embeddings = model(batch)
+            else:
+                raise IndexUnavailableError(f"Mô hình embedding không hợp lệ: {type(model)}")
 
         if hasattr(embeddings, "tolist"):
             batch_vectors = embeddings.tolist()
