@@ -33,9 +33,13 @@ type UploadAttempt = {
 export default function MaterialsCard({
   onSelectionChange,
   onMaterialsChange,
+  refreshSignal,
+  onMaterialsMutated,
 }: {
   onSelectionChange: (materials: DailyLearningMaterial[]) => void
   onMaterialsChange: (materials: DailyLearningMaterial[]) => void
+  refreshSignal?: number
+  onMaterialsMutated?: () => void
 }) {
   const [materials, setMaterials] = useState<DailyLearningMaterial[]>([])
   const [selected, setSelected] = useState<string[]>([])
@@ -62,7 +66,7 @@ export default function MaterialsCard({
 
   useEffect(() => {
     void load()
-  }, [])
+  }, [refreshSignal])
 
   useEffect(() => {
     const valid = selected.filter((id) =>
@@ -132,8 +136,13 @@ export default function MaterialsCard({
         material,
         ...current.filter((item) => item.material_id !== material.material_id),
       ])
-      setNotice("Máy chủ đã nhận tệp và đang xử lý trạng thái lập chỉ mục.")
+      setNotice(
+        material.status === "READY"
+          ? "Đã lưu tài liệu và sẵn sàng sử dụng (dùng chung với Đánh giá kiến thức)."
+          : "Máy chủ đã nhận tệp và đang xử lý trạng thái lập chỉ mục.",
+      )
       uploadAttempt.current = null
+      onMaterialsMutated?.()
     } catch (cause) {
       setError(learningError(cause))
     } finally {
@@ -180,6 +189,7 @@ export default function MaterialsCard({
       setDeleteTarget(null)
       deleteKey.current = ""
       setNotice("Đã xoá tài liệu theo xác nhận của máy chủ.")
+      onMaterialsMutated?.()
     } catch (cause) {
       setError(learningError(cause))
     } finally {

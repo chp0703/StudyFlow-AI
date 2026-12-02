@@ -421,3 +421,83 @@ test("recommendation fixture preserves its server reference and builds a valid c
     null,
   )
 })
+
+test("quizAttemptReviewItems joins graded responses with questions and filters by status", async () => {
+  const { quizAttemptReviewItems, filterQuizReviewItems } = await import(
+    "./assessmentWorkflow.ts"
+  )
+  const q1 = question("q-1", {
+    stem: "IPv4 dài bao nhiêu bit?",
+    answer_key: "B",
+    explanation: "4 bytes = 32 bits",
+    options: [
+      { option_id: "A", text: "16" },
+      { option_id: "B", text: "32" },
+    ],
+  })
+  const q2 = question("q-2", {
+    stem: "Broadcast bật các bit Host lên mấy?",
+    answer_key: "A",
+    explanation: "Bật lên 1",
+    options: [
+      { option_id: "A", text: "1" },
+      { option_id: "B", text: "0" },
+    ],
+  })
+  const q3 = question("q-3", {
+    stem: "Câu bỏ qua",
+    answer_key: "A",
+    options: [{ option_id: "A", text: "Đúng" }],
+  })
+  const result = {
+    attempt: {
+      attempt_id: "att-1",
+      question_ids: ["q-1", "q-2", "q-3"],
+      total_questions: 3,
+      valid_response_count: 2,
+      correct_count: 1,
+      incorrect_count: 1,
+      omitted_count: 1,
+      score_percent: 50,
+    },
+    responses: [
+      {
+        question_id: "q-1",
+        selected_option_id: "B",
+        validity: "VALID",
+        is_correct: true,
+      },
+      {
+        question_id: "q-2",
+        selected_option_id: "B",
+        validity: "VALID",
+        is_correct: false,
+      },
+      {
+        question_id: "q-3",
+        selected_option_id: null,
+        validity: "OMITTED",
+        is_correct: null,
+      },
+    ],
+  } as never
+
+  const items = quizAttemptReviewItems(result, [q1, q2, q3])
+  assert.deepEqual(
+    items.map((item) => ({
+      index: item.index,
+      status: item.status,
+      selected: item.selectedOptionId,
+      correct: item.correctOptionId,
+    })),
+    [
+      { index: 1, status: "correct", selected: "B", correct: "B" },
+      { index: 2, status: "incorrect", selected: "B", correct: "A" },
+      { index: 3, status: "omitted", selected: null, correct: "A" },
+    ],
+  )
+  assert.equal(filterQuizReviewItems(items, "incorrect").length, 1)
+  assert.equal(filterQuizReviewItems(items, "correct").length, 1)
+  assert.equal(filterQuizReviewItems(items, "omitted").length, 1)
+  assert.equal(filterQuizReviewItems(items, "all").length, 3)
+})

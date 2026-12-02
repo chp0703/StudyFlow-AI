@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -17,9 +18,11 @@ import { api } from "../../api"
 import { ApiError } from "../../api/client"
 import Button from "../../components/ui/Button"
 import Card from "../../components/ui/Card"
+import AttemptResultsBreakdown from "./AttemptResultsBreakdown"
 import DecisionActions from "./DecisionActions"
 import DraftQuestionReview from "./DraftQuestionReview"
 import QuizOverview from "./QuizOverview"
+import SharedMaterialsPicker from "./SharedMaterialsPicker"
 import {
   assessmentStageState,
   type AssessmentStage,
@@ -50,6 +53,7 @@ import type {
   ActionPresentation,
   ActionReference,
   AssessmentMaterialDetailData,
+  DailyLearningMaterial,
   QuestionDraft,
   QuizAttempt,
   QuizAttemptSubmissionData,
@@ -102,11 +106,15 @@ export default function AssessmentWorkspace({
   onRevisionTaskConfirmed,
   onOpenPlanner,
   onRetryScheduling,
+  sharedMaterialsSignal,
+  onSharedMaterialsChanged,
 }: {
   revisionScheduling?: RevisionSchedulingState | null
   onRevisionTaskConfirmed?: (task: ApiTask) => void
   onOpenPlanner?: () => void
   onRetryScheduling?: () => void
+  sharedMaterialsSignal?: number
+  onSharedMaterialsChanged?: () => void
 }) {
   const [conversationId] = useState(() => crypto.randomUUID())
   const [file, setFile] = useState<File | null>(null)
@@ -114,6 +122,10 @@ export default function AssessmentWorkspace({
   const [material, setMaterial] = useState<AssessmentMaterialDetailData | null>(
     null,
   )
+  const [sharedMaterials, setSharedMaterials] = useState<
+    DailyLearningMaterial[]
+  >([])
+  const [sharedLoading, setSharedLoading] = useState(true)
   const [questions, setQuestions] = useState<QuestionDraft[]>([])
   const [drafts, setDrafts] = useState<QuestionDraft[]>([])
   const [reference, setReference] = useState<ActionReference | null>(null)
@@ -195,6 +207,57 @@ export default function AssessmentWorkspace({
     setSelectedQuizCount(defaultQuizQuestionCount(verified.length))
   }, [current?.material_id, verified.length])
 
+  const refreshSharedMaterials = useCallback(async () => {
+    setSharedLoading(true)
+    try {
+      setSharedMaterials(await api.listLearningMaterials())
+    } catch {
+      // Shared library listing is best-effort so direct upload remains usable.
+    } finally {
+      setSharedLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void refreshSharedMaterials()
+  }, [refreshSharedMaterials, sharedMaterialsSignal])
+
+  function applyLoadedMaterial(
+    nextMaterial: AssessmentMaterialDetailData,
+    nextQuestions: QuestionDraft[],
+  ) {
+    setMaterial(nextMaterial)
+    setQuestions(nextQuestions)
+    setDrafts([])
+    setReference(null)
+    setAttempt(null)
+    setResult(null)
+    setAnswers({})
+    setStats([])
+    setStatsLoaded(false)
+    setReviewIndex(0)
+    setRevealedDraftIds({})
+    setQuizIndex(0)
+    setDecisionState("idle")
+    decisionOperation.current = null
+    setQuestionRefreshNeeded(false)
+    setRecommendation(null)
+    setRecommendationReference(null)
+    setRecommendationState("ready")
+    recommendationOperation.current = null
+  }
+
+  function selectSharedMaterial(materialId: string) {
+    void run("select_shared", async () => {
+      const detail = await api.getAssessmentMaterial(conversationId, materialId)
+      const list = await api.listAssessmentQuestions({
+        material_id: materialId,
+      })
+      applyLoadedMaterial(detail.data, list)
+      setNotice("Đã nạp tài liệu từ thư viện dùng chung.")
+    })
+  }
+
   function selectFile(nextFile: File | null) {
     setFile(nextFile)
     setError("")
@@ -245,35 +308,45 @@ export default function AssessmentWorkspace({
       return
     }
     void run("upload", async () => {
+      const contentBase64 = await readBase64(file)
       const response = await api.uploadAssessmentMaterial(
         conversationId,
         file.name,
         mimeType,
-        await readBase64(file),
+        contentBase64,
         [confirmedTopic],
         crypto.randomUUID(),
       )
-      setMaterial(response.data)
-      setQuestions([])
-      setDrafts([])
-      setReference(null)
-      setAttempt(null)
-      setResult(null)
-      setStats([])
-      setStatsLoaded(false)
-      setReviewIndex(0)
-      setRevealedDraftIds({})
-      setQuizIndex(0)
-      setDecisionState("idle")
-      decisionOperation.current = null
-      setQuestionRefreshNeeded(false)
-      setRecommendation(null)
-      setRecommendationReference(null)
-      setRecommendationState("ready")
-      recommendationOperation.current = null
+      applyLoadedMaterial(response.data, [])
+      let syncNote = ""
+      if (response.data.material.status === "READY") {
+        if (
+          file.size <= 5 * 1024 * 1024 &&
+          response.data.material.page_count <= 50
+        ) {
+          try {
+            await api.uploadLearningMaterial(
+              file.name,
+              mimeType,
+              contentBase64,
+              confirmedTopic,
+              crypto.randomUUID(),
+            )
+            onSharedMaterialsChanged?.()
+            void refreshSharedMaterials()
+            syncNote = " (đã lưu dùng chung với Học cùng AI)."
+          } catch {
+            syncNote =
+              " (chưa đồng bộ được sang thư viện Học cùng AI; bạn vẫn tạo câu hỏi bình thường)."
+          }
+        } else {
+          syncNote =
+            " (tài liệu vượt giới hạn 5 MB / 50 trang của Học cùng AI nên chỉ dùng tại Đánh giá kiến thức)."
+        }
+      }
       setNotice(
         response.data.material.status === "READY"
-          ? "Tài liệu đã sẵn sàng."
+          ? `Tài liệu đã sẵn sàng${syncNote}`
           : "Tài liệu đã nhận; đang chờ xử lý.",
       )
     })
@@ -822,6 +895,14 @@ export default function AssessmentWorkspace({
                 {busy === "upload" ? "Đang tải và xử lý…" : "Tải tài liệu"}
               </Button>
             </form>
+            <SharedMaterialsPicker
+              materials={sharedMaterials}
+              activeMaterialId={current?.material_id}
+              loading={sharedLoading}
+              busy={Boolean(busy)}
+              onRefresh={() => void refreshSharedMaterials()}
+              onSelect={selectSharedMaterial}
+            />
           </Card>
 
           <aside
@@ -1238,49 +1319,57 @@ export default function AssessmentWorkspace({
       {stage === "results" && current && (
         <div className="assessment-results">
           {result ? (
-            <Card className="study-card assessment-panel">
-              <div className="assessment-result-hero">
-                <div>
-                  <span className="assessment-kicker">Kết quả gần nhất</span>
-                  <h2>
-                    {result.attempt.score_percent === null
-                      ? "—"
-                      : `${result.attempt.score_percent}%`}
-                  </h2>
-                  <p>Điểm do máy chủ chấm từ câu trả lời hợp lệ.</p>
+            <>
+              <Card className="study-card assessment-panel">
+                <div className="assessment-result-hero">
+                  <div>
+                    <span className="assessment-kicker">Kết quả gần nhất</span>
+                    <h2>
+                      {result.attempt.score_percent === null
+                        ? "—"
+                        : `${result.attempt.score_percent}%`}
+                    </h2>
+                    <p>Điểm do máy chủ chấm từ câu trả lời hợp lệ.</p>
+                  </div>
+                  <dl>
+                    <div>
+                      <dt>Đúng</dt>
+                      <dd>{result.attempt.correct_count}</dd>
+                    </div>
+                    <div>
+                      <dt>Sai</dt>
+                      <dd>{result.attempt.incorrect_count}</dd>
+                    </div>
+                    <div>
+                      <dt>Bỏ qua</dt>
+                      <dd>{result.attempt.omitted_count}</dd>
+                    </div>
+                    <div>
+                      <dt>Hợp lệ</dt>
+                      <dd>{result.attempt.valid_response_count}</dd>
+                    </div>
+                  </dl>
                 </div>
-                <dl>
-                  <div>
-                    <dt>Đúng</dt>
-                    <dd>{result.attempt.correct_count}</dd>
-                  </div>
-                  <div>
-                    <dt>Sai</dt>
-                    <dd>{result.attempt.incorrect_count}</dd>
-                  </div>
-                  <div>
-                    <dt>Bỏ qua</dt>
-                    <dd>{result.attempt.omitted_count}</dd>
-                  </div>
-                  <div>
-                    <dt>Hợp lệ</dt>
-                    <dd>{result.attempt.valid_response_count}</dd>
-                  </div>
-                </dl>
-              </div>
-              <div className="assessment-result-actions">
-                <Button
-                  className="secondary"
-                  onClick={() => {
-                    setAttempt(null)
-                    setResult(null)
-                    setStage("practice")
-                  }}
-                >
-                  Làm bài khác
-                </Button>
-              </div>
-            </Card>
+                <div className="assessment-result-actions">
+                  <Button
+                    className="secondary"
+                    onClick={() => {
+                      setAttempt(null)
+                      setResult(null)
+                      setStage("practice")
+                    }}
+                  >
+                    Làm bài khác
+                  </Button>
+                </div>
+              </Card>
+              <AttemptResultsBreakdown
+                result={result}
+                questions={questions}
+                filename={current.filename}
+                chunks={material?.chunks ?? []}
+              />
+            </>
           ) : (
             <div className="assessment-empty assessment-results-empty">
               <span aria-hidden="true">◔</span>

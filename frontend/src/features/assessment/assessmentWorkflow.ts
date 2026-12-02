@@ -7,6 +7,8 @@ import type {
   MaterialChunk,
   OrchestratorReply,
   QuestionDraft,
+  QuestionOption,
+  QuizAttemptSubmissionData,
 } from "../../api/types.ts"
 import { eligibleQuestions } from "./eligibleQuestions.ts"
 
@@ -153,7 +155,7 @@ export function quizAnswerSummary(
 }
 
 export function referencedSources(
-  draft: QuestionDraft,
+  draft: { source_chunk_ids: string[] },
   chunks: MaterialChunk[],
 ) {
   const byId = new Map(chunks.map((chunk) => [chunk.chunk_id, chunk]))
@@ -161,6 +163,78 @@ export function referencedSources(
     chunkId,
     chunk: byId.get(chunkId) ?? null,
   }))
+}
+
+export type QuizReviewStatus = "correct" | "incorrect" | "omitted" | "invalid"
+export type QuizReviewFilter = "all" | "incorrect" | "correct" | "omitted"
+
+export type QuizReviewItem = {
+  index: number
+  questionId: string
+  stem: string
+  topic: string
+  options: QuestionOption[]
+  selectedOptionId: string | null
+  selectedOptionText: string | null
+  correctOptionId: string | null
+  correctOptionText: string | null
+  explanation: string | null
+  sourceChunkIds: string[]
+  status: QuizReviewStatus
+}
+
+/**
+ * Joins a submitted attempt's graded responses with verified question metadata
+ * so Step 4 can display per-question correctness, choices, explanations, and citations.
+ */
+export function quizAttemptReviewItems(
+  result: QuizAttemptSubmissionData,
+  questions: QuestionDraft[],
+): QuizReviewItem[] {
+  const questionById = new Map(questions.map((q) => [q.question_id, q]))
+  const responseById = new Map(
+    result.responses.map((response) => [response.question_id, response]),
+  )
+  return result.attempt.question_ids.map((questionId, idx) => {
+    const question = questionById.get(questionId)
+    const response = responseById.get(questionId)
+    const options = question?.options ?? []
+    const selectedOptionId = response?.selected_option_id ?? null
+    const selectedOptionText = selectedOptionId
+      ? (options.find((opt) => opt.option_id === selectedOptionId)?.text ?? null)
+      : null
+    const correctOptionId = question?.answer_key ?? null
+    const correctOptionText = correctOptionId
+      ? (options.find((opt) => opt.option_id === correctOptionId)?.text ?? null)
+      : null
+    let status: QuizReviewStatus = "omitted"
+    if (response?.is_correct === true) status = "correct"
+    else if (response?.is_correct === false) status = "incorrect"
+    else if (response?.validity === "INVALID") status = "invalid"
+    return {
+      index: idx + 1,
+      questionId,
+      stem: question?.stem ?? `Câu hỏi ${idx + 1}`,
+      topic: question?.topic ?? "",
+      options,
+      selectedOptionId,
+      selectedOptionText,
+      correctOptionId,
+      correctOptionText,
+      explanation: question?.explanation ?? null,
+      sourceChunkIds: question?.source_chunk_ids ?? [],
+      status,
+    }
+  })
+}
+
+/** Filters per-question review items by outcome tab for Step 4 inspection. */
+export function filterQuizReviewItems(
+  items: QuizReviewItem[],
+  filter: QuizReviewFilter,
+): QuizReviewItem[] {
+  if (filter === "all") return items
+  return items.filter((item) => item.status === filter)
 }
 
 export function recommendationFromReply(reply: OrchestratorReply) {
