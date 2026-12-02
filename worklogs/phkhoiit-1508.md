@@ -1007,3 +1007,23 @@
 - `WeekCalendar.test.ts`: khung ẩn ngoài phạm vi hiển thị là giờ bận, không còn nhãn "Rảnh".
 
 **Kết quả:** PR #82. Unit backend 253/253, `tsc --noEmit` sạch, `node --test` 123/123, `npm run build` đạt.
+
+## 2026-12-02 — Sửa lỗi QA vòng 1 của F2 (nhánh mới từ main)
+
+**Mục tiêu:** xử lý các lỗi F2 còn mở trong sheet QA_Studyflow (tab F2_QA) trên nhánh mới từ `main`.
+
+**Đã làm**
+
+- Cherry-pick `5ce0059` (F2-FIX-01..04) sang `fix/f2-qa-findings`.
+- `frontend/src/features/assessment/AssessmentWorkspace.tsx`: thêm nút "Tạo đề xuất mới" sau khi từ chối đề xuất (F2-M-HUONG-06).
+- `frontend/src/App.tsx`, `pages/Study.tsx`: lưu trang và tab Học tập vào `studyflow_page`, `studyflow_study_area` để F5 không về Trợ lý (F2-M-HIEN-04).
+- `backend/app/orchestrator/chat.py`: Chat đề xuất ôn tập chọn tài liệu/chủ đề có câu sai gần nhất từ thống kê (ưu tiên chủ đề người dùng nêu) thay vì chỉ tài liệu F3 (F2-M-KHANG-02).
+- `supabase/migrations/202612020001_chat_revision_any_owned_material.sql`: `create_revision_recommendation` nhận mọi tài liệu READY của chính người dùng.
+- `backend/tests/unit/test_orchestrator_handoffs.py`: thêm test chọn chủ đề.
+
+**Kết quả:** nhánh `fix/f2-qa-findings` (chưa mở PR). Unit backend 271/271, `tsc --noEmit` sạch, `node --test` 143/143, `supabase db reset` + pgTAP 799 test đạt.
+
+**Ghi chú**
+
+- Chưa có test pgTAP riêng cho việc nới điều kiện tài liệu; chưa kiểm thử tay trên trình duyệt; `npm run format` chưa chạy (repo chưa được format).
+- Codex review lỗi 401 Invalid API key, chưa review độc lập.
