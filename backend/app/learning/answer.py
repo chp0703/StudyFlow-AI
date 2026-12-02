@@ -27,6 +27,7 @@ Chỉ trả về một đối tượng JSON duy nhất với đúng 3 khóa:
 - "citation_ids": mảng các chunk_id (UUID) có mặt trong phần nội dung trích dẫn được dùng làm căn cứ.
 - "supported": boolean (true nếu tài liệu trích dẫn đủ căn cứ; false nếu không đủ căn cứ).
 Quy tắc bắt buộc:
+- Nếu sinh viên gửi lượt nối tiếp tham chiếu câu hỏi/bài tập vừa tạo trong "Các lượt gần nhất trong phiên" (như nộp phương án "1. C, 2. A...", xin đáp án, nhờ chấm bài hoặc giải thích thêm), hãy đối chiếu câu hỏi ở lượt trước với tài liệu trong {QUOTE_OPEN} ... {QUOTE_CLOSE} để chấm từng câu, nêu đáp án đúng, giải thích dựa trên tài liệu và trả "supported": true cùng citation_ids hợp lệ.
 - Nếu tài liệu trích dẫn không đủ căn cứ để trả lời, đặt "supported": false, "citation_ids": [], và "answer": "{UNSUPPORTED_ANSWER}".
 - Không bao giờ tự bịa thông tin ngoài tài liệu trích dẫn hoặc bịa chunk_id không có trong danh sách."""
 
@@ -148,7 +149,7 @@ def build_session_context(
             "role": turn["role"],
             "kind": turn["kind"],
             "hint_level": turn.get("hint_level"),
-            "content": _condense_text(str(turn.get("content", "")), 800),
+            "content": _condense_text(str(turn.get("content", "")), 1600),
         }
         for turn in recent
     ]
