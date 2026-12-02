@@ -1,6 +1,6 @@
-import type { ReactNode, RefObject } from "react"
+import { useState, type ReactNode, type RefObject } from "react"
 
-import { ArrowRight, Check, FileText, Sparkles, X } from "lucide-react"
+import { ArrowRight, Check, Eye, EyeOff, FileText, Sparkles, X } from "lucide-react"
 
 import type {
   ApprovalStatus,
@@ -34,6 +34,13 @@ type Props = {
   decide: (id: string, status: ApprovalStatus) => void
 }
 
+function isQuizVerificationDetail(label: string) {
+  return (
+    label.startsWith("Đáp án đề xuất câu ") ||
+    label.startsWith("Giải thích câu ")
+  )
+}
+
 export default function ChatTranscript({
   apiEnabled,
 
@@ -55,6 +62,10 @@ export default function ChatTranscript({
 
   decide,
 }: Props) {
+  const [revealedProposalIds, setRevealedProposalIds] = useState<
+    Record<string, boolean>
+  >({})
+
   return (
     <div
       className="assistant-transcript"
@@ -160,81 +171,121 @@ export default function ChatTranscript({
                     <ArrowRight size={16} aria-hidden="true" />
                   </button>
                 )}
-                {entry.proposal && (
-                  <div className="assistant-proposal">
-                    <h3>{entry.proposal.title}</h3>
-                    <dl>
-                      {entry.proposal.details.map((detail) => (
-                        <div key={detail.label}>
-                          <dt>{detail.label}</dt>
-                          <dd>{detail.value}</dd>
+                {entry.proposal && (() => {
+                  const hasVerificationDetails = entry.proposal.details.some(
+                    (detail) => isQuizVerificationDetail(detail.label),
+                  )
+                  const verificationRevealed = Boolean(
+                    revealedProposalIds[entry.id],
+                  )
+                  const visibleDetails =
+                    hasVerificationDetails && !verificationRevealed
+                      ? entry.proposal.details.filter(
+                          (detail) => !isQuizVerificationDetail(detail.label),
+                        )
+                      : entry.proposal.details
+                  return (
+                    <div className="assistant-proposal">
+                      <h3>{entry.proposal.title}</h3>
+                      <dl>
+                        {visibleDetails.map((detail) => (
+                          <div key={detail.label}>
+                            <dt>{detail.label}</dt>
+                            <dd>{detail.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                      {hasVerificationDetails && (
+                        <div className="assistant-proposal-verify">
+                          <button
+                            className="button secondary"
+                            type="button"
+                            aria-expanded={verificationRevealed}
+                            onClick={() =>
+                              setRevealedProposalIds((prev) => ({
+                                ...prev,
+                                [entry.id]: !prev[entry.id],
+                              }))
+                            }
+                          >
+                            {verificationRevealed ? (
+                              <>
+                                <EyeOff size={16} aria-hidden="true" /> Ẩn đáp án
+                              </>
+                            ) : (
+                              <>
+                                <Eye size={16} aria-hidden="true" /> Hiện đáp án
+                                để kiểm chứng
+                              </>
+                            )}
+                          </button>
                         </div>
-                      ))}
-                    </dl>
-                    {entry.proposal.caveat && (
-                      <p className="assistant-caveat">
-                        {entry.proposal.caveat}
-                      </p>
-                    )}
-                    {entry.proposal.approvalError && (
-                      <p className="assistant-caveat" role="alert">
-                        {entry.proposal.approvalError}
-                      </p>
-                    )}
-                    {entry.proposal.status === "awaiting_approval" ? (
-                      <div className="assistant-proposal-actions">
-                        <button
-                          className="button primary"
-                          type="button"
-                          disabled={
-                            thinking || Boolean(entry.proposal.approvalError)
-                          }
-                          onClick={() => decide(entry.id, "demo_acknowledged")}
-                        >
-                          <Check size={16} aria-hidden="true" />{" "}
-                          {entry.proposal.reference
-                            ? "Xác nhận"
-                            : "Xác nhận bản mẫu"}
-                        </button>
-                        <button
-                          className="button secondary"
-                          type="button"
-                          disabled={thinking}
-                          onClick={() => decide(entry.id, "cancelled")}
-                        >
-                          <X size={16} aria-hidden="true" /> Hủy
-                        </button>
-                      </div>
-                    ) : entry.proposal.status === "review_required" ? (
-                      <div className="assistant-review">
-                        <p role="status">
-                          Bản nháp được khôi phục sau khi tải lại. Hãy xem lại
-                          trước khi xác nhận
-                          {entry.proposal.reference ? "" : " trong bản mẫu"};
-                          chưa có thao tác nào được thực hiện.
+                      )}
+                      {entry.proposal.caveat && (
+                        <p className="assistant-caveat">
+                          {entry.proposal.caveat}
                         </p>
-                        <button
-                          className="button secondary"
-                          type="button"
-                          onClick={() => decide(entry.id, "awaiting_approval")}
-                          disabled={thinking}
-                        >
-                          Xem lại bản nháp
-                        </button>
-                      </div>
-                    ) : (
-                      <p className="assistant-result" role="status">
-                        {entry.proposal.status === "cancelled"
-                          ? "Đã hủy bản nháp. Không có thay đổi nào được lưu."
-                          : entry.proposal.status === "stale"
-                            ? "Bản nháp này không còn hiệu lực, có thể đã được xác nhận hoặc hủy ở tab khác. Hãy kiểm tra Công việc và Lịch trước khi tạo lại."
-                            : entry.proposal.status === "approved"
-                              ? "Đã xác nhận và lưu vào tài khoản."
-                              : "Đã ghi nhận xác nhận trong bản mẫu. Chưa gửi đến backend và chưa lưu thay đổi."}
-                      </p>
-                    )}
-                  </div>
-                )}
+                      )}
+                      {entry.proposal.approvalError && (
+                        <p className="assistant-caveat" role="alert">
+                          {entry.proposal.approvalError}
+                        </p>
+                      )}
+                      {entry.proposal.status === "awaiting_approval" ? (
+                        <div className="assistant-proposal-actions">
+                          <button
+                            className="button primary"
+                            type="button"
+                            disabled={
+                              thinking || Boolean(entry.proposal.approvalError)
+                            }
+                            onClick={() => decide(entry.id, "demo_acknowledged")}
+                          >
+                            <Check size={16} aria-hidden="true" />{" "}
+                            {entry.proposal.reference
+                              ? "Xác nhận"
+                              : "Xác nhận bản mẫu"}
+                          </button>
+                          <button
+                            className="button secondary"
+                            type="button"
+                            disabled={thinking}
+                            onClick={() => decide(entry.id, "cancelled")}
+                          >
+                            <X size={16} aria-hidden="true" /> Hủy
+                          </button>
+                        </div>
+                      ) : entry.proposal.status === "review_required" ? (
+                        <div className="assistant-review">
+                          <p role="status">
+                            Bản nháp được khôi phục sau khi tải lại. Hãy xem lại
+                            trước khi xác nhận
+                            {entry.proposal.reference ? "" : " trong bản mẫu"};
+                            chưa có thao tác nào được thực hiện.
+                          </p>
+                          <button
+                            className="button secondary"
+                            type="button"
+                            onClick={() => decide(entry.id, "awaiting_approval")}
+                            disabled={thinking}
+                          >
+                            Xem lại bản nháp
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="assistant-result" role="status">
+                          {entry.proposal.status === "cancelled"
+                            ? "Đã hủy bản nháp. Không có thay đổi nào được lưu."
+                            : entry.proposal.status === "stale"
+                              ? "Bản nháp này không còn hiệu lực, có thể đã được xác nhận hoặc hủy ở tab khác. Hãy kiểm tra Công việc và Lịch trước khi tạo lại."
+                              : entry.proposal.status === "approved"
+                                ? "Đã xác nhận và lưu vào tài khoản."
+                                : "Đã ghi nhận xác nhận trong bản mẫu. Chưa gửi đến backend và chưa lưu thay đổi."}
+                        </p>
+                      )}
+                    </div>
+                  )
+                })()}
               </div>
             </div>
           </article>

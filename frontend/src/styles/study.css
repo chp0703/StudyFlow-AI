@@ -1049,6 +1049,9 @@
 .assessment-evidence-grid > div { padding: 11px; border-radius: 11px; background: var(--bg-subtle); }
 .assessment-evidence-grid strong { display: block; margin-bottom: 6px; font-size: 12px; }
 .assessment-evidence-grid p { color: var(--color-muted); font-size: 12px; }
+.assessment-verification-card { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.assessment-answer-reveal { margin-bottom: 6px !important; color: #1f7a5a !important; font-weight: 700; }
+.assessment-reveal-toggle { margin-top: 10px; min-height: 44px; }
 .assessment-source-list { min-width: 0; }
 .assessment-source-list details,
 .assessment-recommendation-review details { margin-top: 8px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--bg-card); }

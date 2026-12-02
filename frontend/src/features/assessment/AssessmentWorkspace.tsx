@@ -18,6 +18,7 @@ import { ApiError } from "../../api/client"
 import Button from "../../components/ui/Button"
 import Card from "../../components/ui/Card"
 import DecisionActions from "./DecisionActions"
+import DraftQuestionReview from "./DraftQuestionReview"
 import QuizOverview from "./QuizOverview"
 import {
   assessmentStageState,
@@ -36,7 +37,6 @@ import {
   operationFor,
   quizAnswerSummary,
   quizQuestionCount,
-  referencedSources,
   recommendationFromReply,
   revisionMinutes,
   revisionMinutesError,
@@ -127,6 +127,9 @@ export default function AssessmentWorkspace({
   const [stage, setStage] = useState<AssessmentStage>("materials")
   const [isDragging, setIsDragging] = useState(false)
   const [reviewIndex, setReviewIndex] = useState(0)
+  const [revealedDraftIds, setRevealedDraftIds] = useState<
+    Record<string, boolean>
+  >({})
   const [quizIndex, setQuizIndex] = useState(0)
   const [generationCount, setGenerationCount] = useState(
     DEFAULT_GENERATION_COUNT,
@@ -259,6 +262,7 @@ export default function AssessmentWorkspace({
       setStats([])
       setStatsLoaded(false)
       setReviewIndex(0)
+      setRevealedDraftIds({})
       setQuizIndex(0)
       setDecisionState("idle")
       decisionOperation.current = null
@@ -318,6 +322,7 @@ export default function AssessmentWorkspace({
         }
         setDrafts(batch.items)
         setReviewIndex(0)
+        setRevealedDraftIds({})
         setReference(ref)
         setNotice(generationResultMessage(generationCount, batch.items.length))
         setStage("questions")
@@ -376,6 +381,7 @@ export default function AssessmentWorkspace({
     setReference(null)
     setDrafts([])
     setReviewIndex(0)
+    setRevealedDraftIds({})
     setNotice(
       decision === "APPROVE"
         ? "Câu hỏi đã được xác minh."
@@ -415,6 +421,7 @@ export default function AssessmentWorkspace({
       setReference(null)
       setDrafts([])
       setReviewIndex(0)
+      setRevealedDraftIds({})
       setNotice("Đã đồng bộ trạng thái duyệt từ máy chủ.")
     })
   }
@@ -943,102 +950,36 @@ export default function AssessmentWorkspace({
             </div>
 
             {activeDraft ? (
-              <section
-                className="assessment-review"
-                aria-label="Duyệt câu hỏi nháp"
-              >
-                <div className="assessment-review-toolbar">
-                  <span>
-                    Nháp {reviewIndex + 1}/{drafts.length}
-                  </span>
-                  <span className="assessment-status is-draft">DRAFT</span>
-                </div>
-                <h3>{activeDraft.stem}</h3>
-                <div className="assessment-review-options">
-                  {activeDraft.options.map((option) => (
-                    <div
-                      key={option.option_id}
-                      className={
-                        option.option_id === activeDraft.answer_key
-                          ? "is-answer"
-                          : ""
-                      }
-                    >
-                      <span>{option.option_id}</span>
-                      <p>{option.text}</p>
-                    </div>
-                  ))}
-                </div>
-                <div className="assessment-evidence-grid">
-                  <div>
-                    <strong>Giải thích</strong>
-                    <p>{activeDraft.explanation || "Chưa có giải thích."}</p>
-                  </div>
-                  <div className="assessment-source-list">
-                    <strong>Nguồn đối chiếu</strong>
-                    {referencedSources(activeDraft, material?.chunks ?? []).map(
-                      ({ chunkId, chunk }) => (
-                        <details key={chunkId}>
-                          <summary>
-                            {chunk
-                              ? `${current.filename} · trang ${chunk.page}, đoạn ${chunk.chunk_index + 1}`
-                              : `Không tìm thấy đoạn nguồn ${chunkId}`}
-                          </summary>
-                          {chunk ? (
-                            <p>{chunk.text}</p>
-                          ) : (
-                            <p>
-                              Máy chủ không trả về nội dung cho mã nguồn này.
-                              Không có văn bản thay thế được tạo.
-                            </p>
-                          )}
-                        </details>
-                      ),
-                    )}
-                  </div>
-                </div>
-                <div className="assessment-review-navigation">
-                  <Button
-                    className="secondary"
-                    onClick={() =>
-                      setReviewIndex((value) => Math.max(0, value - 1))
+              <DraftQuestionReview
+                draft={activeDraft}
+                drafts={drafts}
+                reviewIndex={reviewIndex}
+                filename={current.filename}
+                chunks={material?.chunks ?? []}
+                answerRevealed={Boolean(
+                  revealedDraftIds[activeDraft.question_id],
+                )}
+                onToggleReveal={() =>
+                  setRevealedDraftIds((prev) => ({
+                    ...prev,
+                    [activeDraft.question_id]: !prev[activeDraft.question_id],
+                  }))
+                }
+                onSelectIndex={setReviewIndex}
+                decisionActions={
+                  <DecisionActions
+                    count={drafts.length}
+                    state={decisionState}
+                    pendingDecision={
+                      decisionOperation.current?.decision ?? null
                     }
-                    disabled={reviewIndex === 0}
-                  >
-                    <ChevronLeft size={16} aria-hidden="true" />
-                    Câu trước
-                  </Button>
-                  <div className="assessment-dots" aria-hidden="true">
-                    {drafts.map((item, index) => (
-                      <span
-                        key={item.question_id}
-                        className={index === reviewIndex ? "is-active" : ""}
-                      />
-                    ))}
-                  </div>
-                  <Button
-                    className="secondary"
-                    onClick={() =>
-                      setReviewIndex((value) =>
-                        Math.min(drafts.length - 1, value + 1),
-                      )
-                    }
-                    disabled={reviewIndex === drafts.length - 1}
-                  >
-                    Câu sau
-                    <ChevronRight size={16} aria-hidden="true" />
-                  </Button>
-                </div>
-                <DecisionActions
-                  count={drafts.length}
-                  state={decisionState}
-                  pendingDecision={decisionOperation.current?.decision ?? null}
-                  busy={Boolean(busy)}
-                  referencePresent={Boolean(reference)}
-                  onDecision={(decision) => void decide(decision)}
-                  onReconcile={() => void reconcileDecision()}
-                />
-              </section>
+                    busy={Boolean(busy)}
+                    referencePresent={Boolean(reference)}
+                    onDecision={(decision) => void decide(decision)}
+                    onReconcile={() => void reconcileDecision()}
+                  />
+                }
+              />
             ) : (
               <div className="assessment-empty is-compact">
                 <span aria-hidden="true">

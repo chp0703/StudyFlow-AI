@@ -36,6 +36,7 @@
 .assistant-proposal dl>div { display: grid; grid-template-columns: 150px minmax(0,1fr); gap: 10px; padding: 8px 0; border-top: 1px solid var(--color-line); font-size: 13px; }
 .assistant-proposal dt { color: var(--color-muted); }.assistant-proposal dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .assistant-caveat { color: var(--color-muted); font-size: 12px; margin: 12px 0; }
+.assistant-proposal-verify { margin-top: 12px; }
 .assistant-proposal-actions { display: flex; gap: 9px; flex-wrap: wrap; }
 .assistant-result { padding: 10px 12px; border-radius: 7px; background: white; border: 1px solid var(--color-line); font-size: 13px; font-weight: 600; }
 .assistant-composer-wrap { width: min(100%,780px); padding: 0 20px 18px; margin: 0 auto; }
