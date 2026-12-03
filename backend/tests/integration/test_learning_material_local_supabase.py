@@ -30,6 +30,15 @@ class LearningMaterialLocalSupabase(unittest.TestCase):
         cls.fixture = local.LocalSupabaseHttp()
         cls.fixture.setUpClass()
 
+    def setUp(self):
+        # Isolate each test method from the 5-materials/day quota accumulated by earlier tests.
+        with psycopg.connect(os.environ["F1_DB_TEST_DSN"]) as db:
+            db.execute("set local session_replication_role = 'replica'")
+            db.execute(
+                "update app_private.materials set created_at = created_at - interval '2 days' "
+                "where created_at > clock_timestamp() - interval '1 day'"
+            )
+
     def client(self, indexer=fake_index):
         f = self.fixture
         settings = Settings(supabase_url=f.url, supabase_publishable_key=f.publishable, rpc_signing_key_id=f.key_id,
@@ -156,7 +165,7 @@ class LearningMaterialLocalSupabase(unittest.TestCase):
             self.assertEqual(succeeded.status_code, 200, succeeded.text)
             self.assertEqual((succeeded.json()["data"]["material_id"], succeeded.json()["data"]["status"]),
                              (first["material_id"], "READY"))
-            full = b"A" * (5 * 1024 * 1024)
+            full = b"A" * (50 * 1024 * 1024)
             self.assertEqual(f.post(app, "/v1/materials", self.body(full + b"A")).status_code, 413)
 
     def test_concurrent_uploads_share_one_claim(self):
@@ -270,7 +279,7 @@ class LearningMaterialLocalSupabase(unittest.TestCase):
                     select user_id,conversation_id,gen_random_uuid(),filename,mime_type,size_bytes,
                            encode(extensions.digest(n::text,'sha256'),'hex'),1,1,topics,upload_fingerprint,
                            true,'FAILED','INVALID_DOCUMENT'
-                    from app_private.materials cross join generate_series(1,18) n where material_id=%s""",
+                    from app_private.materials cross join generate_series(1,3) n where material_id=%s""",
                     (material_id,))
             contenders = [(self.body(), uuid4().hex) for _ in range(2)]
             with ThreadPoolExecutor(max_workers=2) as workers:
@@ -282,7 +291,7 @@ class LearningMaterialLocalSupabase(unittest.TestCase):
                     results[i] = f.post(app, "/v1/materials", body, who="c", key=key)
             self.assertEqual(sorted(r.status_code for r in results), [200, 409], [r.text for r in results])
             listed = app.get("/v1/materials", headers=f.auth("c"))
-            self.assertEqual(len(listed.json()["data"]["materials"]), 20)
+            self.assertEqual(len(listed.json()["data"]["materials"]), 5)
 
             failed_id = next(m["material_id"] for m in listed.json()["data"]["materials"] if m["status"] == "FAILED")
             deleted = app.delete(f"/v1/materials/{failed_id}", headers=f.auth("c", **{"Idempotency-Key": uuid4().hex}))
