@@ -4,20 +4,18 @@ Hướng dẫn cho thành viên nhóm. Đọc trước khi sửa UI.
 
 ## 1. Dự án là gì
 
-Ứng dụng React cho không gian học tập của sinh viên. Product scope gồm Planner, Assessment & Adaptive Revision và Daily AI Learning; giao diện hiện tại mới hoàn thiện nền tảng Planner và một phần khung Daily Learning.
+Ứng dụng React cho không gian học tập của sinh viên. Giao diện hiện đã triển khai đủ cả ba tính năng trong product scope: **Planner**, **Assessment & Adaptive Revision**, và **Daily AI Learning**.
 
 | Trang | Nội dung |
 |---|---|
-| **Trang chủ** (`Assistant`) | Chat với trợ lý AI + 3 thẻ tóm tắt: Công việc hôm nay, Deadline 5 ngày tới, Thời gian học |
-| **Lập kế hoạch** (`Planner`) | Khung chat điều khiển lịch tuần (agent theo luật: thêm / dời / xóa) |
-| **Học tập** (`Study`) | Khung tài liệu, ghi chú và đồng hồ; sẽ phát triển thành Daily AI Learning |
-
-Assessment & Adaptive Revision chưa có màn hình riêng và không được coi là đã triển khai chỉ vì scope sản phẩm đã được phê duyệt.
+| **Trang chủ** (`Assistant`) | Chat với trợ lý AI (tạo công việc, giờ bận, lập lịch, tạo quiz nháp, đề xuất ôn tập) + 3 thẻ tóm tắt: Công việc hôm nay, Deadline 5 ngày tới, Thời gian học |
+| **Lập kế hoạch** (`Planner`) | Lịch tuần/tháng, bảng công việc, khung nhập lệnh và duyệt đề xuất lịch/giờ bận (chế độ Demo dùng agent theo luật; chế độ API dùng Planner API) |
+| **Học tập** (`Study`) | Hai tab: **Đánh giá kiến thức** (`AssessmentWorkspace` / `DemoQuiz`) và **Học cùng AI** (`DailyLearningWorkspace` / `DemoLearningWorkspace`), dùng chung thư viện tài liệu ở chế độ API |
 
 Ứng dụng chạy ở **hai chế độ**:
 
-- **Chế độ demo** (không đặt biến `VITE_*`): dữ liệu học tập (công việc, tệp) chỉ nằm trong bộ nhớ và bắt đầu rỗng; không có backend, đăng nhập, đồng bộ tài khoản, đọc tệp, truy xuất nguồn hay AI thật. Mọi quy tắc demo bên dưới áp dụng nguyên vẹn.
-- **Chế độ API** (đặt đủ `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`): đăng nhập email + mật khẩu qua Supabase, công việc, giờ làm việc/bận và kế hoạch đọc/ghi qua Planner API; trợ lý và khung chat của Planner gọi `POST /v1/messages`. Việc ghi chỉ xảy ra khi người dùng bấm xác nhận một thao tác do server phát hành. Assessment và Daily Learning chưa có API. Tệp đính kèm chưa được hỗ trợ (nút bị khóa).
+- **Chế độ demo** (không đặt biến `VITE_*`): dữ liệu học tập (công việc, quiz minh họa, không gian học mẫu) chỉ nằm trong bộ nhớ; không có backend, đăng nhập, đồng bộ tài khoản, đọc tệp, truy xuất nguồn hay AI thật. Mọi quy tắc demo bên dưới áp dụng nguyên vẹn.
+- **Chế độ API** (đặt đủ `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`): đăng nhập email + mật khẩu qua Supabase; Planner, Assessment và Daily Learning đều gọi FastAPI backend; trợ lý và khung chat của Planner gọi `POST /v1/messages`. Việc ghi chỉ xảy ra khi người dùng bấm xác nhận một thao tác do server phát hành. Tệp đính kèm trong khung chat vẫn chưa bật (chờ tích hợp UI đầu-cuối).
 
 Riêng **lịch sử hội thoại** được lưu trong IndexedDB của trình duyệt (đã được duyệt cho riêng tính năng này); ở chế độ API, supabase-js lưu phiên đăng nhập trong localStorage và Planner giữ `conversation_id` cùng tham chiếu thao tác đang chờ (không lưu nội dung) trong localStorage.
 
@@ -41,7 +39,7 @@ React 19 · Vite 8 · TypeScript (strict) · Tailwind CSS v4 (`@tailwindcss/vite
 | `npx tsc --noEmit` | kiểm tra kiểu (không có script lint) |
 | `node --test <file>` | chạy test (không có `npm test`) |
 
-Chạy toàn bộ test bằng `node --test $(rg --files src -g '*.test.ts')`. Coverage hiện có gồm API/mappers, Assistant/history và Planner agent/proposal, ba chế độ lịch, Free/Busy, FE-03, composer và ngày giờ Việt Nam.
+Chạy toàn bộ test bằng `node --test $(rg --files src -g '*.test.ts')`. Coverage hiện có gồm API/mappers, Assistant/history và Planner agent/proposal, hai chế độ lịch (Tuần/Tháng), khung giờ bận, Assessment, Daily Learning, FE-03, composer và ngày giờ Việt Nam.
 
 Trước khi mở PR: `npm run format && npm run build && npx tsc --noEmit`.
 
@@ -56,6 +54,8 @@ src/pages/                Planner, Study
 src/components/           HomeSummary (3 thẻ tóm tắt); ui/ Button, Card, Modal
 src/features/assistant/   Assistant (UI), assistantService (trả lời mẫu), conversationHistory (IndexedDB)
 src/features/planner/    plannerAgent (lệnh chat -> chỉnh lịch, chỉ chế độ demo), proposal, TaskPanel
+src/features/assessment/ AssessmentWorkspace, DemoQuiz, DraftQuestionReview, AttemptResultsBreakdown, SharedMaterialsPicker
+src/features/learning/   DailyLearningWorkspace, DemoLearningWorkspace, LearningSession, MaterialsCard, SessionSummaryModal
 src/features/auth/       LoginPage (chế độ API)
 src/api/                 client (fetch + token + Idempotency-Key + lỗi catalog), endpoints, types (DTO hợp đồng),
                          mappers (DTO -> Task/sự kiện lịch/ô rảnh bận/đề xuất), auth (supabase-js), useServerData, pending
@@ -77,9 +77,9 @@ Sinh tự động: `dist/`, `node_modules/` — không sửa, không commit.
 - **Planner**: `runPlannerCommand(input, tasks)` trả về `{ tasks, reply }`; hiểu "thêm / dời / xóa", giờ từ 8 đến 17. `Task.date` và `Task.hour` đặt công việc lên lịch. Đây là bản theo luật, sẽ thay bằng agent thật sau.
 - **Hai chế độ lịch Planner**: mặc định là **Tuần** theo trục thời gian; **Tháng** hiển thị lưới thứ Hai–Chủ nhật và agenda ngày. Chuyển chế độ/điều hướng chỉ đổi state hiển thị, không gọi API hoặc sửa dữ liệu học tập.
 - **Composer Planner**: `PlannerCommandComposer` là textarea mở rộng có Enter gửi, Shift+Enter xuống dòng, bảo vệ IME, gợi ý theo đúng Demo/API và phản hồi gần ô nhập. Phản hồi thường không thay thế proposal; mọi thay đổi vẫn cần Duyệt/Từ chối.
-- **Phạm vi Planner hiện tại**: theo `docs/features/planner/schema.md` v1.1, luồng chính là công việc → working time/busy time → tự lập lịch → duyệt. Lệnh `thêm … lúc …`, `dời`, `xóa` (thêm/dời khối thủ công) nằm ngoài contract Planner hiện tại; chúng chỉ còn trong bản mẫu để thử giao diện. Scope sản phẩm đầy đủ còn gồm Assessment và Daily Learning theo `docs/product/requirements.md`.
+- **Phạm vi Planner hiện tại**: theo `docs/features/planner/schema.md` v1.1, luồng chính là công việc → khung giờ bận (`BUSY`, mặc định ngày học 06:00–22:00) → tự lập lịch → duyệt. Lệnh `thêm … lúc …`, `dời`, `xóa` (thêm/dời khối thủ công) nằm ngoài contract Planner hiện tại; chúng chỉ còn trong bản mẫu để thử giao diện. Scope sản phẩm đầy đủ còn gồm Assessment và Daily Learning theo `docs/product/requirements.md`.
 - **Đề xuất → Duyệt → Lưu (Planner)**: lệnh chat không sửa lịch trực tiếp. `Planner` tạo một `Proposal` (`src/types/planner.ts`, `features/planner/proposal.ts`) giữ trạng thái kế tiếp và danh sách thay đổi; lịch hiển thị bản xem trước (viền nét đứt + chữ "Đề xuất", "Sẽ xóa") cùng thanh Duyệt/Từ chối. Chỉ khi Duyệt mới `setTasks` và tăng `revision`; nếu `revision` đã đổi thì đề xuất chuyển `STALE` và khóa nút Duyệt. `tasks`, `proposal`, `revision` nằm ở `App` nên giữ khi đổi trang. Lệnh mới xếp chồng lên đề xuất đang chờ. Thông báo duyệt lưu lịch hiển thị ngay trong thẻ Lịch và tự động ẩn sau 3.5s (giống thông báo xóa/thêm tài liệu).
-- **Khung giờ Bận (Planner)**: giờ rảnh không còn được khai báo (mặc định 06:00–22:00, khoảng không có khối học để trống). Demo chỉ hỗ trợ lệnh thêm/xóa **Bận** và vẫn đưa thay đổi qua Đề xuất → Duyệt; lệnh thêm/xóa `rảnh` trả lời rõ là không được hỗ trợ và không đổi state hay đề xuất đang chờ. Rảnh/Bận từ dữ liệu hiện có vẫn được vẽ chỉ để xem. API giữ nguyên hợp đồng TimeWindow `set_availability`/`set_busy_interval`; không dùng dải FE-03 thay cho dữ liệu server.
+- **Khung giờ Bận (Planner)**: giờ rảnh không còn được khai báo (mặc định 06:00–22:00, khoảng không có khối học để trống). Demo chỉ hỗ trợ lệnh thêm/xóa **Bận** và vẫn đưa thay đổi qua Đề xuất → Duyệt; lệnh thêm/xóa `rảnh` trả lời rõ là không được hỗ trợ và không đổi state hay đề xuất đang chờ. Rảnh/Bận từ dữ liệu hiện có vẫn được vẽ chỉ để xem. API dùng hợp đồng `set_busy_interval` (`set_availability` đã bị gỡ khỏi contract); không dùng dải FE-03 thay cho dữ liệu server.
 - **Bảng công việc (Planner)**: cột phải cạnh lịch (`features/planner/TaskPanel.tsx`), có tìm kiếm + lọc trạng thái. Trạng thái suy ra, không lưu: **Nháp** = thuộc đề xuất đang chờ, **Đã xác nhận** = đã xếp lên lịch và được duyệt, **Chưa xếp** = chưa có ngày/giờ. Mỗi trạng thái có icon + chữ. Lệnh `tạo công việc <tên> hạn <ngày> [N giờ]` tạo việc chưa xếp.
 - **Lập kế hoạch tự động (Planner)**: lệnh `lập kế hoạch` xếp các việc chưa xếp theo hạn nộp rồi mức ưu tiên, mỗi việc một khối 60 phút vào giờ trống sớm nhất và bỏ giờ bận. Dải giờ hiển thị FE-03 và Free read-only không đi vào scheduler Demo. Cùng đầu vào cho cùng kết quả. Việc không vừa trước hạn nằm trong mục "Chưa xếp được (n)" của thanh đề xuất (mã `INSUFFICIENT_AVAILABILITY`); phần xếp được vẫn xem trước và duyệt riêng. Quy tắc khối 60 phút là đề xuất, chưa chốt trong SRS.
 - **Chú thích, huy hiệu (Planner)**: đề xuất không tự hết hạn (Planner schema v1.1 đã bỏ `EXPIRED`), chỉ chuyển `STALE` khi lịch nền đổi. Hàng chú thích trên lịch có Đã xác nhận / Rảnh / Bận / Đề xuất; tuần không có việc thì hiện gợi ý lệnh mẫu. Bảng công việc có nút lọc "Tuần đang xem". Menu "Lập kế hoạch" hiện huy hiệu "Chờ duyệt" khi còn đề xuất chưa quyết định (đề xuất nằm ở `App` nên không mất khi đổi trang).
@@ -108,6 +108,8 @@ Sinh tự động: `dist/`, `node_modules/` — không sửa, không commit.
 | `home.css` | bố cục trang chủ (chat + 3 thẻ), khung chat bo tròn |
 | `planner.css` | trang Lập kế hoạch: khung chat và lịch tuần vừa khít màn hình |
 | `study.css` | trang Học tập |
+| `auth.css` | trang đăng nhập chế độ API |
+| `pastel.css` | bảng màu thẻ/nhãn pastel |
 
 Mỗi trang có file CSS riêng; style dùng chung cho nhiều trang đặt trong `layout.css`, `cards.css`, `base.css`.
 

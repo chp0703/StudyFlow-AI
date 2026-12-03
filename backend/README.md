@@ -1,12 +1,12 @@
 # StudyFlow AI backend
 
-The backend is a FastAPI application implementing the eight core Planner endpoints plus additive source-ingestion and assessment APIs. It verifies Supabase JWTs, coordinates durable workflows, calls signed database RPCs and uses the deterministic scheduler under `app/f1/scheduler/`. The `f1` package name is a compatibility path for the existing Planner implementation; Assessment B2–B7 covers materials, question review, attempts, topic statistics and evidence-backed revision handoff. Daily Learning remains planned.
+The backend is a FastAPI application implementing the 9 Planner endpoints, 3 source-ingestion endpoints, 9 Assessment endpoints (B2–B7), and 9 Daily Learning endpoints (M1–M5), plus cross-feature chat orchestration (`app/orchestrator/`). It verifies Supabase JWTs, coordinates durable workflows, calls signed database RPCs and uses the deterministic scheduler under `app/f1/scheduler/`. The `f1` package name is a compatibility path for the existing Planner implementation.
 
 ## Source ingestion (BE-04)
 
 The additive source API and its limits are documented in
 [`contracts/INGESTION.md`](../contracts/INGESTION.md). It adds upload, private
-source reads and explicit extraction to the eight existing Planner endpoints.
+source reads and explicit extraction to the existing Planner endpoints.
 Source IDs may then be attached to a chat message to enter the existing approval
 queue. Upload/extraction alone never creates tasks, imports busy intervals or
 generates a plan. With source IDs, message text is an annotation; request planning
@@ -30,7 +30,7 @@ python -m pip install -r backend/requirements.txt
 uvicorn backend.app.main:create_app --factory --port 8000
 ```
 
-Configure the values in the root `.env.example`. Register a local signing key with `supabase/scripts/register_dev_key.sql`. `POST /v1/messages` requires a DeepSeek key; structured endpoints remain available without one.
+Configure the values in the root `.env.example`. Register a local signing key with `supabase/scripts/register_dev_key.sql`. `POST /v1/messages` requires a DeepSeek key; structured endpoints remain available without one. Daily AI Learning material indexing uses local CPU embeddings (`backend/requirements-embedding.txt` plus CPU PyTorch per `contracts/LEARNING.md`).
 
 ## Test
 

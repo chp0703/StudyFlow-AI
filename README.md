@@ -2,11 +2,11 @@
 
 StudyFlow AI is a student-controlled learning workspace for Vietnamese students. It brings three connected features together: an Intelligent Academic Planner, Learning Assessment & Adaptive Revision, and Daily AI Learning.
 
-Students add tasks, set free and busy time, and ask an AI assistant to plan their week. Every write is shown for review first and only applied after the student confirms it.
+Students add tasks, set busy intervals (with an implicit 06:00–22:00 Vietnam-time planning day), and ask an AI assistant to plan their week. Every write is shown for review first and only applied after the student confirms it.
 
 > **Plan with AI. Stay in control.**
 
-The Planner and Assessment backend are implemented with React, FastAPI, a deterministic scheduler, shared contracts, Supabase migrations and automated tests. The Assessment frontend is being developed in PR #55; Daily AI Learning remains planned.
+All three features — Intelligent Academic Planner, Learning Assessment & Adaptive Revision, and Daily AI Learning (along with source ingestion and cross-feature chat handoffs) — are implemented with React, FastAPI, a deterministic scheduler, shared contracts, Supabase migrations and automated tests.
 
 ---
 
@@ -55,11 +55,12 @@ Screens captured from the frontend running in demo mode (no login, in-memory dat
 
 ## Features
 
-- **AI Assistant** — a Vietnamese chat home screen where students describe tasks and working time in natural language. Conversation history is stored in the browser (IndexedDB).
-- **Intelligent Academic Planner** — tasks with an exact start time, duration, priority weight and color; working time configured independently for each day; busy intervals; a weekly calendar view.
+- **AI Assistant** — a Vietnamese chat home screen where students describe tasks, busy time, quiz drafting, and revision recommendations in natural language. Conversation history is stored in the browser (IndexedDB).
+- **Intelligent Academic Planner** — tasks with an exact start time, duration, priority weight and color; an implicit 06:00–22:00 Vietnam-time planning day with user-declared busy intervals; weekly and monthly calendar views; and source ingestion.
 - **Deterministic scheduling** — plans come from a pure scheduler, not from a model. Proposals expose conflicts, warnings and unscheduled work before approval.
 - **Approval-first writes** — chat never approves. Every change becomes a server-issued pending action that the student reviews and confirms.
-- **Assessment API** — material ingestion, reviewed questions, graded attempts, topic statistics and evidence-backed revision recommendations. The Study page currently offers an illustrative quiz in Demo Mode; its API workspace is being developed in PR #55.
+- **Learning Assessment & Adaptive Revision** — unified material library, reviewed question drafts, deterministic grading, answer breakdown, topic statistics, and evidence-backed revision recommendations (with an illustrative Demo Mode quiz fallback).
+- **Daily AI Learning** — source-grounded Q&A with citations, progressive hints (levels 1–3), reviewable session summaries, confirmed `SessionOutcome`, and Planner block handoff (with a Demo Mode fallback).
 - **Demo and API modes** — run the UI with local data and no login, or connect it to Supabase Auth and the FastAPI backend.
 - **Database as authority** — Postgres functions validate and write state, with immutable plan history and rejection of stale approvals.
 
@@ -151,13 +152,12 @@ Run frontend commands from `frontend/`:
 ```text
 backend/     # FastAPI API, workflow orchestration, RPC client, NLU and scheduler
 contracts/   # Approved OpenAPI, JSON Schema, registries and validation fixtures
-docs/        # Product, feature and architecture documentation
-eval/        # Independent Vietnamese NLU acceptance dataset
+docs/        # Product, feature, architecture and QA documentation
 frontend/    # React 19 + Vite application
   src/
     api/         # API client, mappers, auth and server data hooks
     components/  # Shared UI (Button, Card, Modal) and home summary
-    features/    # assistant, planner and auth feature modules
+    features/    # assistant, planner, assessment, learning and auth feature modules
     pages/       # Planner and Study pages
     styles/      # Brand tokens and page styles
 supabase/    # Local configuration, immutable migrations and database tests
@@ -173,8 +173,8 @@ The app is a single page; navigation is driven by the left sidebar, which can be
 | Page    | Label        | Description                                                                                      |
 | ------- | ------------ | ------------------------------------------------------------------------------------------------ |
 | Home    | Trang chủ    | Assistant chat, new conversation and history, plus today's task, deadline and study-time summary |
-| Planner | Lập kế hoạch | Weekly calendar, task list, working-time editor and proposal review                              |
-| Study   | Học tập      | Illustrative multiple-choice practice in Demo Mode; Assessment API workspace is in PR #55         |
+| Planner | Lập kế hoạch | Weekly and monthly calendar, task list, busy intervals and proposal review |
+| Study   | Học tập      | Two tabs: Đánh giá kiến thức (Assessment) and Học cùng AI (Daily Learning), with Demo Mode fallbacks and API Mode workspaces sharing one material library |
 | Login   | —            | Supabase email login, shown only in API mode                                                     |
 
 ---
@@ -191,17 +191,21 @@ The app is a single page; navigation is driven by the left sidebar, which can be
 
 ## Backend Integration
 
-The API exposes the Planner endpoints in `contracts/openapi.yaml` and additive Assessment endpoints in `contracts/assessment-openapi.yaml`. Authentication uses Supabase JWTs, and database access goes through signed RPC envelopes.
+The API exposes endpoints across four OpenAPI specifications: `contracts/openapi.yaml` (Planner), `contracts/ingestion-openapi.yaml` (Source Ingestion), `contracts/assessment-openapi.yaml` (Assessment), and `contracts/learning-openapi.yaml` (Daily AI Learning). Authentication uses Supabase JWTs, and database access goes through signed RPC envelopes.
 
-| Endpoint                                        | Purpose                              |
-| ----------------------------------------------- | ------------------------------------ |
-| `POST /v1/messages`                             | Send a chat message to the assistant |
-| `/v1/actions`, `/v1/actions/{action_id}/review` | Prepare and review a pending action  |
-| `POST /v1/decisions`                            | Approve or reject a pending action   |
-| `/v1/tasks`                                     | List tasks                           |
-| `/v1/time-windows`                              | List working-time windows            |
-| `/v1/preferences`                               | Read planner preferences             |
-| `/v1/plans`                                     | Read the confirmed plan              |
+| Endpoint                                        | Purpose                                       |
+| ----------------------------------------------- | --------------------------------------------- |
+| `POST /v1/messages`                             | Send a chat message to the assistant          |
+| `/v1/actions`, `/v1/actions/{action_id}/review` | Prepare and review a pending action           |
+| `GET /v1/conversations/{conversation_id}/pending`| Restore pending action state                  |
+| `POST /v1/decisions`                            | Approve or reject a pending action            |
+| `/v1/tasks`                                     | List tasks                                    |
+| `/v1/time-windows`                              | List busy time windows                        |
+| `/v1/preferences`                               | Read planner preferences                      |
+| `/v1/plans`                                     | Read the confirmed plan                       |
+| `/v1/sources*`                                  | Upload and extract planner sources            |
+| `/v1/assessment/*`                              | Materials, drafts, questions, attempts, stats, recommendations |
+| `/v1/materials*`, `/v1/learning/*`              | Shared materials, learning sessions, turns, summaries, block context |
 
 The frontend never talks to Postgres directly except for Supabase Auth; all data goes through the API. The technical `F1` identifiers remain for compatibility with the implemented Planner contract.
 
@@ -224,7 +228,7 @@ Frontend (from `frontend/`):
 ```bash
 npx tsc --noEmit
 npm run build
-node --test src/api/*.test.ts src/features/assistant/*.test.ts src/features/planner/*.test.ts
+node --test src/api/*.test.ts src/features/assessment/*.test.ts src/features/assistant/*.test.ts src/features/learning/*.test.ts src/features/planner/*.test.ts src/utils/*.test.ts
 ```
 
 Database, integration and concurrency suites need the local Supabase stack:

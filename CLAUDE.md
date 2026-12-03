@@ -6,15 +6,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-StudyFlow AI: a Vietnamese study planner. Users add tasks, set free/busy time and ask an AI assistant to plan; every write is confirmed by the user first. UI strings are Vietnamese.
+StudyFlow AI: a Vietnamese-first learning workspace with three implemented features — Planner (implicit 06:00–22:00 Vietnam time plus busy intervals), Assessment & Adaptive Revision, and Daily AI Learning. Every write is confirmed by the user first. UI strings are Vietnamese.
 
 Applications:
-- frontend/: React 19 + Vite 8 + TypeScript strict + Tailwind v4 (Node 22). Two modes: **demo** (no `VITE_*`: in-memory, no login, regex stubs) and **API mode** (all of `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`: Supabase email login + the F1 backend)
-- backend/: FastAPI API, chat/NLU layer (`app/nlu`, `app/api/v1/chat.py`) and the pure scheduler (`app/f1/scheduler`)
+- frontend/: React 19 + Vite 8 + TypeScript strict + Tailwind v4 (Node 22). Two modes: **demo** (no `VITE_*`: in-memory, no login, regex/demo stubs) and **API mode** (all of `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`: Supabase email login + the FastAPI backend)
+- backend/: FastAPI API (`app/api/v1`), chat/NLU (`app/nlu`, `app/orchestrator`), pure scheduler (`app/f1/scheduler`), source ingestion (`app/ingestion`), assessment (`app/assessment`), and daily learning (`app/learning`)
 - supabase/: Postgres migrations, pgTAP tests, concurrency tests. The database owns state and validation
 
 Shared sources of truth:
-- contracts/: OpenAPI + JSON schemas for every DTO; `202611050012_f1_contract_schema.sql` is generated from them
+- contracts/: OpenAPI + JSON schemas for every DTO; generated contract schema migrations (`backend/scripts/generate_contract_schema_migration.py`) are derived from them
 
 Package managers: npm (frontend), pip (backend, `backend/requirements.txt`), Supabase CLI (DB).
 
@@ -54,7 +54,7 @@ Frontend (from `frontend/`):
 - `npx tsc --noEmit`
 - `npm run build`
 - `npm run format` (before a PR)
-- `node --test src/api/*.test.ts src/features/assistant/*.test.ts src/features/planner/*.test.ts` (one file: `node --test <file>`)
+- `node --test src/api/*.test.ts src/features/assessment/*.test.ts src/features/assistant/*.test.ts src/features/learning/*.test.ts src/features/planner/*.test.ts src/utils/*.test.ts` (one file: `node --test <file>`)
 
 Backend (from the repo root):
 - `python -m unittest discover -s backend/tests/unit -t .` (one module: `python -m unittest backend.tests.unit.test_extractor`)
@@ -65,7 +65,7 @@ Database (Docker Desktop running, `supabase` CLI on PATH):
 - `supabase start`, then `supabase db reset --yes` (the concurrency and integration suites leave rows, so reset before pgTAP)
 - `supabase test db` (pgTAP, `supabase/tests/NN_*.sql`)
 
-Run the app locally: register an HMAC key via `supabase/scripts/register_dev_key.sql`, start `uvicorn backend.app.main:create_app --factory --port 8000` with the env vars in `backend/README.md`, put the three `VITE_*` in `frontend/.env.local`, `npm run dev`. Without `DEEPSEEK_API_KEY`, `POST /v1/messages` answers 503. Calendar (API mode) shows 6h–22h in browser time.
+Run the app locally: register an HMAC key via `supabase/scripts/register_dev_key.sql`, start `uvicorn backend.app.main:create_app --factory --port 8000` with the env vars in `backend/README.md`, put the three `VITE_*` in `frontend/.env.local`, `npm run dev`. For Daily AI Learning local CPU embeddings, install `backend/requirements-embedding.txt` (see `contracts/LEARNING.md`). Without `DEEPSEEK_API_KEY`, `POST /v1/messages` answers 503. Planner schedules untimed tasks inside 06:00–22:00 Vietnam time (calendar display ranges default to 00:00–24:00 and are customizable per day).
 
 Do not claim verification passed without running it.
 

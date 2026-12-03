@@ -1,11 +1,12 @@
 # Intelligent Academic Planner
 
-The Planner is the currently implemented StudyFlow AI feature. It owns task confirmation, personalized working time, deterministic scheduling, plan proposals and explicit approval.
+Planner is one of StudyFlow AI's three implemented features. It owns task confirmation, busy intervals (within an implicit 06:00–22:00 Vietnam-time planning day), source ingestion, deterministic scheduling, plan proposals and explicit approval.
 
 ## Sources
 
 - [Domain schema](schema.md)
 - [Scheduling rules](scheduling.md)
+- [Source ingestion](ingestion.md)
 - [Usability protocol](evaluation/usability-protocol.md)
 - [Machine-readable integration contract](../../../contracts/README.md)
 - [Supabase migrations](../../../supabase/migrations/)

@@ -8,7 +8,7 @@
 
 ## Tasks
 
-1. Set Monday working time to 09:00–22:00.
+1. Add a Monday busy interval from 06:00 to 09:00.
 2. Create a 90-minute high-priority task due Friday.
 3. Ask Planner to generate a weekly schedule.
 4. Inspect the confirmation view and identify one conflict or unscheduled item.
