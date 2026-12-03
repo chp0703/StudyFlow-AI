@@ -1,6 +1,15 @@
 -- F2/F3 QA fixes:
--- 1) Daily upload quota = 5 materials/day (Asia/Ho_Chi_Minh civil date) across F2 & F3.
--- 2) Allow Chat CREATE_QUIZ & Assessment to use any owned READY material (F2 or F3).
+-- 1) Align material byte-size CHECK constraints with 50 MiB (52,428,800 bytes) across F2 & F3.
+-- 2) Daily upload quota = 5 materials/day (Asia/Ho_Chi_Minh civil date) across F2 & F3.
+-- 3) Allow Chat CREATE_QUIZ & Assessment to use any owned READY material (F2 or F3).
+
+alter table app_private.materials
+    drop constraint if exists materials_size_bytes_check,
+    add constraint materials_size_bytes_check check (size_bytes between 1 and 52428800),
+    drop constraint if exists materials_learning_limits,
+    add constraint materials_learning_limits check (
+        learning_status is null or (size_bytes <= 52428800 and page_count <= 50)
+    );
 
 CREATE OR REPLACE FUNCTION app_api.reserve_learning_material(p_request jsonb)
  RETURNS jsonb
