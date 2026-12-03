@@ -27,6 +27,7 @@ NEW_HELPERS = {
     "get_workflow_continuation": (True, False, None),
     "initialize_workflow_continuation": (False, True, "WorkflowContinuationRecord"),
     "checkpoint_workflow_continuation": (False, True, "WorkflowContinuationRecord"),
+    "delete_task": (False, True, "DeleteTaskData"),
 }
 OLD_HELPERS = {
     "get_scheduling_context", "persist_plan_proposal", "prepare_pending_action",
@@ -42,7 +43,8 @@ PUBLIC_OPERATIONS = {
 PUBLIC_ENDPOINTS = {
     ("post", "/v1/messages"), ("post", "/v1/actions"),
     ("post", "/v1/actions/{action_id}/review"), ("post", "/v1/decisions"),
-    ("get", "/v1/tasks"), ("get", "/v1/time-windows"),
+    ("get", "/v1/tasks"), ("delete", "/v1/tasks/{task_id}"),
+    ("get", "/v1/time-windows"),
     ("get", "/v1/preferences"), ("get", "/v1/plans"),
     ("get", "/v1/conversations/{conversation_id}/pending"),
 }
@@ -100,6 +102,7 @@ class ApprovedAddendumAcceptance(unittest.TestCase):
                 "receipt_binding": binding,
             },
             "checkpoint_workflow_continuation": read(FIXTURES / "checkpoint_wait_valid.json"),
+            "delete_task": {"task_id": CONVERSATION, "fingerprint": "0" * 64},
         }
 
     def rpc(self, name):
@@ -107,6 +110,8 @@ class ApprovedAddendumAcceptance(unittest.TestCase):
         request.update(contract_version="1.0.1", operation=name, arguments=self.arguments()[name])
         if name in {"initialize_workflow_continuation", "checkpoint_workflow_continuation"}:
             request["execution_context"]["conversation_id"] = CONVERSATION
+            request["execution_context"]["idempotency_key"] = "sol-addendum-0001"
+        elif name == "delete_task":
             request["execution_context"]["idempotency_key"] = "sol-addendum-0001"
         if NEW_HELPERS[name][1]:
             # Chữ ký chỉ phục vụ kiểm tra cấu trúc, không bao giờ gửi tới dịch vụ thật.
@@ -123,14 +128,15 @@ class ApprovedAddendumAcceptance(unittest.TestCase):
 
     def test_exact_six_internal_additions_and_security_flags(self):
         self.assertEqual(set(self.internal), OLD_HELPERS | set(NEW_HELPERS))
-        self.assertEqual(len(self.service["internal_interfaces"]), 18, "Duplicate or missing internal routine")
+        self.assertEqual(len(self.service["internal_interfaces"]), 19, "Duplicate or missing internal routine")
         for name, (read_only, signed, data_schema) in NEW_HELPERS.items():
             with self.subTest(rpc=name):
                 entry = self.helper(name)
                 self.assertIs(entry["read_only"], read_only)
                 self.assertIs(entry["attestation_required"], signed)
                 self.assertIs(entry["llm_callable"], False)
-                self.assertEqual(entry["result_schema"], f"{name}InternalResult")
+                expected_result = "DeleteTaskResult" if name == "delete_task" else f"{name}InternalResult"
+                self.assertEqual(entry["result_schema"], expected_result)
                 self.definition(entry["arguments_schema"])
                 self.definition(entry["result_schema"])
                 if data_schema:

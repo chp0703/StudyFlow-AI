@@ -75,14 +75,16 @@ export function useServerData(enabled: boolean, userId?: string): ServerData {
       ])
       if (activeUserId.current !== userId) return
 
+      const activeTasks = tasks.filter((t) => t.status !== "CANCELLED")
+
       const from = new Date(
         `${addCivilDays(vietnamDate(), -WINDOW_BACK_DAYS)}T12:00:00Z`,
       )
 
       setState({
-        apiTasks: tasks,
+        apiTasks: activeTasks,
 
-        ...mapTasksAndEvents(tasks, plan.study_blocks),
+        ...mapTasksAndEvents(activeTasks, plan.study_blocks),
 
         availability: expandWindows(windows, from, WINDOW_DAYS),
 

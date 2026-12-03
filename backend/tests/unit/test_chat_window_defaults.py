@@ -90,6 +90,38 @@ class WindowDefaultsTests(unittest.TestCase):
         result = chat.compose(SimpleNamespace(request_id="req-1"), cont, "conv-1")
         self.assertIn("Bạn có lịch bận: Học trên lớp (08:00–10:00).", result["message"])
 
+    def test_busy_query_reads_study_blocks_from_plan_view(self):
+        class FakeProc:
+            def step(self, ctx, operation, arguments, **kwargs):
+                return {"data": {"items": [{
+                    "kind": "BUSY", "label": "Việc riêng", "recurrence": "NONE",
+                    "start_at": "2026-11-19T07:00:00Z", "end_at": "2026-11-19T09:00:00Z", "archived_at": None,
+                }]}}
+
+        chat = ChatProcessor(FakeProc(), None, clock=lambda: datetime(2026, 11, 18, tzinfo=timezone.utc))
+        cont = {
+            "source_message_id": "msg-1",
+            "extraction": {"intents": [{"intent": "GET_STUDY_PLAN", "slots": {
+                "view": "CURRENT", "start_at": "2026-11-19T08:00:00+07:00", "end_at": "2026-11-19T09:00:00+07:00",
+            }}]},
+            "completed_steps": [{"intent_index": 0, "disposition": "SUCCEEDED", "operation": "get_study_plan",
+                                 "result": {"data": {"plan": {"plan_id": "p1"}, "study_blocks": [
+                                     {"task_title": "Giải tích", "start_at": "2026-11-19T01:00:00Z", "end_at": "2026-11-19T02:00:00Z"}
+                                 ]}}, "error": None}],
+            "awaiting_reference": None,
+        }
+        result = chat.compose(SimpleNamespace(request_id="req-1"), cont, "conv-1")
+        self.assertIn("Bạn có lịch học đã xếp: Giải tích (08:00–09:00).", result["message"])
+
+    def test_normalize_task_time_keeps_minutes_for_gio_30_and_ruoi(self):
+        from backend.app.nlu.extractor import _normalize_task_time
+
+        now = datetime(2026, 11, 18, 10, 0, tzinfo=timezone.utc)
+        for phrase in ("Học Toán 8 giờ 30 tối mai", "Học Toán 8h rưỡi tối mai"):
+            payload = {"intents": [{"intent": "CREATE_TASK", "slots": {"title": "Học Toán", "estimated_minutes": 60}}]}
+            _normalize_task_time(payload, phrase, now, "Asia/Ho_Chi_Minh")
+            self.assertEqual(payload["intents"][0]["slots"]["start_at"], "2026-11-19T20:30:00+07:00", msg=phrase)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1082,3 +1082,21 @@
 **Ghi chú**
 
 - Bộ `backend/tests/integration/` chưa chạy trên máy local (chạy trên GitHub Actions CI với Supabase local).
+
+## 2026-12-03 — Khắc phục các lỗi F1 còn sót (F1-FIX-05/06/08/09/11/17)
+
+**Mục tiêu:** xử lý các điểm `PARTIAL` phát hiện khi rà soát lại các lỗi `F1_QA` đã đánh dấu `Done`, đồng thời bổ sung tính năng xóa công việc trong `TaskPanel` theo yêu cầu (`F1-FIX-11`).
+
+**Đã làm**
+
+- `F1-FIX-11` (Contract v1.1 §3.2 + BE + FE): cập nhật `contracts/README.md`, `contracts/openapi.yaml`, `contracts/service-contract.json`, `contracts/schemas/f1.schema.json`, `contracts/check_contract.py`, `202611260002_f1_qa_candidate_contract.sql` và thêm migration `202612030002_f1_delete_task.sql` (`app_api.delete_task` hủy mềm công việc sang `CANCELLED` với `remaining_minutes = 0` để giữ toàn vẹn khóa ngoại); thêm `DELETE /v1/tasks/{task_id}` ở `backend/app/api/v1/routes.py`, `api.deleteTask` ở `endpoints.ts`, lọc `CANCELLED` ở `useServerData.ts`, và nút **Xóa** kèm hộp thoại xác nhận ở `TaskPanel.tsx` + `Planner.tsx`.
+- `F1-FIX-09`: sửa `backend/app/orchestrator/chat.py` đọc `plan_data.get("study_blocks", [])` khi truy vấn lịch học đã xếp; mở rộng `_CLOCK` / `_normalize_task_time` trong `backend/app/nlu/extractor.py` hỗ trợ `"8 giờ 30"`, `"8h rưỡi"`, `"kem"`.
+- `F1-FIX-06`: giữ form bổ sung thông tin và nút **Hủy** hoạt động trong `Assistant.tsx` kể cả sau khi nhận lỗi `409 ACTION_REVIEW_REQUIRED`.
+- `F1-FIX-05`: reset `proposal`, `learningEntry`, `revisionAttempt`, `revisionScheduling` khi đổi tài khoản (`session?.user.id`) trong `App.tsx`.
+- `F1-FIX-08` & `F1-FIX-17`: bổ sung kiểm tra client `estimated_minutes > 1440` và `start_at >= deadline` trong `clarification.ts`; cho phép wrap hợp lý ở `planner.css` dải `1445–1550px`.
+
+**Kết quả:** nhánh `fix/f1-qa-findings`; `contracts/check_contract.py` pass (10 API paths), `generate_contract_schema_migration.py --check` pass, `backend/tests/unit` 280/280 pass, `acceptance_api_sol` 79/79 pass, `tsc --noEmit`, FE Node tests và `npm run build` pass.
+
+**Ghi chú**
+
+- Migration mới `202612030002_f1_delete_task.sql` chưa chạy `supabase db reset` / `supabase test db` trên máy local.

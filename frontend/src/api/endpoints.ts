@@ -66,6 +66,15 @@ export function createEndpoints(client: ApiClient) {
   return {
     listTasks: () => allPages<ApiTask>("/v1/tasks", {}),
 
+    deleteTask: (taskId: string, key?: string) =>
+      client.request<Read<{ task_id: string; deleted: boolean; task: ApiTask }>>(
+        "DELETE",
+
+        `/v1/tasks/${encodeURIComponent(taskId)}`,
+
+        { idempotencyKey: key },
+      ),
+
     listTimeWindows: () => allPages<ApiTimeWindow>("/v1/time-windows", {}),
 
     getPreferences: () =>

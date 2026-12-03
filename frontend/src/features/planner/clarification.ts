@@ -575,11 +575,37 @@ export function formatClarificationFollowUp(
           error: "Thời lượng dự kiến phải là số phút lớn hơn 0.",
         }
       }
+
+      if (minutes > 1440) {
+        return {
+          ok: false,
+
+          error: "Thời lượng dự kiến không được vượt quá 1440 phút.",
+        }
+      }
     } else if (missing.has("estimated_minutes")) {
       return {
         ok: false,
 
         error: "Vui lòng nhập thời lượng dự kiến (phút).",
+      }
+    }
+
+    if (startDate && startTime && datetimeDeadline && deadlineAtDate && deadlineAtTime) {
+      const startIso = `${startDate}T${startTime}:00`
+      const deadlineIso = `${deadlineAtDate}T${deadlineAtTime}:00`
+      if (startIso >= deadlineIso) {
+        return {
+          ok: false,
+
+          error: "Thời điểm bắt đầu phải sớm hơn hạn hoàn thành.",
+        }
+      }
+    } else if (startDate && deadlineDate && startDate > deadlineDate) {
+      return {
+        ok: false,
+
+        error: "Ngày bắt đầu không được muộn hơn hạn hoàn thành.",
       }
     }
 
