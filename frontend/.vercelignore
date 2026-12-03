@@ -1,0 +1,8 @@
+.env*
+node_modules
+.vite
+dist
+*.test.ts
+*.test.tsx
+DESIGN.md
+README.md
