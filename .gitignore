@@ -34,3 +34,5 @@ history
 /graphify-out/
 /.dev-runtime/
 /.venv/
+.vercel/
+
