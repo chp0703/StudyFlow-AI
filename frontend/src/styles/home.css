@@ -1,7 +1,7 @@
 /* Trợ lý chiếm vùng hiển thị riêng; chỉ phần tin nhắn và danh sách lịch sử được cuộn. */
 .assistant-app { height: 100dvh; min-height: 0; display: grid; grid-template-rows: 58px minmax(0,1fr); overflow: hidden; }
 .assistant-app .topbar { position: relative; top: auto; }
-.main-content:has(.home-layout),
+.main-content:has(> .home-layout:not([hidden])),
 .assistant-app .home-content {
   height: calc(100dvh - 58px);
   min-height: 0;
@@ -24,7 +24,7 @@
 @media(max-width:800px) {
   .assistant-app { grid-template-rows: auto auto minmax(0,1fr); height: auto; min-height: 100dvh; overflow: visible; }
   .assistant-app .sidebar { min-height: 0; }
-  .main-content:has(.home-layout),
+  .main-content:has(> .home-layout:not([hidden])),
   .assistant-app .home-content { height: auto; min-height: calc(100dvh - 140px); overflow: visible; margin-left: 0; margin-right: 0; padding: 8px 10px 12px; }
   .assistant-app .assistant-shell { height: calc(100dvh - 160px); min-height: 520px; }
 }

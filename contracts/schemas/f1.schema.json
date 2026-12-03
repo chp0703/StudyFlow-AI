@@ -10582,7 +10582,7 @@
         "size_bytes": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 10485760
+          "maximum": 52428800
         },
         "sha256": {
           "type": "string",
@@ -11433,7 +11433,7 @@
         "content_base64": {
           "type": "string",
           "minLength": 4,
-          "maxLength": 13981016,
+          "maxLength": 69905068,
           "pattern": "^[A-Za-z0-9+/]*={0,2}$"
         },
         "topics": {
@@ -11651,7 +11651,7 @@
         "size_bytes": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 10485760
+          "maximum": 52428800
         },
         "sha256": {
           "type": "string",
@@ -13027,7 +13027,7 @@
         "content_base64": {
           "type": "string",
           "minLength": 4,
-          "maxLength": 6990508,
+          "maxLength": 69905068,
           "pattern": "^[A-Za-z0-9+/]+={0,2}(?![\\s\\S])"
         }
       },
@@ -13096,7 +13096,7 @@
         "byte_size": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 5242880
+          "maximum": 52428800
         },
         "page_count": {
           "anyOf": [
@@ -14561,7 +14561,7 @@
         "byte_size": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 5242880
+          "maximum": 52428800
         },
         "course_label": {
           "anyOf": [

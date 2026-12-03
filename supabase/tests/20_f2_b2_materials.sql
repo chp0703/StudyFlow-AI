@@ -87,8 +87,8 @@ select is(pg_temp.b2_call('store_assessment_material',jsonb_set(pg_temp.b2_uploa
 select is(pg_temp.b2_call('store_assessment_material',pg_temp.b2_upload()||'{"filename":"different.md"}')#>>'{error,code}',
  'IDEMPOTENCY_CONFLICT','changed metadata conflicts');
 select is(pg_temp.b2_call('get_assessment_material',pg_temp.b2_lookup())#>>'{data,material,filename}','mang.md','owner reads metadata');
-select is(pg_temp.b2_call('get_assessment_material',pg_temp.b2_lookup()||'{"conversation_id":"d2020000-0000-4000-8000-000000000099"}')#>>'{error,code}',
- 'ENTITY_NOT_FOUND','wrong conversation is 404');
+select is(pg_temp.b2_call('get_assessment_material',pg_temp.b2_lookup()||'{"conversation_id":"d2020000-0000-4000-8000-000000000099"}')#>>'{data,material,filename}',
+ 'mang.md','owner reads own READY material across conversations');
 select is(pg_temp.b2_call('get_assessment_material',pg_temp.b2_lookup(),'d2020000-0000-4000-8000-000000000002')#>>'{error,code}',
  'ENTITY_NOT_FOUND','other user gets same 404 as missing');
 select is(pg_temp.b2_call('get_assessment_material',pg_temp.b2_lookup()||'{"material_id":"d2020000-0000-4000-8000-000000000099"}')#>>'{error,code}',

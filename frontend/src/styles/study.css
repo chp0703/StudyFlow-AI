@@ -4,7 +4,7 @@
    ========================================================================== */
 
 /* Nội dung chính vừa vùng hiển thị như Planner, trang không cuộn */
-.main-content:has(.study-container),
+.main-content:has(.study-page-wrapper:not([hidden]) .study-area-panel:not([hidden]) .study-container),
 .main-content:has(.study-page-wrapper:not([hidden]) .study-area-panel:not([hidden]) > .daily-learning-shell) {
   height: calc(100dvh - 58px);
   display: flex;
@@ -14,7 +14,7 @@
   overflow: hidden;
 }
 
-.main-content:has(.study-container) .page-heading,
+.main-content:has(.study-page-wrapper:not([hidden]) .study-area-panel:not([hidden]) .study-container) .page-heading,
 .main-content:has(.study-page-wrapper:not([hidden]) .study-area-panel:not([hidden]) > .daily-learning-shell) .page-heading {
   margin-top: 2px;
   margin-bottom: 10px;
@@ -813,7 +813,7 @@
    Điểm ngắt bố cục responsive
    ========================================================================== */
 @media (max-width: 1024px) {
-  .main-content:has(.study-container) {
+  .main-content:has(.study-page-wrapper:not([hidden]) .study-area-panel:not([hidden]) .study-container) {
     height: auto;
     overflow: visible;
   }
@@ -1470,7 +1470,7 @@
 .learning-modal-error { color: var(--color-error-text); }
 
 @media (max-width: 960px) {
-  .main-content:has(.study-container) { height: auto; min-height: calc(100dvh - 58px); overflow: visible; }
+  .main-content:has(.study-page-wrapper:not([hidden]) .study-area-panel:not([hidden]) .study-container) { height: auto; min-height: calc(100dvh - 58px); overflow: visible; }
   .study-page-wrapper,
   .study-hub,
   .study-area-panel { min-height: 0; height: auto; }

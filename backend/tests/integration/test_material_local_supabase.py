@@ -81,10 +81,11 @@ class MaterialLocalSupabase(unittest.TestCase):
             self.assertEqual(uploaded.status_code, 200, uploaded.text)
             material_id = uploaded.json()['data']['material']['material_id']
             url = '/v1/assessment/materials/' + material_id
-            for who, conversation in (('b', body['conversation_id']), ('a', str(uuid4()))):
-                result = app.get(url, headers=f.auth(who), params={'conversation_id': conversation})
-                self.assertEqual(result.status_code, 404, result.text)
-                self.assertNotIn('TCP', result.text)
+            foreign = app.get(url, headers=f.auth('b'), params={'conversation_id': body['conversation_id']})
+            self.assertEqual(foreign.status_code, 404, foreign.text)
+            self.assertNotIn('TCP', foreign.text)
+            cross_conv = app.get(url, headers=f.auth('a'), params={'conversation_id': str(uuid4())})
+            self.assertEqual(cross_conv.status_code, 200, cross_conv.text)
             missing = app.get('/v1/assessment/materials/' + str(uuid4()), headers=f.auth('b'),
                               params={'conversation_id': body['conversation_id']})
             self.assertEqual(missing.status_code, 404, missing.text)

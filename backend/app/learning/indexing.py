@@ -17,7 +17,7 @@ from .embedding import (
 )
 from .exceptions import IndexTimeoutError, IndexUnavailableError, InvalidDocumentError
 
-MAX_BYTES = 5 * 1024 * 1024
+MAX_BYTES = 50 * 1024 * 1024
 MAX_PAGES = 50
 MAX_TEXT = 200_000
 DEFAULT_TIMEOUT_SECONDS = 15.0

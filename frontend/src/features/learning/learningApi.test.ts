@@ -132,8 +132,7 @@ test("material status and upload validation match the Daily Learning contract", 
 
       type: "application/pdf",
     })!,
-
-    /5 MiB/,
+    /50 MiB/,
   )
 
   assert.match(

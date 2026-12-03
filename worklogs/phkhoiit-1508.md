@@ -1083,6 +1083,21 @@
 
 - Bộ `backend/tests/integration/` chưa chạy trên máy local (chạy trên GitHub Actions CI với Supabase local).
 
+## 2026-12-03 — Khắc phục các lỗi F2 còn sót và đồng bộ giới hạn tải tài liệu 50 MiB / 5 tệp mỗi ngày
+
+**Mục tiêu:** xử lý các điểm `PARTIAL` phát hiện khi rà soát `F2_QA`, nâng trần dung lượng tải tài liệu lên 50 MiB, đặt hạn mức 5 tài liệu/ngày, và đồng bộ nguồn tài liệu cho Chat `CREATE_QUIZ`.
+
+**Đã làm**
+
+- `F2-FIX-03` & giới hạn tải lên: nâng trần schema/BE/FE lên 50 MiB (`f1.schema.json`, `202611260002_f1_qa_candidate_contract.sql`, `assessment/materials.py`, `learning/indexing.py`, `learning/materials.py`, `learningApi.ts`, `AssessmentWorkspace.tsx`, `MaterialsCard.tsx`); thêm migration `202612030003_f2_f3_upload_limits_and_quiz_materials.sql` giới hạn 5 tài liệu/ngày (theo ngày Việt Nam) và mở `create_question_drafts` / `get_assessment_material` cho mọi tài liệu `READY` của người dùng; Việt hóa `PROPOSED`/`LOW`/`MEDIUM`/`HIGH` trong `AssessmentWorkspace.tsx`; lọc bỏ UUID kỹ thuật khỏi `Mô tả` thẻ xác nhận Chat trong `mappers.ts`; bỏ silent fallback sang tài liệu khác ở `pick_revision_topic` (`chat.py`).
+- `F2-FIX-04`: khôi phục bản nháp câu hỏi đang chờ duyệt qua `getConversationPending` sau F5, chặn đổi tài liệu khi đang có thao tác chờ duyệt, và dọn `attempt` cũ nếu `saveQuizResponse` trả `409 STALE_ENTITY_VERSION`.
+- `F2-FIX-02` & UX nhỏ: bổ sung `:not([hidden])` cho các selector `:has(...)` còn sót ở `study.css` và `home.css`; thêm nút **Tạo đề xuất mới** cho trạng thái `stale`; đồng bộ bộ đếm tab **Bỏ qua** ở `AttemptResultsBreakdown.tsx`; thêm `frontend/public/favicon.ico`.
+
+**Kết quả:** nhánh `fix/f2-qa-findings`; chạy kiểm tra contract, schema, backend unit tests, `acceptance_api_sol`, `tsc --noEmit`, FE Node tests, `npm run build` và `run_f2_ui_qa.mjs`.
+
+**Ghi chú**
+
+- Migration mới `202612030003_f2_f3_upload_limits_and_quiz_materials.sql` chưa chạy `supabase db reset` / `supabase test db` trên máy local.
 ## 2026-12-03 — Khắc phục các lỗi F1 còn sót (F1-FIX-05/06/08/09/11/17)
 
 **Mục tiêu:** xử lý các điểm `PARTIAL` phát hiện khi rà soát lại các lỗi `F1_QA` đã đánh dấu `Done`, đồng thời bổ sung tính năng xóa công việc trong `TaskPanel` theo yêu cầu (`F1-FIX-11`).
