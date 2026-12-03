@@ -1050,3 +1050,18 @@
 - F3-FIX-07 chưa sửa: đo E5 thật cho thấy chấm lại bằng chunk bỏ dấu đưa câu ngoài tài liệu không dấu lên 0.8237-0.8351 (> 0.82); giữ ngưỡng 0.82, đưa vào Bảng 5.1.
 - "7 tầng OSI" trong gợi ý mức 2 là kiến thức ngoài tài liệu của model, chưa lọc được.
 - Chưa chạy integration; chưa kiểm thử tay trên trình duyệt; `npm run format` chưa chạy. Codex review lỗi 401 Invalid API key.
+
+## 2026-12-03 — Sửa 4 test backend F2/F3 bị lệch sau các bản vá QA trên main
+
+**Mục tiêu:** khắc phục 4 test giả lập và tích hợp F2/F3 bị đỏ sẵn trên `main` (gây fail CI ở `HTTP API independent acceptance` và `Local Supabase migrations and pgTAP`).
+
+**Đã làm**
+
+- Thêm `"finish_reason": "stop"` vào mock phản hồi LLM trong `backend/tests/acceptance_api_sol/test_learning_http.py`, `backend/tests/integration/test_learning_interaction_local_supabase.py` và `backend/tests/integration/test_learning_outcome_local_supabase.py` (khớp kiểm tra `finish_reason != "stop"` ở `backend/app/learning/answer.py`).
+- Cập nhật `backend/tests/integration/test_recommendations_local_supabase.py`: kiểm tra tài liệu `READY` của chính chủ sở hữu dùng được xuyên conversation (trả `422` khi chưa có câu trả lời sai theo migration `202612020001`), đồng thời giữ assertion `404` cho tài liệu của người khác (`who='b'`) và `material_id` không tồn tại.
+
+**Kết quả:** nhánh `fix/f2-f3-ci-tests`; `acceptance_api_sol` 79/79 pass, `backend/tests/unit` 278/278 pass, `py_compile` 3 file integration pass.
+
+**Ghi chú**
+
+- Bộ `backend/tests/integration/` chưa chạy trên máy local (chạy trên GitHub Actions CI với Supabase local).

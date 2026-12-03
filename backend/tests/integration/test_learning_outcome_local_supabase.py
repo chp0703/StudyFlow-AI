@@ -38,7 +38,7 @@ class LearningOutcomeLocalSupabase(unittest.TestCase):
             marker = 'chunk_id="'
             start = user.index(marker) + len(marker)
             output = {"answer": "Tổng hai số chẵn là số chẵn.", "citation_ids": [user[start:start + 36]], "supported": True}
-        return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(output, ensure_ascii=False)}}]})
+        return httpx.Response(200, json={"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(output, ensure_ascii=False)}}]})
 
     def client(self) -> TestClient:
         f = self.fixture
