@@ -34,6 +34,29 @@ _SPOILER_PHRASES_L2 = (
     "final answer",
     "the answer is",
 )
+_CODE_SPOILER_PATTERNS = (
+    re.compile(r"```"),
+    re.compile(r"#\s*include\s*<", re.IGNORECASE),
+    re.compile(r"\busing\s+namespace\s+std\b", re.IGNORECASE),
+    re.compile(r"\bint\s+main\s*\(", re.IGNORECASE),
+    re.compile(r"\bdef\s+main\s*\(", re.IGNORECASE),
+    re.compile(r"\bpublic\s+static\s+void\s+main\b", re.IGNORECASE),
+)
+_HINT_STOPWORDS = frozenset({
+    "là", "và", "của", "trong", "các", "cho", "về", "được", "bằng", "qua", "nhiều",
+    "theo", "tại", "ở", "với", "để", "những", "này", "đó", "một", "như", "khi",
+    "nếu", "từ", "có", "không", "gì", "nào", "bao", "nhiêu", "mấy", "số", "lượng",
+    "gồm", "trang", "mục", "phần", "chương", "bài", "câu", "đoạn", "tài", "liệu",
+    "hãy", "xem", "đọc", "lại", "cần", "chú", "ý", "tới", "đến", "trước", "sau",
+    "thì", "mà", "nhưng", "hoặc", "hay", "cũng", "đã", "đang", "sẽ", "vào", "ra",
+    "lên", "xuống", "hơn", "nhất", "rất", "nên", "phải", "thể", "việc", "cách",
+    "mức", "gợi", "ý", "chính", "cơ", "bản", "liên", "quan", "nhé", "bạn", "mình",
+})
+_COUNT_QUESTION_RE = re.compile(r"\b(?:bao\s+nhiêu|mấy|số\s+lượng)\b", re.IGNORECASE)
+_LOCATION_NUMBER_RE = re.compile(
+    r"\b(?:trang|mục|phần|chương|bài|câu|mức|gợi\s*ý)\s*[:#]?\s*\d+\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -128,18 +151,41 @@ def resolve_hint_target_and_level(
     )
 
 
+def _novel_tokens(text: str, question_tokens: set[str]) -> list[str]:
+    return [
+        tok
+        for tok in _tokenize(text)
+        if tok not in _HINT_STOPWORDS and tok not in question_tokens and len(tok) >= 2
+    ]
+
+
+def _has_ordered_ngram_overlap(source_tokens: list[str], target_tokens: list[str], n: int = 4) -> bool:
+    if len(source_tokens) < n or len(target_tokens) < n:
+        return False
+    target_ngrams = {tuple(target_tokens[i : i + n]) for i in range(len(target_tokens) - n + 1)}
+    return any(tuple(source_tokens[i : i + n]) in target_ngrams for i in range(len(source_tokens) - n + 1))
+
+
+def _non_location_numbers(text: str) -> set[str]:
+    stripped = _LOCATION_NUMBER_RE.sub(" ", unicodedata.normalize("NFC", text))
+    return set(re.findall(r"\b\d+\b", stripped))
+
+
 def is_hint_too_close_to_answer(
     hint_text: str,
     *,
     hint_level: int,
+    question: str | None = None,
     prior_answer: str | None = None,
     chunks: list[dict[str, Any]] | None = None,
 ) -> bool:
-    """Reject level 1-2 hints that leak the final answer too directly."""
+    """Reject level 1-2 hints that leak the final answer or concrete document facts."""
     # shortcut: heuristic lexical overlap + spoiler-marker check for M3 level 1-2 hints;
     # recalibrate against M5 evaluation data once available.
     if hint_level >= 3:
         return False
+    if any(pattern.search(hint_text) for pattern in _CODE_SPOILER_PATTERNS):
+        return True
     norm_hint = _normalize_text(hint_text)
     if not norm_hint:
         return True
@@ -147,6 +193,11 @@ def is_hint_too_close_to_answer(
     phrases = _SPOILER_PHRASES_L1 if hint_level == 1 else _SPOILER_PHRASES_L2
     if any(phrase in norm_hint for phrase in phrases):
         return True
+
+    question_tokens = set(_tokenize(question or ""))
+    hint_tokens = _tokenize(hint_text)
+    hint_token_set = set(hint_tokens)
+    novel_hint_tokens = _novel_tokens(hint_text, question_tokens)
 
     if prior_answer:
         norm_answer = _normalize_text(prior_answer)
@@ -157,9 +208,15 @@ def is_hint_too_close_to_answer(
             containment = _token_containment(norm_answer, norm_hint) if len(prior_tokens) >= 4 else 0.0
             if jaccard >= 0.65 or seq_ratio >= 0.70 or containment >= 0.80:
                 return True
+            novel_prior = _novel_tokens(prior_answer, question_tokens)
+            if _has_ordered_ngram_overlap(novel_prior, novel_hint_tokens, n=4):
+                return True
 
     if chunks:
         jaccard_limit = 0.72 if hint_level == 1 else 0.80
+        is_count_question = bool(question and _COUNT_QUESTION_RE.search(question))
+        hint_numbers = _non_location_numbers(hint_text) - question_tokens if is_count_question else set()
+
         for chunk in chunks:
             chunk_text = str(chunk.get("text", "")).strip()
             if not chunk_text:
@@ -169,11 +226,20 @@ def is_hint_too_close_to_answer(
                 return True
             if len(norm_chunk) >= 25 and norm_chunk in norm_hint:
                 return True
-            if hint_level == 1:
-                for sentence in re.split(r"[.!?\n]+", chunk_text):
-                    norm_sent = _normalize_text(sentence)
-                    if len(norm_sent) >= 25 and norm_sent in norm_hint:
-                        return True
+            if is_count_question and hint_numbers:
+                chunk_numbers = set(re.findall(r"\b\d+\b", chunk_text)) - question_tokens
+                if hint_numbers & chunk_numbers:
+                    return True
+            for clause in re.split(r"[.!?\n;•–-]+", chunk_text):
+                norm_clause = _normalize_text(clause)
+                if len(norm_clause) >= 25 and norm_clause in norm_hint:
+                    return True
+                novel_clause = _novel_tokens(clause, question_tokens)
+                if _has_ordered_ngram_overlap(novel_clause, novel_hint_tokens, n=4):
+                    return True
+                unique_novel = set(novel_clause)
+                if len(unique_novel) >= 4 and (len(unique_novel & hint_token_set) / len(unique_novel)) >= 0.60:
+                    return True
     return False
 
 
@@ -202,6 +268,7 @@ def normalize_hint_answer(
     retrieved_chunks: list[dict[str, Any]],
     *,
     hint_level: int,
+    question: str | None = None,
     prior_answer: str | None,
     model: str | None,
     prompt_version: str | None,
@@ -219,6 +286,7 @@ def normalize_hint_answer(
     if hint_level in (1, 2) and is_hint_too_close_to_answer(
         normalized.content,
         hint_level=hint_level,
+        question=question,
         prior_answer=prior_answer,
         chunks=retrieved_chunks,
     ):

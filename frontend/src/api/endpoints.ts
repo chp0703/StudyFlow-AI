@@ -154,15 +154,26 @@ export function createEndpoints(client: ApiClient) {
       ),
 
     // Daily Learning materials: the documents chat quizzes and revision proposals are generated from.
+
     uploadMaterial: (
       filename: string,
+
       mimeType: "text/plain" | "text/markdown" | "application/pdf",
+
       contentBase64: string,
+
       key?: string,
     ) =>
       client.request<Read<ApiLearningMaterial>>("POST", "/v1/materials", {
-        body: { schema_version: SCHEMA, filename, mime_type: mimeType, content_base64: contentBase64 },
+        body: {
+          schema_version: SCHEMA,
+          filename,
+          mime_type: mimeType,
+          content_base64: contentBase64,
+        },
+
         idempotencyKey: key,
+
         retry: false,
       }),
 
@@ -172,9 +183,13 @@ export function createEndpoints(client: ApiClient) {
       let cursor: string | undefined
 
       for (;;) {
-        const page = await client.request<Read<LearningMaterialPage>>("GET", "/v1/materials", {
-          query: { limit: 20, cursor },
-        })
+        const page = await client.request<Read<LearningMaterialPage>>(
+          "GET",
+          "/v1/materials",
+          {
+            query: { limit: 20, cursor },
+          },
+        )
 
         items.push(...page.data.materials)
 
@@ -187,7 +202,9 @@ export function createEndpoints(client: ApiClient) {
     deleteMaterial: (materialId: string, key?: string) =>
       client.request<Read<{ material_id: string; deleted: boolean }>>(
         "DELETE",
+
         `/v1/materials/${encodeURIComponent(materialId)}`,
+
         { idempotencyKey: key },
       ),
 
@@ -510,6 +527,29 @@ export function createEndpoints(client: ApiClient) {
 
         .then((result) => result.data),
 
+    listLearningSessions: (
+      statuses?: Array<"ACTIVE" | "SUMMARY_PENDING" | "CLOSED">,
+
+      limit = 10,
+    ) =>
+      client
+
+        .request<Read<{ items: DailyLearningSession[] }>>(
+          "GET",
+
+          "/v1/learning/sessions",
+
+          {
+            query: {
+              ...(statuses?.length ? { status: statuses } : {}),
+
+              limit: String(limit),
+            },
+          },
+        )
+
+        .then((result) => result.data.items),
+
     addLearningTurn: (
       sessionId: string,
 
@@ -635,6 +675,7 @@ export function createEndpoints(client: ApiClient) {
       ),
 
     // Busy intervals are the only user-declared time windows; free time is implicit (06:00-22:00).
+
     prepareBusyInterval: (
       conversationId: string,
 
@@ -655,7 +696,9 @@ export function createEndpoints(client: ApiClient) {
           schema_version: SCHEMA,
 
           conversation_id: conversationId,
+
           operation: "set_busy_interval",
+
           arguments: arguments_,
         },
 

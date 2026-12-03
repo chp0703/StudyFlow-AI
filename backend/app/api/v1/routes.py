@@ -386,6 +386,15 @@ class Api:
         body = await self.read_json(request, invalid_object_status=400)
         return await self.learning_sessions.create_session(ctx, request.headers["idempotency-key"], body)
 
+    async def list_learning_sessions(self, request: Request, ctx: Ctx):
+        q = self._query(request, {"status", "limit"}, frozenset({"status"}), error_status=400)
+        limit = _int(q["limit"], "limit", status=400) if "limit" in q else 10
+        return await self.learning_sessions.list_sessions(
+            ctx,
+            status_filter=q.get("status", []),
+            limit=limit,
+        )
+
     async def get_learning_session(self, request: Request, ctx: Ctx):
         self._query(request, set(), error_status=400)
         return await self.learning_sessions.get_session(ctx, self._uuid_param(request, "session_id"))
@@ -437,6 +446,7 @@ class Api:
             ("GET", "/v1/materials/{material_id}", self.get_learning_material),
             ("DELETE", "/v1/materials/{material_id}", self.delete_learning_material),
             ("POST", "/v1/learning/sessions", self.create_learning_session),
+            ("GET", "/v1/learning/sessions", self.list_learning_sessions),
             ("GET", "/v1/learning/sessions/{session_id}", self.get_learning_session),
             ("POST", "/v1/learning/sessions/{session_id}/turns", self.add_learning_turn),
             ("POST", "/v1/learning/sessions/{session_id}/summary", self.prepare_learning_summary),
