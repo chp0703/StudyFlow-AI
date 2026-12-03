@@ -23,6 +23,14 @@ class RevisionLocalTests(unittest.TestCase):
             raise unittest.SkipTest('Local Supabase not configured')
         cls.f=local.LocalSupabaseHttp();cls.f.setUpClass()
 
+    def setUp(self):
+        with psycopg.connect(os.environ['F1_DB_TEST_DSN']) as db:
+            db.execute("set local session_replication_role = 'replica'")
+            db.execute(
+                "update app_private.materials set created_at = created_at - interval '2 days' "
+                "where created_at > clock_timestamp() - interval '1 day'"
+            )
+
     def client(self,transport=None):
         f=self.f
         settings=Settings(supabase_url=f.url,supabase_publishable_key=f.publishable,
