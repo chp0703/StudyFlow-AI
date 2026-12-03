@@ -21,10 +21,6 @@ jobs:
     defaults:
       run:
         working-directory: frontend
-    env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -38,11 +34,26 @@ jobs:
 
       - name: Verify Vercel deployment secrets
         shell: bash
+        env:
+          RAW_VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          RAW_VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          RAW_VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
-          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+          CLEAN_TOKEN="$(printf '%s' "$RAW_VERCEL_TOKEN" | tr -d '\r\n[:space:]')"
+          CLEAN_ORG="$(printf '%s' "$RAW_VERCEL_ORG_ID" | tr -d '\r\n[:space:]')"
+          CLEAN_PROJECT="$(printf '%s' "$RAW_VERCEL_PROJECT_ID" | tr -d '\r\n[:space:]')"
+          if [ -z "$CLEAN_TOKEN" ] || [ -z "$CLEAN_ORG" ] || [ -z "$CLEAN_PROJECT" ]; then
             echo "::error::Missing VERCEL_TOKEN, VERCEL_ORG_ID, or VERCEL_PROJECT_ID repository secrets."
             exit 1
           fi
+          echo "::add-mask::$CLEAN_TOKEN"
+          echo "::add-mask::$CLEAN_ORG"
+          echo "::add-mask::$CLEAN_PROJECT"
+          {
+            echo "VERCEL_TOKEN=$CLEAN_TOKEN"
+            echo "VERCEL_ORG_ID=$CLEAN_ORG"
+            echo "VERCEL_PROJECT_ID=$CLEAN_PROJECT"
+          } >> "$GITHUB_ENV"
 
       - name: Install frontend dependencies
         run: npm ci
