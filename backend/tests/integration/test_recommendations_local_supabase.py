@@ -122,7 +122,11 @@ class RevisionLocalTests(unittest.TestCase):
                 response=self.f.post(app,'/v1/assessment/recommendations',body)
                 self.assertEqual(response.status_code,422,response.text)
             other,_,_=self.fixture(app);self.assertEqual(self.f.post(app,'/v1/assessment/recommendations',other).status_code,422)
-            self.assertEqual(self.f.post(app,'/v1/assessment/recommendations',{**body,'conversation_id':str(uuid4())}).status_code,404)
+            # Owned READY material is accessible across conversations (migration 202612020001);
+            # returns 422 here with no wrong answers, while foreign owner / unknown material still return 404.
+            self.assertEqual(self.f.post(app,'/v1/assessment/recommendations',{**body,'conversation_id':str(uuid4())}).status_code,422)
+            self.assertEqual(self.f.post(app,'/v1/assessment/recommendations',body,who='b').status_code,404)
+            self.assertEqual(self.f.post(app,'/v1/assessment/recommendations',{**body,'material_id':str(uuid4())}).status_code,404)
 
     def test_recent_fifty_ties_source_cap_and_no_join_multiplication(self):
         with self.client() as app:

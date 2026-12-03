@@ -1068,3 +1068,17 @@
 
 - Không chỉnh sửa `docs/qa/` và chưa rà từng dòng hai file đặc tả lớn `docs/features/planner/schema.md`, `docs/features/assessment/schema.md`.
 - Chỉ thay đổi tài liệu Markdown nên chưa chạy lại test runtime (`unittest`, `node --test`, `npm run build`, `supabase test db`).
+## 2026-12-03 — Sửa 4 test backend F2/F3 bị lệch sau các bản vá QA trên main
+
+**Mục tiêu:** khắc phục 4 test giả lập và tích hợp F2/F3 bị đỏ sẵn trên `main` (gây fail CI ở `HTTP API independent acceptance` và `Local Supabase migrations and pgTAP`).
+
+**Đã làm**
+
+- Thêm `"finish_reason": "stop"` vào mock phản hồi LLM trong `backend/tests/acceptance_api_sol/test_learning_http.py`, `backend/tests/integration/test_learning_interaction_local_supabase.py` và `backend/tests/integration/test_learning_outcome_local_supabase.py` (khớp kiểm tra `finish_reason != "stop"` ở `backend/app/learning/answer.py`).
+- Cập nhật `backend/tests/integration/test_recommendations_local_supabase.py`: kiểm tra tài liệu `READY` của chính chủ sở hữu dùng được xuyên conversation (trả `422` khi chưa có câu trả lời sai theo migration `202612020001`), đồng thời giữ assertion `404` cho tài liệu của người khác (`who='b'`) và `material_id` không tồn tại.
+
+**Kết quả:** nhánh `fix/f2-f3-ci-tests`; `acceptance_api_sol` 79/79 pass, `backend/tests/unit` 278/278 pass, `py_compile` 3 file integration pass.
+
+**Ghi chú**
+
+- Bộ `backend/tests/integration/` chưa chạy trên máy local (chạy trên GitHub Actions CI với Supabase local).
