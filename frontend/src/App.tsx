@@ -509,6 +509,10 @@ export default function App() {
   useEffect(() => {
     revisionAttempt.current = null
 
+    setProposal(null)
+
+    setLearningEntry(null)
+
     setRevisionScheduling(null)
   }, [session?.user.id])
 

@@ -335,3 +335,37 @@ test("missing start_at on server draft never prefills regex-guessed 02:00 from b
   assert.equal(draft["start_at.time"], "")
   assert.equal(draft.estimated_minutes, "120")
 })
+
+test("formatClarificationFollowUp rejects estimated_minutes > 1440 and start >= deadline", () => {
+  const clarification: PlannerClarification = {
+    source: "api",
+    originalPrompt: "Ôn Toán",
+    message: "?",
+    questions: [{ field: "estimated_minutes", message: "?", choices: [] }],
+    slots: { title: "Ôn Toán" },
+  }
+  const overMax = formatClarificationFollowUp(clarification, {
+    title: "Ôn Toán",
+    estimated_minutes: "1500",
+  })
+  assert.equal(overMax.ok, false)
+
+  const badOrder = formatClarificationFollowUp(
+    {
+      source: "api",
+      originalPrompt: "Ôn Toán",
+      message: "?",
+      questions: [{ field: "deadline_at", message: "?", choices: [] }],
+      slots: { title: "Ôn Toán", deadline_at: "2026-11-28T09:00:00+07:00" },
+    },
+    {
+      title: "Ôn Toán",
+      "start_at.date": "2026-11-28",
+      "start_at.time": "10:00",
+      "deadline_at.date": "2026-11-28",
+      "deadline_at.time": "09:00",
+      estimated_minutes: "60",
+    },
+  )
+  assert.equal(badOrder.ok, false)
+})

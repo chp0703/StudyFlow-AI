@@ -39,6 +39,10 @@ import Card from "../components/ui/Card"
 
 import { apiEnabled } from "../api/config"
 
+import { api } from "../api"
+
+import { errorText } from "../api/client"
+
 import TaskPanel from "../features/planner/TaskPanel"
 
 import CalendarEventDetails from "../features/planner/CalendarEventDetails"
@@ -793,6 +797,20 @@ export default function Planner({
           revisionScheduling={revisionScheduling}
           onRetryRevisionScheduling={onRetryRevisionScheduling}
           onScheduleTask={onScheduleTask}
+          onDeleteTask={async (taskId) => {
+            if (apiEnabled) {
+              try {
+                await api.deleteTask(taskId)
+              } catch (err) {
+                throw new Error(errorText(err))
+              }
+              await reload()
+              notify?.("Đã xóa công việc.")
+            } else {
+              setTasks((current) => current.filter((t) => t.id !== taskId))
+              notify?.("Đã xóa công việc.")
+            }
+          }}
           onClose={() => setTaskPanelOpen(false)}
         />
       </div>

@@ -133,6 +133,17 @@ class Api:
         self.validated("search_tasksArguments", args)
         return result_response(await run_in_threadpool(self.rpc, ctx, "search_tasks", args), ctx.request_id)
 
+    async def delete_task(self, request: Request, ctx: Ctx):
+        self._query(request, set(), error_status=400)
+        key = self._idempotency_key(request)
+        task_id = self._uuid_param(request, "task_id")
+        args = {"task_id": task_id, "fingerprint": contract.sha256_hex({"task_id": task_id})}
+        self.validated("DeleteTaskArguments", args)
+        return result_response(
+            await run_in_threadpool(self.rpc, ctx, "delete_task", args, idempotency_key=key),
+            ctx.request_id,
+        )
+
     async def get_time_windows(self, request: Request, ctx: Ctx):
         q = self._query(request, {"kind", "include_archived", "page_size", "cursor"})
         flag = q.get("include_archived", "false")
@@ -407,7 +418,8 @@ class Api:
     # ----------------------------------------------------------------- đăng ký endpoint
     def register(self, app: FastAPI) -> None:
         routes = [
-            ("GET", "/v1/tasks", self.get_tasks), ("GET", "/v1/time-windows", self.get_time_windows),
+            ("GET", "/v1/tasks", self.get_tasks), ("DELETE", "/v1/tasks/{task_id}", self.delete_task),
+            ("GET", "/v1/time-windows", self.get_time_windows),
             ("GET", "/v1/preferences", self.get_preferences), ("GET", "/v1/plans", self.get_plans),
             ("POST", "/v1/messages", self.post_messages), ("POST", "/v1/actions", self.post_actions),
             ("GET", "/v1/conversations/{conversation_id}/pending", self.get_conversation_pending),

@@ -518,8 +518,11 @@ class ChatProcessor:
 
         plan_data = (step.get("result") or {}).get("data") or {}
         plan = plan_data.get("plan")
+        blocks = plan_data.get("study_blocks")
+        if not isinstance(blocks, list):
+            blocks = plan.get("blocks", []) if isinstance(plan, dict) else []
         block_hits = []
-        for b in (plan.get("blocks", []) if isinstance(plan, dict) else []):
+        for b in blocks:
             bsa, bea = b.get("start_at"), b.get("end_at")
             if not (bsa and bea):
                 continue

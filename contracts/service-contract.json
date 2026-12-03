@@ -290,6 +290,15 @@
       "attestation_required": true,
       "llm_callable": false,
       "result_schema": "checkpoint_workflow_continuationInternalResult"
+    },
+    {
+      "rpc": "delete_task",
+      "arguments_schema": "DeleteTaskArguments",
+      "data_schema": "DeleteTaskData",
+      "read_only": false,
+      "attestation_required": true,
+      "llm_callable": false,
+      "result_schema": "DeleteTaskResult"
     }
   ],
   "internal_result_envelope": "Internal RPCs return {schema_version, request_id, outcome: READ or COMMITTED, data: data_schema, error:null, warnings:Issue[]} or ErrorResult. persist_plan_proposal uses generate_study_planResult unchanged.",

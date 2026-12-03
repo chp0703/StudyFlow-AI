@@ -9571,6 +9571,83 @@
               "pattern": "\\S"
             },
             "operation": {
+              "const": "delete_task"
+            },
+            "arguments": {
+              "$ref": "#/$defs/DeleteTaskArguments"
+            },
+            "execution_context": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/ExecutionContext"
+                },
+                {
+                  "properties": {
+                    "idempotency_key": {
+                      "type": "string",
+                      "minLength": 16,
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9._:-]+$"
+                    },
+                    "approval_action": {
+                      "type": "null"
+                    }
+                  }
+                }
+              ]
+            },
+            "attestation": {
+              "type": "object",
+              "properties": {
+                "key_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                },
+                "payload": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                },
+                "signature": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "required": [
+                "key_id",
+                "payload",
+                "signature"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "contract_version",
+            "schema_version",
+            "request_id",
+            "operation",
+            "arguments",
+            "execution_context",
+            "attestation"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contract_version": {
+              "const": "1.0.1"
+            },
+            "schema_version": {
+              "const": "1.1"
+            },
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "operation": {
               "const": "list_time_windows"
             },
             "arguments": {
@@ -16037,6 +16114,90 @@
         "block_id"
       ],
       "additionalProperties": false
+    },
+    "DeleteTaskArguments": {
+      "type": "object",
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "task_id",
+        "fingerprint"
+      ],
+      "additionalProperties": false
+    },
+    "DeleteTaskData": {
+      "type": "object",
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "deleted": {
+          "type": "boolean"
+        },
+        "task": {
+          "$ref": "#/$defs/AcademicTask"
+        }
+      },
+      "required": [
+        "task_id",
+        "deleted",
+        "task"
+      ],
+      "additionalProperties": false
+    },
+    "DeleteTaskResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {
+              "const": "1.1"
+            },
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "outcome": {
+              "const": "COMMITTED"
+            },
+            "data": {
+              "$ref": "#/$defs/DeleteTaskData"
+            },
+            "error": {
+              "type": "null"
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Issue"
+              },
+              "minItems": 0
+            }
+          },
+          "required": [
+            "schema_version",
+            "request_id",
+            "outcome",
+            "data",
+            "error",
+            "warnings"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "$ref": "#/$defs/ErrorResult"
+        }
+      ]
     }
   }
 }

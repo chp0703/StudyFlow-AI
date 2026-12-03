@@ -86,6 +86,11 @@ function upsertPending(
 
   if (!existing) return appendMessages(conversation, [fresh])
 
+  if (existing.clarification && fresh.clarification) {
+    const rest = conversation.messages.filter((entry) => entry.id !== existing.id)
+    return { ...conversation, messages: [...rest, fresh] }
+  }
+
   if (!existing.proposal || !fresh.proposal) return conversation
 
   return replaceProposal(conversation, existing.id, fresh.proposal)
@@ -254,8 +259,14 @@ export default function Assistant({
 
   const formError = active?.workflow.formError ?? ""
 
-  const activeClarification =
-    messages.at(-1)?.category === "CLARIFICATION" ? messages.at(-1)?.id : null
+  const activeClarification = (() => {
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      const entry = messages[i]
+      if (entry.category === "CLARIFICATION") return entry.id
+      if (entry.category !== "ERROR") return null
+    }
+    return null
+  })()
 
   const recoveredPending = useRef<string | null>(null)
 
