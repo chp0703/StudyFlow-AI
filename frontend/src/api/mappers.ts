@@ -8,6 +8,8 @@ import type {
 
 import { FIRST_HOUR, LAST_HOUR } from "../features/planner/plannerAgent.ts"
 
+import { presentTaskDescription } from "../features/planner/taskPresentation.ts"
+
 import { hourSegments } from "../features/planner/workingTime.ts"
 
 import type {
@@ -584,7 +586,11 @@ function summarizeBase(
         {
           label: "Mô tả",
 
-          value: String(s.description ?? "Không có"),
+          value:
+            typeof s.description === "string" && s.description.trim()
+              ? (presentTaskDescription(s.description)?.summary ||
+                "Đề xuất ôn tập từ kết quả đánh giá.")
+              : "Không có",
         },
       ],
     }

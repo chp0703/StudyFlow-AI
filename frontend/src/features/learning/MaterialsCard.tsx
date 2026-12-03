@@ -336,7 +336,7 @@ export default function MaterialsCard({
               </span>
               <strong>Thêm tài liệu để bắt đầu</strong>
               <span>
-                PDF, TXT hoặc Markdown tối đa 5 MiB và 50 trang. Tài liệu phải ở
+                PDF, TXT hoặc Markdown tối đa 50 MiB và 50 trang. Tài liệu phải ở
                 trạng thái sẵn sàng mới có thể chọn.
               </span>
               <Button

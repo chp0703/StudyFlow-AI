@@ -24,7 +24,7 @@ from ..ingestion.models import MIME_EXTENSIONS, decode_upload
 from ..orchestrator.workflow_ports import WorkflowError
 from .indexing import MAX_BYTES, index_document
 
-MAX_BODY_BYTES = 7 * 1024 * 1024
+MAX_BODY_BYTES = 70 * 1024 * 1024
 MAX_ENCODED_BYTES = 4 * ((MAX_BYTES + 2) // 3)
 INDEX_SECONDS = 90
 log = logging.getLogger(__name__)
@@ -41,7 +41,7 @@ def _upload_bytes(body: dict) -> bytes:
     ):
         raise ApiError("INVALID_PARAMETER", "Định dạng tệp chưa được hỗ trợ.", status=415, field="mime_type")
     if isinstance(encoded, str) and len(encoded) > MAX_ENCODED_BYTES:
-        raise ApiError("PAYLOAD_TOO_LARGE", "Tệp vượt giới hạn 5 MiB.")
+        raise ApiError("PAYLOAD_TOO_LARGE", "Tệp vượt giới hạn 50 MiB.")
     if not contract.is_valid("DailyMaterialUploadRequest", body):
         raise ApiError("INVALID_PARAMETER", "Yêu cầu tài liệu không đúng định dạng.", status=400)
     try:

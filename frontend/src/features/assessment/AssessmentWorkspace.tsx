@@ -71,7 +71,17 @@ import {
 } from "../planner/revisionScheduling"
 
 const allowedTypes = ["text/plain", "text/markdown", "application/pdf"] as const
-const maxBytes = 10 * 1024 * 1024
+const maxBytes = 50 * 1024 * 1024
+const RECOMMENDATION_STATUS_LABEL: Record<string, string> = {
+  PROPOSED: "Đề xuất mới",
+  APPROVED: "Đã xác nhận",
+  REJECTED: "Đã từ chối",
+}
+const CONFIDENCE_LEVEL_LABEL: Record<string, string> = {
+  LOW: "Thấp",
+  MEDIUM: "Trung bình",
+  HIGH: "Cao",
+}
 type StageDefinition = {
   id: AssessmentStage
   label: string
@@ -244,10 +254,32 @@ export default function AssessmentWorkspace({
         const list = await api.listAssessmentQuestions({
           material_id: materialId,
         })
+        const pending = await api
+          .getConversationPending(conversationId)
+          .catch(() => null)
         if (cancelled) return
         setMaterial(detail.data)
         setQuestions(list)
-        if (snapshot.stage === "practice" && snapshot.attempt) {
+
+        const pres = (
+          pending?.result?.data as
+            | {
+                presentation?: {
+                  question_drafts?: { items?: QuestionDraft[] }
+                }
+              }
+            | null
+            | undefined
+        )?.presentation
+        if (
+          pending?.action_reference &&
+          pending.state === "AWAITING_APPROVAL" &&
+          pres?.question_drafts?.items?.length
+        ) {
+          setDrafts(pres.question_drafts.items)
+          setReference(pending.action_reference)
+          setStage("questions")
+        } else if (snapshot.stage === "practice" && snapshot.attempt) {
           setAttempt(snapshot.attempt)
           setAnswers(snapshot.answers)
           setQuizIndex(snapshot.quizIndex)
@@ -343,6 +375,12 @@ export default function AssessmentWorkspace({
   }
 
   function selectSharedMaterial(materialId: string) {
+    if (reference || recommendationReference) {
+      setError(
+        "Đang có bản nháp hoặc đề xuất chờ duyệt. Hãy xác nhận hoặc từ chối trước khi đổi tài liệu.",
+      )
+      return
+    }
     void run("select_shared", async () => {
       const detail = await api.getAssessmentMaterial(conversationId, materialId)
       const list = await api.listAssessmentQuestions({
@@ -394,7 +432,7 @@ export default function AssessmentWorkspace({
       return
     }
     if (file.size > maxBytes || file.size === 0) {
-      setError("Tệp cần có nội dung và không quá 10 MB.")
+      setError("Tệp cần có nội dung và không quá 50 MB.")
       return
     }
     const confirmedTopic = topic.trim()
@@ -416,7 +454,7 @@ export default function AssessmentWorkspace({
       let syncNote = ""
       if (response.data.material.status === "READY") {
         if (
-          file.size <= 5 * 1024 * 1024 &&
+          file.size <= 50 * 1024 * 1024 &&
           response.data.material.page_count <= 50
         ) {
           try {
@@ -436,7 +474,7 @@ export default function AssessmentWorkspace({
           }
         } else {
           syncNote =
-            " (tài liệu vượt giới hạn 5 MB / 50 trang của Học cùng AI nên chỉ dùng tại Đánh giá kiến thức)."
+            " (tài liệu vượt giới hạn 50 trang của Học cùng AI nên chỉ dùng tại Đánh giá kiến thức)."
         }
       }
       setNotice(
@@ -875,13 +913,26 @@ export default function AssessmentWorkspace({
     if (!attempt) return
     setShowSubmitConfirmation(false)
     void run("submit", async () => {
-      for (const questionId of attempt.question_ids) {
-        await api.saveQuizResponse(
-          attempt.attempt_id,
-          questionId,
-          answers[questionId] ?? null,
-          crypto.randomUUID(),
-        )
+      try {
+        for (const questionId of attempt.question_ids) {
+          await api.saveQuizResponse(
+            attempt.attempt_id,
+            questionId,
+            answers[questionId] ?? null,
+            crypto.randomUUID(),
+          )
+        }
+      } catch (err) {
+        if (
+          err instanceof ApiError &&
+          (err.status === 409 || err.code === "STALE_ENTITY_VERSION")
+        ) {
+          setAttempt(null)
+          setAnswers({})
+          const storage = browserStorage()
+          if (storage) clearAssessmentSnapshot(storage, userId)
+        }
+        throw err
       }
       const submission = await api.submitQuizAttempt(
         attempt.attempt_id,
@@ -1713,7 +1764,9 @@ export default function AssessmentWorkspace({
                 <article className="assessment-recommendation-review">
                   <div className="assessment-recommendation-summary">
                     <span className="assessment-status is-pending">
-                      {recommendation.revision_recommendation.status}
+                      {RECOMMENDATION_STATUS_LABEL[
+                        recommendation.revision_recommendation.status
+                      ] ?? recommendation.revision_recommendation.status}
                     </span>
                     <h4>{recommendation.revision_recommendation.topic}</h4>
                     <p>
@@ -1748,10 +1801,12 @@ export default function AssessmentWorkspace({
                       <div>
                         <dt>Độ tin cậy</dt>
                         <dd>
-                          {
+                          {CONFIDENCE_LEVEL_LABEL[
                             recommendation.revision_recommendation
                               .confidence_limit.level
-                          }
+                          ] ??
+                            recommendation.revision_recommendation
+                              .confidence_limit.level}
                         </dd>
                       </div>
                     </dl>
@@ -1975,10 +2030,23 @@ export default function AssessmentWorkspace({
                     </div>
                   )}
                   {recommendationState === "stale" && (
-                    <p className="assessment-recommendation-state" role="alert">
-                      Thao tác đã cũ hoặc không còn chờ duyệt. Hãy tải lại dữ
-                      liệu trước khi tạo đề xuất mới.
-                    </p>
+                    <div className="assessment-recommendation-state" role="alert">
+                      <p>
+                        Thao tác đã cũ hoặc không còn chờ duyệt. Hãy tải lại dữ
+                        liệu trước khi tạo đề xuất mới.
+                      </p>
+                      <Button
+                        className="secondary"
+                        onClick={() => {
+                          setRecommendation(null)
+                          setRecommendationReference(null)
+                          setRecommendationState("ready")
+                          recommendationOperation.current = null
+                        }}
+                      >
+                        Tạo đề xuất mới
+                      </Button>
+                    </div>
                   )}
                 </article>
               )}

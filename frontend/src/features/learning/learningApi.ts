@@ -6,7 +6,7 @@ import type {
   DailyMaterialStatus,
 } from "../../api/types.ts"
 
-export const MAX_MATERIAL_BYTES = 5 * 1024 * 1024
+export const MAX_MATERIAL_BYTES = 50 * 1024 * 1024
 export const MAX_SELECTED_MATERIALS = 5
 export const POLL_INTERVAL_MS = 2000
 
@@ -31,7 +31,7 @@ export function validateMaterialFile(
 ): string | null {
   if (!materialMime(file)) return "Chỉ hỗ trợ tệp PDF, TXT hoặc Markdown."
   if (!file.size) return "Tệp đang trống. Hãy chọn một tệp có nội dung."
-  if (file.size > MAX_MATERIAL_BYTES) return "Tệp không được vượt quá 5 MiB."
+  if (file.size > MAX_MATERIAL_BYTES) return "Tệp không được vượt quá 50 MiB."
   return null
 }
 

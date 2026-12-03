@@ -11,7 +11,7 @@ from ..ingestion.document import read_document_pages
 from ..ingestion.models import decode_upload, invalid
 from ..orchestrator.workflow_ports import WorkflowError
 
-MAX_BYTES = 10 * 1024 * 1024
+MAX_BYTES = 50 * 1024 * 1024
 MAX_PAGES = 100
 MAX_TEXT = 200000
 CHUNK_SIZE = 2000

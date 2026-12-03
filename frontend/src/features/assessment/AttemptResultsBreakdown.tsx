@@ -50,7 +50,11 @@ export default function AttemptResultsBreakdown({
       count: result.attempt.incorrect_count,
     },
     { id: "correct", label: "Câu đúng", count: result.attempt.correct_count },
-    { id: "omitted", label: "Bỏ qua", count: result.attempt.omitted_count },
+    {
+      id: "omitted",
+      label: "Bỏ qua",
+      count: filterQuizReviewItems(items, "omitted").length,
+    },
   ]
 
   return (

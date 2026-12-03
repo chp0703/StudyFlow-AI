@@ -101,6 +101,6 @@ class MaterialHttpAcceptance(unittest.TestCase):
         self.assertEqual(self.client.get(url, headers=self.headers, params={'conversation_id': CONVERSATION, 'user_id': USER}).status_code, 422)
 
     def test_large_body_rejected_before_rpc(self):
-        result = self.client.post('/v1/assessment/materials', headers={**self.headers, 'Content-Length': str(15 * 1024 * 1024)}, content=b'{}')
+        result = self.client.post('/v1/assessment/materials', headers={**self.headers, 'Content-Length': str(70 * 1024 * 1024)}, content=b'{}')
         self.assertEqual(result.status_code, 413, result.text)
         self.assertEqual(self.calls, [])
