@@ -158,6 +158,31 @@ class TestSessionContextAndPromptDelimiters(unittest.TestCase):
         self.assertIn("#4", ctx["older_summary"])
         self.assertNotIn("#5", ctx["older_summary"])
 
+    def test_session_context_preserves_multiline_recent_turns(self):
+        turns = [
+            {
+                "ordinal": 1,
+                "role": "ASSISTANT",
+                "kind": "ASK",
+                "hint_level": None,
+                "content": "Bài tập 1:\nInput: n\nOutput: tổng\n```cpp\nint s = 0;\n```",
+            }
+        ]
+        ctx = build_session_context(turns, recent_limit=6)
+        self.assertIn("\nInput: n\n", ctx["recent_turns"][0]["content"])
+        self.assertIn("```cpp\nint s = 0;\n```", ctx["recent_turns"][0]["content"])
+
+    def test_ask_prompt_distinguishes_document_evidence_from_ai_reasoning(self):
+        messages = build_ask_messages(
+            goal="Giải bài tập C++",
+            question="Viết code C++ cho bài tập 1",
+            chunks=sample_chunks(),
+            session_context={"older_summary": None, "recent_turns": []},
+        )
+        system_msg = messages[0]["content"]
+        self.assertIn("Căn cứ từ tài liệu:", system_msg)
+        self.assertIn("Phân tích & lời giải minh họa (do AI suy luận):", system_msg)
+
     def test_prompt_contains_delimiters_and_neutralizes_injection(self):
         injected_chunks = [
             {
@@ -308,6 +333,38 @@ class TestProgressiveHintsAndAntiSpoiler(unittest.TestCase):
         self.assertTrue(level_3.supported)
         self.assertFalse(level_3.spoiler_filtered)
 
+    def test_anti_spoiler_blocks_code_blocks_in_level_1_and_2_hints(self):
+        chunks = sample_chunks()
+        code_draft = (
+            "Gợi ý thuật toán:\n```cpp\n#include <iostream>\nint main() { return 0; }\n```"
+        )
+        for lvl in (1, 2):
+            filtered = normalize_hint_answer(
+                {"answer": code_draft, "citation_ids": [CHUNK_1], "supported": True},
+                chunks,
+                hint_level=lvl,
+                prior_answer=None,
+                model="deepseek-chat",
+                prompt_version=PROMPT_VERSION_HINT,
+            )
+            self.assertTrue(filtered.supported)
+            self.assertTrue(filtered.spoiler_filtered)
+            self.assertNotIn("```", filtered.content)
+            self.assertNotIn("int main", filtered.content)
+            self.assertEqual(filtered.citations, [{"chunk_id": CHUNK_1, "material_id": MAT_1, "page": 1}])
+
+        allowed_l3 = normalize_hint_answer(
+            {"answer": code_draft, "citation_ids": [CHUNK_1], "supported": True},
+            chunks,
+            hint_level=3,
+            prior_answer=None,
+            model="deepseek-chat",
+            prompt_version=PROMPT_VERSION_HINT,
+        )
+        self.assertTrue(allowed_l3.supported)
+        self.assertFalse(allowed_l3.spoiler_filtered)
+        self.assertIn("```cpp", allowed_l3.content)
+
 
 class TestDeepSeekLearningModel(unittest.TestCase):
     def test_missing_api_key_raises_unavailable(self):
@@ -381,14 +438,19 @@ class TestEncodeLock(unittest.TestCase):
 
 
 class TestFollowUpGrounding(unittest.TestCase):
-    def _run_ask(self, text: str, turns: list[dict]):
+    def _run_ask(
+        self,
+        text: str,
+        turns: list[dict],
+        *,
+        anchor_text: str = "cho tôi 4 câu trắc nghiệm về chia subnet",
+    ):
         import asyncio
         from backend.app.learning.sessions import LearningSessionOperations
         from backend.tests.unit.test_learning_outcome import (
             CTX, SESSION, SETTINGS, FakeModel, FakeRpc, error, ok, session,
         )
 
-        anchor_text = "cho tôi 4 câu trắc nghiệm về chia subnet"
         low_chunks = [{**c, "cosine_similarity": 0.35} for c in sample_chunks()]
         model = FakeModel({"answer": "Đáp án đúng [1].", "citation_ids": [CHUNK_1], "supported": True})
 
@@ -447,6 +509,21 @@ class TestFollowUpGrounding(unittest.TestCase):
         self.assertIsNotNone(messages)
         self.assertEqual(searches, ["cho tôi 4 câu trắc nghiệm về chia subnet"])
 
+    def test_code_request_followup_resolves_via_exercise_anchor(self):
+        from backend.tests.unit.test_learning_outcome import turn
+
+        anchor = "tóm tắt đề bài tập số 1 trong tài liệu"
+        turns = [
+            turn(1, "USER", anchor),
+            {**turn(2, "ASSISTANT", "Bài tập số 1 yêu cầu tính tổng mảng số nguyên."), "supported": True},
+        ]
+        for query in ("tôi cần đoạn code luôn", "viết code C++ cho bài tập số 1"):
+            append_args, messages, searches = self._run_ask(query, turns, anchor_text=anchor)
+            self.assertTrue(append_args["supported"], msg=query)
+            self.assertEqual(append_args["user_content"], query)
+            self.assertIsNotNone(messages)
+            self.assertEqual(searches, [anchor])
+
     def test_offtopic_and_nondiacritic_queries_never_trigger_followup_fallback(self):
         from backend.tests.unit.test_learning_outcome import turn
 
@@ -477,6 +554,150 @@ class TestFollowUpGrounding(unittest.TestCase):
         self.assertEqual(append_args["citations"], [])
         self.assertIsNone(messages)
         self.assertEqual(searches, ["1. C\n2. C"])
+
+    def test_level2_hint_blocks_factual_osi_answer_leaks_but_allows_page_pointer(self):
+        osi_chunks = [
+            {
+                "chunk_id": CHUNK_1,
+                "material_id": MAT_1,
+                "page": 1,
+                "ordinal": 1,
+                "cosine_similarity": 0.91,
+                "text": (
+                    "Kiến trúc OSI gồm 7 tầng từ Vật lý đến Ứng dụng. "
+                    "Tầng Mạng thực hiện định tuyến gói tin qua nhiều mạng bằng địa chỉ IP."
+                ),
+            }
+        ]
+        question = "Mô hình OSI gồm bao nhiêu tầng và tầng Mạng có chức năng gì?"
+        for leaked in (
+            "Xem lại trang 1: mô hình OSI gồm 7 tầng.",
+            "Hãy đọc lại trang 1 về tầng Mạng thực hiện định tuyến gói tin qua nhiều mạng bằng địa chỉ IP.",
+        ):
+            res = normalize_hint_answer(
+                {"answer": leaked, "citation_ids": [CHUNK_1], "supported": True},
+                osi_chunks,
+                hint_level=2,
+                question=question,
+                prior_answer=None,
+                model="deepseek-chat",
+                prompt_version="f3-hint-v2",
+            )
+            self.assertTrue(res.spoiler_filtered, msg=leaked)
+            self.assertNotIn("7 tầng", res.content)
+            self.assertNotIn("địa chỉ IP", res.content)
+            self.assertIn("trang 1", res.content)
+
+        safe_pointer = "Hãy xem lại mục Kiến trúc OSI ở trang 1 để tự đếm số tầng và đối chiếu vai trò của tầng Mạng."
+        safe_res = normalize_hint_answer(
+            {"answer": safe_pointer, "citation_ids": [CHUNK_1], "supported": True},
+            osi_chunks,
+            hint_level=2,
+            question=question,
+            prior_answer=None,
+            model="deepseek-chat",
+            prompt_version="f3-hint-v2",
+        )
+        self.assertFalse(safe_res.spoiler_filtered)
+        self.assertEqual(safe_res.content, safe_pointer)
+
+    def test_document_overview_requests_succeed_below_cosine_gate_while_foreign_topics_stay_rejected(self):
+        import asyncio
+        from backend.app.learning.sessions import LearningSessionOperations
+        from backend.tests.unit.test_learning_outcome import CTX, SESSION, SETTINGS, ok, session, turn
+
+        class OverviewStubModel:
+            def __init__(self):
+                self.calls = []
+
+            def generate(self, messages):
+                self.calls.append(messages)
+                return (
+                    {
+                        "answer": "Tài liệu trình bày về giao thức TCP và UDP.",
+                        "citation_ids": [CHUNK_1, HALLUCINATED_CHUNK],
+                        "supported": True,
+                    },
+                    "deepseek-chat",
+                )
+
+        def run_query(query: str):
+            recorded_append = {}
+            low_score_chunks = [{
+                "chunk_id": CHUNK_1,
+                "material_id": MAT_1,
+                "page": 1,
+                "ordinal": 1,
+                "text": "TCP là giao thức hướng kết nối còn UDP không kết nối.",
+                "cosine_similarity": 0.35,
+            }]
+
+            def rpc(ctx, name, args, idempotency_key=None):
+                if name == "lookup_learning_turn_receipt":
+                    return ok("READ", {"found": False, "data": None})
+                if name == "get_learning_session":
+                    return ok("READ", {"session": session(), "turns": []})
+                if name == "search_learning_material_chunks":
+                    return ok("READ", {"session_id": SESSION, "chunks": low_score_chunks})
+                if name == "append_learning_turn":
+                    recorded_append.update(args)
+                    citations = [{**c, "material_deleted": False} for c in args["citations"]]
+                    return ok(
+                        "COMMITTED",
+                        {
+                            "replayed": False,
+                            "user_turn": turn(1, "USER", args["user_content"]),
+                            "assistant_turn": {
+                                **turn(2, "ASSISTANT", args["assistant_content"]),
+                                "citations": citations,
+                                "supported": args["supported"],
+                                "model": args["model"],
+                                "prompt_version": args["prompt_version"],
+                            },
+                        },
+                    )
+                raise AssertionError(f"Unexpected RPC {name}")
+
+            model = OverviewStubModel()
+            ops = LearningSessionOperations(
+                rpc,
+                SETTINGS,
+                embedder=lambda _: [1.0] + [0.0] * 383,
+                model=model,
+            )
+            asyncio.run(ops.add_turn(CTX, "key-overview-12345678", SESSION, {"schema_version": "1.1", "kind": "ASK", "text": query}))
+            return recorded_append, model.calls
+
+        for ok_query in ("Giải thích toàn bộ tài liệu", "Tóm tắt các ý chính trong tài liệu"):
+            append_args, calls = run_query(ok_query)
+            self.assertTrue(append_args["supported"], msg=ok_query)
+            self.assertEqual([c["chunk_id"] for c in append_args["citations"]], [CHUNK_1])
+            self.assertEqual(len(calls), 1)
+
+        bad_args, bad_calls = run_query("Thủ đô của Pháp trong tài liệu là gì?")
+        self.assertFalse(bad_args["supported"])
+        self.assertEqual(bad_args["citations"], [])
+        self.assertEqual(bad_calls, [])
+
+    def test_list_learning_sessions_returns_owner_sessions(self):
+        import asyncio
+        from backend.app.learning.sessions import LearningSessionOperations
+        from backend.tests.unit.test_learning_outcome import CTX, SETTINGS, ok, session
+
+        calls = []
+
+        def rpc(ctx, name, args, idempotency_key=None):
+            calls.append((name, args))
+            if name == "purge_expired_learning":
+                return ok("COMMITTED", {})
+            if name == "list_learning_sessions":
+                return ok("READ", {"items": [session()]})
+            raise AssertionError(f"Unexpected RPC {name}")
+
+        ops = LearningSessionOperations(rpc, SETTINGS)
+        resp = asyncio.run(ops.list_sessions(CTX, status_filter=["ACTIVE", "SUMMARY_PENDING"], limit=1))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(calls[1], ("list_learning_sessions", {"status_filter": ["ACTIVE", "SUMMARY_PENDING"], "limit": 1}))
 
 
 if __name__ == "__main__":

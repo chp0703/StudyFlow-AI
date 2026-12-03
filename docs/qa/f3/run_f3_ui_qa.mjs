@@ -89,7 +89,7 @@ async function runLayer1Checks() {
   })
 
   // 3. F3-UI-03 / F3-FIX-03 + F3-FIX-04: F5 recovery on HINT reset after new ASK & SUMMARY_PENDING restoration
-  const recoveryEffect = learningSessionSrc.match(/getLearningSession\(recovered\)[\s\S]*?\.catch/)?.[0] ?? ""
+  const recoveryEffect = learningSessionSrc.match(/getLearningSession\((?:recovered|sessionId)\)[\s\S]*?\.catch/)?.[0] ?? ""
   const scansHintBlindly =
     /\[\.\.\.data\.turns\]\s*\n?\s*\.reverse\(\)\s*\n?\s*\.find\(\(turn\) => turn\.role === "ASSISTANT" && turn\.kind === "HINT"\)/.test(
       recoveryEffect,

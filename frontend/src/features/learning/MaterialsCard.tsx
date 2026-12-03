@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react"
+
 import {
   CheckCircle2,
   CircleAlert,
@@ -8,12 +9,19 @@ import {
   Trash2,
   Upload,
 } from "lucide-react"
+
 import { api } from "../../api"
+
 import type { DailyLearningMaterial } from "../../api/types"
+
 import Button from "../../components/ui/Button"
+
 import Card from "../../components/ui/Card"
+
 import Modal from "../../components/ui/Modal"
+
 import {
+  INDEXING_NOTICE,
   MAX_SELECTED_MATERIALS,
   POLL_INTERVAL_MS,
   formatBytes,
@@ -22,41 +30,69 @@ import {
   materialMime,
   materialStatus,
   readFileBase64,
+  reconcileIndexingNotice,
   validateMaterialFile,
 } from "./learningApi"
 
 type UploadAttempt = {
   file: File
+
   key: string
 }
 
 export default function MaterialsCard({
+  activeMaterialIds,
+
   onSelectionChange,
+
   onMaterialsChange,
+
   refreshSignal,
+
   onMaterialsMutated,
 }: {
+  activeMaterialIds?: string[] | null
+
   onSelectionChange: (materials: DailyLearningMaterial[]) => void
+
   onMaterialsChange: (materials: DailyLearningMaterial[]) => void
+
   refreshSignal?: number
+
   onMaterialsMutated?: () => void
 }) {
   const [materials, setMaterials] = useState<DailyLearningMaterial[]>([])
+
   const [selected, setSelected] = useState<string[]>([])
+
   const [loading, setLoading] = useState(true)
+
   const [busy, setBusy] = useState("")
+
   const [error, setError] = useState("")
+
+  const [deleteError, setDeleteError] = useState("")
+
   const [notice, setNotice] = useState("")
+
   const [deleteTarget, setDeleteTarget] =
     useState<DailyLearningMaterial | null>(null)
+
   const uploadRef = useRef<HTMLInputElement>(null)
+
   const uploadAttempt = useRef<UploadAttempt | null>(null)
+
   const deleteKey = useRef("")
 
   async function load() {
     setError("")
+
     try {
-      setMaterials(await api.listLearningMaterials())
+      const items = await api.listLearningMaterials()
+
+      setMaterials(items)
+
+      setNotice((current) => reconcileIndexingNotice(current, items, false))
     } catch (cause) {
       setError(learningError(cause))
     } finally {
@@ -69,17 +105,35 @@ export default function MaterialsCard({
   }, [refreshSignal])
 
   useEffect(() => {
+    if (activeMaterialIds !== undefined && activeMaterialIds !== null) {
+      const synced = activeMaterialIds.filter((id) =>
+        materials.some(
+          (material) =>
+            material.material_id === id && material.status === "READY",
+        ),
+      )
+
+      setSelected(synced)
+
+      return
+    }
+
     const valid = selected.filter((id) =>
       materials.some(
         (material) =>
           material.material_id === id && material.status === "READY",
       ),
     )
+
     if (valid.length !== selected.length) setSelected(valid)
+  }, [activeMaterialIds, materials, selected])
+
+  useEffect(() => {
     onSelectionChange(
-      valid.flatMap((id) => {
+      selected.flatMap((id) => {
         const material = materials.find((item) => item.material_id === id)
-        return material ? [material] : []
+
+        return material && material.status === "READY" ? [material] : []
       }),
     )
   }, [materials, selected, onSelectionChange])
@@ -90,8 +144,11 @@ export default function MaterialsCard({
     const pending = materials.filter(
       (material) => materialStatus(material.status).polling,
     )
+
     if (!pending.length) return
+
     let active = true
+
     const timer = window.setTimeout(() => {
       void Promise.all(
         pending.map((material) =>
@@ -99,49 +156,93 @@ export default function MaterialsCard({
         ),
       ).then((next) => {
         if (!active) return
+
         const byId = new Map(next.map((item) => [item.material_id, item]))
-        setMaterials((current) =>
-          current.map((item) => byId.get(item.material_id) ?? item),
+
+        const becameReady = next.some((item) => item.status === "READY")
+
+        const statusChanged = next.some(
+          (item) => item.status === "READY" || item.status === "FAILED",
         )
+
+        let nextMaterials: DailyLearningMaterial[] = []
+
+        setMaterials((current) => {
+          nextMaterials = current.map(
+            (item) => byId.get(item.material_id) ?? item,
+          )
+
+          return nextMaterials
+        })
+
+        setNotice((currentNotice) =>
+          reconcileIndexingNotice(currentNotice, nextMaterials, becameReady),
+        )
+
+        if (statusChanged) onMaterialsMutated?.()
       })
     }, POLL_INTERVAL_MS)
+
     return () => {
       active = false
+
       window.clearTimeout(timer)
     }
   }, [materials])
 
   async function upload(file: File, retry = false) {
     const validation = validateMaterialFile(file)
+
     if (validation) {
       setError(validation)
+
       return
     }
+
     const mime = materialMime(file)
+
     if (!mime) return
+
     if (!retry || !uploadAttempt.current)
       uploadAttempt.current = { file, key: crypto.randomUUID() }
+
     setBusy("upload")
+
     setError("")
+
     setNotice("")
+
     try {
       const material = await api.uploadLearningMaterial(
         file.name,
+
         mime,
+
         await readFileBase64(file),
+
         null,
+
         uploadAttempt.current.key,
       )
+
       setMaterials((current) => [
         material,
+
         ...current.filter((item) => item.material_id !== material.material_id),
       ])
-      setNotice(
-        material.status === "READY"
-          ? "Đã lưu tài liệu và sẵn sàng sử dụng (dùng chung với Đánh giá kiến thức)."
-          : "Máy chủ đã nhận tệp và đang xử lý trạng thái lập chỉ mục.",
-      )
+
+      if (material.status === "READY") {
+        setNotice(
+          "Đã lưu tài liệu và sẵn sàng sử dụng (dùng chung với Đánh giá kiến thức).",
+        )
+      } else if (material.status === "FAILED") {
+        setError(formatMaterialError(material))
+      } else {
+        setNotice(INDEXING_NOTICE)
+      }
+
       uploadAttempt.current = null
+
       onMaterialsMutated?.()
     } catch (cause) {
       setError(learningError(cause))
@@ -152,46 +253,68 @@ export default function MaterialsCard({
 
   function chooseFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
+
     event.target.value = ""
+
     if (file) void upload(file)
   }
 
+  const selectionLocked = Boolean(activeMaterialIds?.length)
+
   function toggle(material: DailyLearningMaterial) {
-    if (material.status !== "READY") return
+    if (material.status !== "READY" || selectionLocked) return
+
     setSelected((current) => {
       if (current.includes(material.material_id))
         return current.filter((id) => id !== material.material_id)
+
       if (current.length >= MAX_SELECTED_MATERIALS) {
         setError("Mỗi phiên học chỉ được chọn tối đa 5 tài liệu.")
+
         return current
       }
+
       setError("")
+
       return [...current, material.material_id]
     })
   }
 
   async function remove() {
     if (!deleteTarget || busy) return
+
     if (!deleteKey.current) deleteKey.current = crypto.randomUUID()
+
     setBusy("delete")
-    setError("")
+
+    setDeleteError("")
+
     try {
       await api.deleteLearningMaterial(
         deleteTarget.material_id,
+
         deleteKey.current,
       )
+
       setMaterials((current) =>
         current.filter((item) => item.material_id !== deleteTarget.material_id),
       )
+
       setSelected((current) =>
         current.filter((id) => id !== deleteTarget.material_id),
       )
+
       setDeleteTarget(null)
+
+      setDeleteError("")
+
       deleteKey.current = ""
+
       setNotice("Đã xoá tài liệu theo xác nhận của máy chủ.")
+
       onMaterialsMutated?.()
     } catch (cause) {
-      setError(learningError(cause))
+      setDeleteError(learningError(cause))
     } finally {
       setBusy("")
     }
@@ -230,6 +353,7 @@ export default function MaterialsCard({
               disabled={loading || Boolean(busy)}
               onClick={() => {
                 setLoading(true)
+
                 void load()
               }}
             >
@@ -268,18 +392,24 @@ export default function MaterialsCard({
             <ul className="learning-material-list">
               {materials.map((material) => {
                 const status = materialStatus(material.status)
+
                 const checked = selected.includes(material.material_id)
+
                 return (
                   <li key={material.material_id}>
                     <label
                       className={
-                        material.status !== "READY" ? "is-disabled" : ""
+                        material.status !== "READY" || selectionLocked
+                          ? "is-disabled"
+                          : ""
                       }
                     >
                       <input
                         type="checkbox"
                         checked={checked}
-                        disabled={material.status !== "READY"}
+                        disabled={
+                          material.status !== "READY" || selectionLocked
+                        }
                         onChange={() => toggle(material)}
                       />
                       <span className="learning-file-icon">
@@ -319,7 +449,9 @@ export default function MaterialsCard({
                       disabled={Boolean(busy)}
                       onClick={() => {
                         deleteKey.current = ""
-                        setError("")
+
+                        setDeleteError("")
+
                         setDeleteTarget(material)
                       }}
                     >
@@ -353,27 +485,40 @@ export default function MaterialsCard({
             <strong>
               Đã chọn {selected.length}/{MAX_SELECTED_MATERIALS} tài liệu
             </strong>
-            <span> · Chỉ tài liệu READY</span>
+            <span>
+              {selectionLocked
+                ? " · Đang dùng trong phiên học"
+                : " · Chỉ tài liệu READY"}
+            </span>
           </p>
         </div>
       </Card>
       {deleteTarget && (
-        <Modal title="Xoá tài liệu?" close={() => setDeleteTarget(null)}>
+        <Modal
+          title="Xoá tài liệu?"
+          close={() => {
+            setDeleteError("")
+            setDeleteTarget(null)
+          }}
+        >
           <div className="learning-modal-copy">
             <p>
               Bạn sắp xoá <strong>{deleteTarget.filename}</strong>. Lịch sử
               trích dẫn vẫn được giữ dưới nhãn “Tài liệu đã xoá”.
             </p>
-            {error && (
+            {deleteError && (
               <p className="learning-inline-message is-error" role="alert">
-                {error}
+                {deleteError}
               </p>
             )}
             <div className="learning-modal-actions">
               <Button
                 className="secondary"
                 disabled={Boolean(busy)}
-                onClick={() => setDeleteTarget(null)}
+                onClick={() => {
+                  setDeleteError("")
+                  setDeleteTarget(null)
+                }}
               >
                 Huỷ
               </Button>

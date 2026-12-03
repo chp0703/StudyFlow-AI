@@ -1,35 +1,68 @@
 import { useCallback, useState } from "react"
+
 import { BookOpen, MessageSquareText } from "lucide-react"
+
 import type { DailyLearningMaterial } from "../../api/types"
+
 import LearningSession from "./LearningSession"
+
 import MaterialsCard from "./MaterialsCard"
 
 export default function DailyLearningWorkspace({
   userId,
+
+  isActive = true,
+
   plannerBlockId,
+
   initialGoal,
+
   sharedMaterialsSignal,
+
   onSharedMaterialsChanged,
 }: {
   userId: string
+
+  isActive?: boolean
+
   plannerBlockId: string | null
+
   initialGoal: string
+
   sharedMaterialsSignal?: number
+
   onSharedMaterialsChanged?: () => void
 }) {
   const [selected, setSelected] = useState<DailyLearningMaterial[]>([])
+
   const [materials, setMaterials] = useState<DailyLearningMaterial[]>([])
+
+  const [activeMaterialIds, setActiveMaterialIds] = useState<string[] | null>(
+    null,
+  )
+
   const [mobileView, setMobileView] = useState<"materials" | "session">(
     "session",
   )
+
   const select = useCallback(
     (items: DailyLearningMaterial[]) => setSelected(items),
+
     [],
   )
+
   const updateMaterials = useCallback(
     (items: DailyLearningMaterial[]) => setMaterials(items),
+
     [],
   )
+
+  const updateActiveMaterialIds = useCallback(
+    (ids: string[] | null) => setActiveMaterialIds(ids),
+
+    [],
+  )
+
   return (
     <div className="daily-learning-shell">
       <div
@@ -58,6 +91,7 @@ export default function DailyLearningWorkspace({
       <div className="daily-learning-workspace">
         <div className={mobileView !== "materials" ? "is-mobile-hidden" : ""}>
           <MaterialsCard
+            activeMaterialIds={activeMaterialIds}
             onSelectionChange={select}
             onMaterialsChange={updateMaterials}
             refreshSignal={sharedMaterialsSignal}
@@ -67,10 +101,12 @@ export default function DailyLearningWorkspace({
         <div className={mobileView !== "session" ? "is-mobile-hidden" : ""}>
           <LearningSession
             userId={userId}
+            isActive={isActive}
             selectedMaterials={selected}
             materials={materials}
             plannerBlockId={plannerBlockId}
             initialGoal={initialGoal}
+            onActiveSessionChange={updateActiveMaterialIds}
           />
         </div>
       </div>

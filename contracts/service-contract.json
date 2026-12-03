@@ -546,6 +546,15 @@
           "llm_callable": false
         },
         {
+          "rpc": "list_learning_sessions",
+          "arguments_schema": "ListLearningSessionsArguments",
+          "data_schema": "DailyLearningSessionListData",
+          "result_schema": "DailyLearningSessionListResult",
+          "read_only": true,
+          "attestation_required": false,
+          "llm_callable": false
+        },
+        {
           "rpc": "lookup_learning_turn_receipt",
           "arguments_schema": "LookupLearningTurnReceiptArguments",
           "data_schema": "LearningTurnReceiptLookup",

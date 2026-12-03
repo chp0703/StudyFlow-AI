@@ -1082,3 +1082,20 @@
 **Ghi chú**
 
 - Bộ `backend/tests/integration/` chưa chạy trên máy local (chạy trên GitHub Actions CI với Supabase local).
+
+## 2026-12-03 — Khắc phục toàn bộ lỗi QA F3 (F3-M-HUNG-03, F3-M-KHANG-02/05a/05b/06b, F3-FIX-02/03/04)
+
+**Mục tiêu:** xử lý triệt để các lỗi F3 còn mở và các điểm chưa hoàn thiện từ rà soát bảng QA (`F3_QA`).
+
+**Đã làm**
+
+- `F3-M-HUNG-03` (P0): siết prompt `f3-hint-v2` trong `backend/app/learning/answer.py` và mở rộng `is_hint_too_close_to_answer` trong `backend/app/learning/hints.py` kiểm tra rò mệnh đề/token mới và con số đáp án cho cả Hint Mức 1 và Mức 2.
+- `F3-M-KHANG-05a` (P1): bổ sung `_is_document_overview_request` trong `backend/app/learning/sessions.py` cho yêu cầu tóm tắt/giải thích toàn bộ tài liệu `READY`, giữ nguyên cô lập tài liệu và chống Prompt Injection.
+- `F3-M-KHANG-05b` (P1): thêm endpoint `GET /v1/learning/sessions` và RPC `app_api.list_learning_sessions` (cập nhật contract `learning-openapi.yaml`, `service-contract.json`, `f1.schema.json`, migration `202612030001_f3_list_learning_sessions.sql`), gắn `key={userId}` ở `Study.tsx` để khôi phục phiên hoạt động kể cả khi đổi trình duyệt/đăng nhập lại.
+- `F3-M-KHANG-06b`, `F3-FIX-03/04`, `F3-M-KHANG-02` & `F3-FIX-02`: đồng bộ checkbox tài liệu trong `MaterialsCard.tsx` với phiên đang hoạt động; chuyển `setHint(resetHintState())` xuống sau khi `addLearningTurn` thành công; bổ sung fallback `getConversationPending` cho `SUMMARY_PENDING`; sửa cuộn độc lập desktop/mobile `<= 960px` (`.study-hub`); xử lý `FAILED` đồng bộ không kẹt banner xanh; tách `deleteError` trong modal xoá; chuẩn hoá sinh code/hỏi đáp nối tiếp (`f3-ask-v2`, `learning_max_tokens=2048`).
+
+**Kết quả:** nhánh `fix/f3-qa-findings`; `contracts/check_contract.py` pass, `generate_contract_schema_migration.py --check` pass, `backend/tests/unit` 285/285 pass, `acceptance_api_sol` 79/79 pass, `tsc --noEmit` & `npm run build` pass, FE Node tests 171/171 pass, `run_f3_ui_qa.mjs` 5/5 PASS.
+
+**Ghi chú**
+
+- Migration mới `202612030001_f3_list_learning_sessions.sql` chưa chạy `supabase db reset` / `supabase test db` trên máy local.
