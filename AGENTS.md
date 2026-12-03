@@ -4,7 +4,7 @@ Shared instructions for all team members and coding agents.
 
 ## Project
 
-StudyFlow AI has three features: Intelligent Academic Planner, Learning Assessment & Adaptive Revision, and Daily AI Learning. The Planner is currently implemented. UI copy is Vietnamese, and every write requires explicit user confirmation.
+StudyFlow AI has three features: Intelligent Academic Planner, Learning Assessment & Adaptive Revision, and Daily AI Learning. All three features (Planner, Assessment & Adaptive Revision, and Daily AI Learning) plus source ingestion and cross-feature handoffs are implemented. UI copy is Vietnamese, and every write requires explicit user confirmation.
 
 - `frontend/`: React 19, Vite 8, strict TypeScript, Tailwind CSS v4
 - `backend/`: FastAPI, chat/NLU and deterministic scheduler

@@ -2,7 +2,7 @@
 
 This document describes the code that currently exists and its runtime relationships. It is not a proposed directory tree.
 
-StudyFlow AI's product boundary includes Planner, Assessment & Adaptive Revision, and Daily AI Learning. The runtime below is the implemented Planner foundation; Assessment and Daily Learning are implemented as REST endpoints sharing the pending-action and `/v1/decisions` path; wiring them into chat (intents) and automatic cross-feature handoffs is the orchestrator work in progress.
+StudyFlow AI's product boundary includes Planner, Assessment & Adaptive Revision, and Daily AI Learning. All three features, along with source ingestion and cross-feature chat orchestration (`CREATE_QUIZ`, `PROPOSE_REVISION` → task → plan proposal, plus F1→F3 block context and F2→F1 revision handoffs), share the pending-action and `/v1/decisions` path.
 
 ## Runtime flow
 
@@ -40,17 +40,20 @@ Shared authentication, orchestration and authorized source access
 Shared academic records with feature-owned domain entities
 ```
 
-Planner is implemented in the current runtime. Assessment owns quiz and revision records. Daily Learning owns learning sessions and confirmed outcomes. Cross-feature handoffs are typed proposals; no module may silently modify another feature's confirmed state.
+All three modules share the current FastAPI runtime. Assessment owns quiz and revision records. Daily Learning owns learning sessions and confirmed outcomes. Cross-feature handoffs are typed proposals; no module may silently modify another feature's confirmed state.
 
 ## Top-level directories
 
 | Path | Responsibility |
 |---|---|
-| `backend/app/api/v1/` | Current Planner HTTP endpoints and workflow adapter |
-| `backend/app/orchestrator/` | Durable receipt, action and chat workflow steps |
+| `backend/app/api/v1/` | All `/v1/*` HTTP endpoints (Planner, Ingestion, Assessment, Learning) and workflow adapter |
+| `backend/app/orchestrator/` | Durable receipt, action and chat workflow steps (including cross-feature handoffs) |
 | `backend/app/clients/rpc.py` | Approved RPC transport and request signing |
 | `backend/app/core/` | Configuration, contract validation and JWT verification |
 | `backend/app/f1/scheduler/` | Deterministic Planner implementation; path retained for compatibility |
+| `backend/app/ingestion/` | Source upload, calendar/document/image parsing and extraction |
+| `backend/app/assessment/` | Materials, verified question drafts, deterministic grading, topic stats and revision recommendations |
+| `backend/app/learning/` | Shared material indexing (E5), learning sessions, grounded Q&A, hints and outcomes |
 | `backend/app/nlu/` | Untrusted extraction |
 | `backend/tests/` | Unit, independent acceptance and local integration tests |
 | `contracts/` | Approved OpenAPI, schema bundle, registries and fixtures |
@@ -58,7 +61,6 @@ Planner is implemented in the current runtime. Assessment owns quiz and revision
 | `supabase/migrations/` | Append-only database history |
 | `supabase/tests/` | pgTAP database behavior and security tests |
 | `supabase/tests_concurrency/` | Real-PostgreSQL transaction and concurrency tests |
-| `eval/` | Held-out NLU acceptance data |
 
 ## Sources of truth
 

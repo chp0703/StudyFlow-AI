@@ -1050,3 +1050,21 @@
 - F3-FIX-07 chưa sửa: đo E5 thật cho thấy chấm lại bằng chunk bỏ dấu đưa câu ngoài tài liệu không dấu lên 0.8237-0.8351 (> 0.82); giữ ngưỡng 0.82, đưa vào Bảng 5.1.
 - "7 tầng OSI" trong gợi ý mức 2 là kiến thức ngoài tài liệu của model, chưa lọc được.
 - Chưa chạy integration; chưa kiểm thử tay trên trình duyệt; `npm run format` chưa chạy. Codex review lỗi 401 Invalid API key.
+
+## 2026-12-03 — Xóa và cập nhật tài liệu lạc hậu
+
+**Mục tiêu:** đồng bộ tài liệu prose với hiện trạng triển khai cả 3 tính năng (Planner, Assessment & Adaptive Revision, Daily AI Learning), Ingestion và Cross-feature Orchestrator, đồng thời xóa kế hoạch lịch sử đã hoàn tất.
+
+**Đã làm**
+
+- Xóa `docs/superpowers/plans/2026-11-13-be04-ingestion.md` và thư mục rỗng `docs/superpowers/`.
+- Cập nhật `README.md`, `AGENTS.md`, `CLAUDE.md`, `backend/README.md`, `docs/README.md`, `docs/architecture/overview.md`, `docs/local-demo.md`.
+- Cập nhật `docs/features/planner/README.md`, `docs/features/planner/evaluation/usability-protocol.md`, `docs/features/assessment/README.md`, `frontend/DESIGN.md`.
+- Cập nhật ghi chú prose trong `contracts/README.md` và `contracts/LEARNING.md` (không sửa JSON/YAML schema).
+
+**Kết quả:** nhánh `docs/cleanup-outdated-docs`; `python -B contracts/check_contract.py` pass (258 definitions, 9 API paths, 9 tools, 10 entities, 172 fixtures).
+
+**Ghi chú**
+
+- Không chỉnh sửa `docs/qa/` và chưa rà từng dòng hai file đặc tả lớn `docs/features/planner/schema.md`, `docs/features/assessment/schema.md`.
+- Chỉ thay đổi tài liệu Markdown nên chưa chạy lại test runtime (`unittest`, `node --test`, `npm run build`, `supabase test db`).

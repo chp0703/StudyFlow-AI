@@ -45,9 +45,7 @@ This feature owns source-grounded question preparation, verified answer keys, qu
 
 ## Frontend status (F2)
 
-The Study page keeps its in-memory illustrative quiz in Demo Mode. API Mode uses the assessment endpoints for a single material per browser session: upload a TXT/Markdown/PDF file (10 MB maximum), supply one topic (the current B2 handler requires exactly one), review generated drafts and their source pages, decide using the server-issued action reference, take a quiz using only server-listed VERIFIED questions, and read topic stats. Responses are saved before submission. The UI does not retain uploaded content in browser storage.
-
-Live API and DeepSeek behavior remains to be verified against a configured local backend. There is no material-list endpoint in the current contract, so the workspace retains its material selection only while the page is open.
+The Study page keeps its in-memory illustrative quiz (`DemoQuiz`) in Demo Mode. In API Mode, `AssessmentWorkspace` shares the unified material library with Daily Learning via `GET /v1/materials` (`SharedMaterialsPicker`), supports uploading a TXT/Markdown/PDF file (10 MiB maximum, one topic per B2 upload), hides draft answers and explanations behind a verification toggle before approval, lets students decide using the server-issued action reference, take a quiz using only server-listed `VERIFIED` questions with per-question breakdown (`AttemptResultsBreakdown`), read topic stats, and create revision recommendations that hand off into Planner confirmation. Responses are saved before submission, and the UI does not retain uploaded content in browser storage.
 
 ## Revision recommendations (B7)
 

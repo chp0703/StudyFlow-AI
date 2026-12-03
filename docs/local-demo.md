@@ -2,7 +2,7 @@
 
 Dùng Supabase **local** (Docker). Không dùng dự án cloud `phomrutsdhdgejlskwcb`. Chạy từ thư mục gốc repo, trong Git Bash/WSL/macOS/Linux.
 
-Cần: Docker Desktop, Supabase CLI, Python 3.12+, Node 22, `openssl` (không cần cài `psql`: bước 2 chạy trong container). Muốn dùng trợ lý chat hoặc sinh câu hỏi F2 thì cần thêm `DEEPSEEK_API_KEY` của riêng bạn; không có key thì chỉ các endpoint có cấu trúc chạy, `POST /v1/messages` trả 503.
+Cần: Docker Desktop, Supabase CLI, Python 3.12+, Node 22, `openssl` (không cần cài `psql`: bước 2 chạy trong container). Muốn dùng trợ lý chat, sinh câu hỏi F2 hoặc hỏi đáp/gợi ý/tóm tắt F3 thì cần thêm `DEEPSEEK_API_KEY` của riêng bạn; không có key thì chỉ các endpoint có cấu trúc chạy, `POST /v1/messages` trả 503. Nếu chạy lập chỉ mục tài liệu F3 (Daily AI Learning) trên local, cài thêm `backend/requirements-embedding.txt` (xem hướng dẫn trong `contracts/LEARNING.md`).
 
 ## 1. Database
 

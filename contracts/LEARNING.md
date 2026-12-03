@@ -117,5 +117,4 @@ On Linux install CPU PyTorch first with
 Then install the optional requirements file. Planner and Assessment CI use the
 shared backend requirements.
 
-M0 publishes the contract and fixtures for frontend review. Endpoint handlers,
-storage, model initialization, and the frontend client ship in later milestones.
+The contract, fixtures, backend handlers, database migrations, local E5 indexing, and frontend workspace are implemented on this baseline.

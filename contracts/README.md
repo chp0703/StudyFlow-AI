@@ -19,7 +19,7 @@
 | [schemas/f1.schema.json](schemas/f1.schema.json) | Kiểu/enum/nullability/required của mọi DTO và 10 entity logic; JSON Schema 2020-12 |
 | [openapi.yaml](openapi.yaml) | Method/path/header/query/request/response HTTP; OpenAPI 3.1.1, viết bằng cú pháp JSON hợp lệ trong YAML |
 | [LEARNING.md](LEARNING.md) | Extension Daily AI Learning 1.0.0, quy ước sử dụng API và mô hình embedding |
-| [service-contract.json](service-contract.json) | 10 operation chính thức, schema arguments/result, approval và mapping RPC |
+| [service-contract.json](service-contract.json) | 9 operation chính thức, schema arguments/result, approval và mapping RPC |
 | [data-contract.json](data-contract.json) | Tên bảng/cột, PostgreSQL type, nullability và PK cho 10 entity |
 | [examples/manifest.json](examples/manifest.json) | Các ví dụ hợp lệ/không hợp lệ và validator phải áp dụng |
 
@@ -134,7 +134,7 @@ engine.schedule(SchedulingContext) -> SchedulingResult
 
 Các arguments nullable vẫn phải có key ở service. HTTP adapter bổ sung null/default trước khi gọi. `ADD`: window_id/version=null, window khác null. `UPDATE`: gửi toàn bộ window và ID/version. `ARCHIVE`: window=null, ID/version khác null. Không hiểu request thêm một khoảng thành thay cả tuần.
 
-Dispatcher allowlist đúng 10 tên. `get_scheduling_context`, normalizer, classifier và validator là service nội bộ, không tự biến thành tool public. Intent hợp lệ và allowlist slots được xác định ở Planner schema; mọi intent lạ ngoài contract Planner trả UNSUPPORTED_OPERATION. LLM output là ExtractionResult chưa tin cậy; server resolve owner/reference, phân giải ngày tương đối theo tin nhắn gốc, chạy ValidationReport rồi mới tạo command.
+Dispatcher allowlist đúng 9 tên. `get_scheduling_context`, normalizer, classifier và validator là service nội bộ, không tự biến thành tool public. Intent hợp lệ và allowlist slots được xác định ở Planner schema; mọi intent lạ ngoài contract Planner trả UNSUPPORTED_OPERATION. LLM output là ExtractionResult chưa tin cậy; server resolve owner/reference, phân giải ngày tương đối theo tin nhắn gốc, chạy ValidationReport rồi mới tạo command.
 
 ### 4.1. Pipeline xác nhận
 
@@ -253,7 +253,7 @@ Attestation không gửi ra FE, không được nhận từ `/v1/messages/action
 | initialize_workflow_continuation | `conversation_id`, `source_message_id`, `origin_*`, `workflow_plan` → `WorkflowContinuationRecord` | Signed helper; owner lock; gắn chặt `POST /v1/messages` receipt đang `IN_PROGRESS`; idempotent trên cùng `(user_id,source_message_id)` |
 | checkpoint_workflow_continuation | `source_message_id`, `expected_continuation_version`, `active_api_receipt`, `transition_kind` (`WAIT_FOR_DECISION`/`ADVANCE`), `recorded_outcome?`, `awaiting_reference?`, `next_status` → `WorkflowContinuationRecord` | Signed helper; owner lock; verify active receipt lease (`IN_PROGRESS`, `lease_expires_at > now()`); tăng `version` đúng 1 |
 
-`generate_study_plan` là application operation, **không phải DB chạy engine**. Chữ ký 18 RPC nội bộ khác 10 command public được lưu trong `service-contract.json.internal_interfaces`. Không gọi LLM/network trong transaction. Candidate clarification dùng helper nội bộ versioned, không public PATCH task.
+`generate_study_plan` là application operation, **không phải DB chạy engine**. Chữ ký 18 RPC nội bộ khác 9 command public được lưu trong `service-contract.json.internal_interfaces`. Không gọi LLM/network trong transaction. Candidate clarification dùng helper nội bộ versioned, không public PATCH task.
 
 ## 7. Transaction và idempotency
 
@@ -265,7 +265,7 @@ Fingerprint domain = SHA256 canonical `{schema_version, user_id, operation, argu
 
 Riêng generate_study_plan: fingerprint dùng **arguments gốc** (generation_scope/policy_overrides), không hash proposal_id/generated_at/block IDs mới sinh. Service lookup_operation_result trước khi chạy engine; persist_plan_proposal nhận command_arguments gốc cùng proposal, dùng namespace operation=generate_study_plan và lookup lại sau lock. Attestation vẫn bind toàn bộ generated payload. DB đối chiếu scope và effective policy từ command với proposal/revision, không tin một policy_snapshot tự khai. Nếu worker retry sau persist nhưng trước trả response, dùng lại proposal đã lưu; không tạo proposal thứ hai do ID/clock mới làm đổi fingerprint.
 
-Transport receipt, workflow continuation và domain idempotency giữ ít nhất **7 ngày**; transport công bố bảo đảm retry trong 7 ngày. Sau cửa sổ này FE phải đọc trạng thái để reconcile, không tự retry mù. Giữ vĩnh viễn uniqueness nghiệp vụ; cleanup IdempotencyRecord không xóa business history. API receipts không chiếm namespace 10 domain operation. Với workflow nhiều bước thuộc một `source_message_id`, mỗi step có `step_key` ổn định (`s01`, `s02`, ...) và khóa idempotency cho domain operation ở step thứ `i` được dẫn xuất tất định bằng `SHA256(origin_api_idempotency_key + ":" + step_key + ":" + operation)` dạng hex lowercase 64 ký tự (không phụ thuộc vào `Idempotency-Key` của `POST /v1/decisions` về sau).
+Transport receipt, workflow continuation và domain idempotency giữ ít nhất **7 ngày**; transport công bố bảo đảm retry trong 7 ngày. Sau cửa sổ này FE phải đọc trạng thái để reconcile, không tự retry mù. Giữ vĩnh viễn uniqueness nghiệp vụ; cleanup IdempotencyRecord không xóa business history. API receipts không chiếm namespace 9 domain operation. Với workflow nhiều bước thuộc một `source_message_id`, mỗi step có `step_key` ổn định (`s01`, `s02`, ...) và khóa idempotency cho domain operation ở step thứ `i` được dẫn xuất tất định bằng `SHA256(origin_api_idempotency_key + ":" + step_key + ":" + operation)` dạng hex lowercase 64 ký tự (không phụ thuộc vào `Idempotency-Key` của `POST /v1/decisions` về sau).
 
 API receipt claim/execute/complete có recovery: claim IN_PROGRESS có lease vận hành **120 giây**, renew mỗi tối đa 30 giây trong công việc dài; không lease product action. Mỗi lần claim/reclaim tăng lease_version; renew/release/complete phải so expected_lease_version và fingerprint dưới lock, worker cũ không được complete sau khi lease đã bị reclaim. Claim đầu tiên lưu message_id/action_id ổn định trước công việc ngoại vi; worker chết được recovery bằng các ID và domain keys đó. Chỉ complete sau khi mọi bước đã có kết quả bền vững; replay trả đúng response trước đó, thay request_id ở envelope theo request hiện tại.
 
