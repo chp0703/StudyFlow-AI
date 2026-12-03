@@ -290,6 +290,15 @@
       "attestation_required": true,
       "llm_callable": false,
       "result_schema": "checkpoint_workflow_continuationInternalResult"
+    },
+    {
+      "rpc": "delete_task",
+      "arguments_schema": "DeleteTaskArguments",
+      "data_schema": "DeleteTaskData",
+      "read_only": false,
+      "attestation_required": true,
+      "llm_callable": false,
+      "result_schema": "DeleteTaskResult"
     }
   ],
   "internal_result_envelope": "Internal RPCs return {schema_version, request_id, outcome: READ or COMMITTED, data: data_schema, error:null, warnings:Issue[]} or ErrorResult. persist_plan_proposal uses generate_study_planResult unchanged.",
@@ -541,6 +550,15 @@
           "arguments_schema": "GetLearningSessionArguments",
           "data_schema": "DailyLearningSessionReadData",
           "result_schema": "DailyLearningSessionReadResult",
+          "read_only": true,
+          "attestation_required": false,
+          "llm_callable": false
+        },
+        {
+          "rpc": "list_learning_sessions",
+          "arguments_schema": "ListLearningSessionsArguments",
+          "data_schema": "DailyLearningSessionListData",
+          "result_schema": "DailyLearningSessionListResult",
           "read_only": true,
           "attestation_required": false,
           "llm_callable": false

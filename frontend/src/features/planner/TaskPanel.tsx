@@ -8,10 +8,13 @@ import {
   CircleDashed,
   FilePen,
   Search,
+  Trash2,
   X,
 } from "lucide-react"
 
 import Card from "../../components/ui/Card"
+
+import Modal from "../../components/ui/Modal"
 
 import type { Task } from "../../types/task"
 
@@ -71,6 +74,8 @@ export default function TaskPanel({
   onRetryRevisionScheduling,
 
   onScheduleTask,
+
+  onDeleteTask,
 }: {
   tasks: Task[]
 
@@ -86,12 +91,20 @@ export default function TaskPanel({
 
   onScheduleTask?: (taskId: string) => void
 
+  onDeleteTask?: (taskId: string) => Promise<void> | void
+
 }) {
   const [query, setQuery] = useState("")
 
   const [filter, setFilter] = useState<"all" | Status>("all")
 
   const [weekOnly, setWeekOnly] = useState(false)
+
+  const [deleteTarget, setDeleteTarget] = useState<Task | null>(null)
+
+  const [deleting, setDeleting] = useState(false)
+
+  const [deleteError, setDeleteError] = useState("")
 
   const rows = tasks
 
@@ -262,6 +275,19 @@ export default function TaskPanel({
                         Tìm giờ học
                       </Button>
                     )}
+                  {onDeleteTask && (
+                    <Button
+                      className="secondary task-panel-retry"
+                      aria-label={`Xóa công việc ${t.title}`}
+                      onClick={() => {
+                        setDeleteError("")
+                        setDeleteTarget(t)
+                      }}
+                    >
+                      <Trash2 aria-hidden="true" size={13} />
+                      Xóa
+                    </Button>
+                  )}
                 </span>
               </li>
             )
@@ -275,6 +301,61 @@ export default function TaskPanel({
           </p>
         )}
       </div>
+      {deleteTarget && (
+        <Modal
+          title="Xóa công việc?"
+          close={() => {
+            if (deleting) return
+            setDeleteError("")
+            setDeleteTarget(null)
+          }}
+        >
+          <p>
+            Bạn sắp xóa công việc <strong>{deleteTarget.title}</strong>. Công
+            việc này sẽ bị hủy khỏi danh sách cần làm.
+          </p>
+          {deleteError && (
+            <p className="field-error" role="alert">
+              {deleteError}
+            </p>
+          )}
+          <div className="modal-actions">
+            <Button
+              className="secondary"
+              disabled={deleting}
+              onClick={() => {
+                setDeleteError("")
+                setDeleteTarget(null)
+              }}
+            >
+              Hủy
+            </Button>
+            <Button
+              className="danger"
+              disabled={deleting}
+              onClick={async () => {
+                if (!onDeleteTask || deleting) return
+                setDeleting(true)
+                setDeleteError("")
+                try {
+                  await onDeleteTask(deleteTarget.id)
+                  setDeleteTarget(null)
+                } catch (err) {
+                  setDeleteError(
+                    err instanceof Error
+                      ? err.message
+                      : "Không thể xóa công việc.",
+                  )
+                } finally {
+                  setDeleting(false)
+                }
+              }}
+            >
+              {deleting ? "Đang xóa…" : "Xác nhận xóa"}
+            </Button>
+          </div>
+        </Modal>
+      )}
     </Card>
   )
 }

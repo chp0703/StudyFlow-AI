@@ -1098,3 +1098,36 @@
 **Ghi chú**
 
 - Migration mới `202612030003_f2_f3_upload_limits_and_quiz_materials.sql` chưa chạy `supabase db reset` / `supabase test db` trên máy local.
+## 2026-12-03 — Khắc phục các lỗi F1 còn sót (F1-FIX-05/06/08/09/11/17)
+
+**Mục tiêu:** xử lý các điểm `PARTIAL` phát hiện khi rà soát lại các lỗi `F1_QA` đã đánh dấu `Done`, đồng thời bổ sung tính năng xóa công việc trong `TaskPanel` theo yêu cầu (`F1-FIX-11`).
+
+**Đã làm**
+
+- `F1-FIX-11` (Contract v1.1 §3.2 + BE + FE): cập nhật `contracts/README.md`, `contracts/openapi.yaml`, `contracts/service-contract.json`, `contracts/schemas/f1.schema.json`, `contracts/check_contract.py`, `202611260002_f1_qa_candidate_contract.sql` và thêm migration `202612030002_f1_delete_task.sql` (`app_api.delete_task` hủy mềm công việc sang `CANCELLED` với `remaining_minutes = 0` để giữ toàn vẹn khóa ngoại); thêm `DELETE /v1/tasks/{task_id}` ở `backend/app/api/v1/routes.py`, `api.deleteTask` ở `endpoints.ts`, lọc `CANCELLED` ở `useServerData.ts`, và nút **Xóa** kèm hộp thoại xác nhận ở `TaskPanel.tsx` + `Planner.tsx`.
+- `F1-FIX-09`: sửa `backend/app/orchestrator/chat.py` đọc `plan_data.get("study_blocks", [])` khi truy vấn lịch học đã xếp; mở rộng `_CLOCK` / `_normalize_task_time` trong `backend/app/nlu/extractor.py` hỗ trợ `"8 giờ 30"`, `"8h rưỡi"`, `"kem"`.
+- `F1-FIX-06`: giữ form bổ sung thông tin và nút **Hủy** hoạt động trong `Assistant.tsx` kể cả sau khi nhận lỗi `409 ACTION_REVIEW_REQUIRED`.
+- `F1-FIX-05`: reset `proposal`, `learningEntry`, `revisionAttempt`, `revisionScheduling` khi đổi tài khoản (`session?.user.id`) trong `App.tsx`.
+- `F1-FIX-08` & `F1-FIX-17`: bổ sung kiểm tra client `estimated_minutes > 1440` và `start_at >= deadline` trong `clarification.ts`; cho phép wrap hợp lý ở `planner.css` dải `1445–1550px`.
+
+**Kết quả:** nhánh `fix/f1-qa-findings`; `contracts/check_contract.py` pass (10 API paths), `generate_contract_schema_migration.py --check` pass, `backend/tests/unit` 280/280 pass, `acceptance_api_sol` 79/79 pass, `tsc --noEmit`, FE Node tests và `npm run build` pass.
+
+**Ghi chú**
+
+- Migration mới `202612030002_f1_delete_task.sql` chưa chạy `supabase db reset` / `supabase test db` trên máy local.
+## 2026-12-03 — Khắc phục toàn bộ lỗi QA F3 (F3-M-HUNG-03, F3-M-KHANG-02/05a/05b/06b, F3-FIX-02/03/04)
+
+**Mục tiêu:** xử lý triệt để các lỗi F3 còn mở và các điểm chưa hoàn thiện từ rà soát bảng QA (`F3_QA`).
+
+**Đã làm**
+
+- `F3-M-HUNG-03` (P0): siết prompt `f3-hint-v2` trong `backend/app/learning/answer.py` và mở rộng `is_hint_too_close_to_answer` trong `backend/app/learning/hints.py` kiểm tra rò mệnh đề/token mới và con số đáp án cho cả Hint Mức 1 và Mức 2.
+- `F3-M-KHANG-05a` (P1): bổ sung `_is_document_overview_request` trong `backend/app/learning/sessions.py` cho yêu cầu tóm tắt/giải thích toàn bộ tài liệu `READY`, giữ nguyên cô lập tài liệu và chống Prompt Injection.
+- `F3-M-KHANG-05b` (P1): thêm endpoint `GET /v1/learning/sessions` và RPC `app_api.list_learning_sessions` (cập nhật contract `learning-openapi.yaml`, `service-contract.json`, `f1.schema.json`, migration `202612030001_f3_list_learning_sessions.sql`), gắn `key={userId}` ở `Study.tsx` để khôi phục phiên hoạt động kể cả khi đổi trình duyệt/đăng nhập lại.
+- `F3-M-KHANG-06b`, `F3-FIX-03/04`, `F3-M-KHANG-02` & `F3-FIX-02`: đồng bộ checkbox tài liệu trong `MaterialsCard.tsx` với phiên đang hoạt động; chuyển `setHint(resetHintState())` xuống sau khi `addLearningTurn` thành công; bổ sung fallback `getConversationPending` cho `SUMMARY_PENDING`; sửa cuộn độc lập desktop/mobile `<= 960px` (`.study-hub`); xử lý `FAILED` đồng bộ không kẹt banner xanh; tách `deleteError` trong modal xoá; chuẩn hoá sinh code/hỏi đáp nối tiếp (`f3-ask-v2`, `learning_max_tokens=2048`).
+
+**Kết quả:** nhánh `fix/f3-qa-findings`; `contracts/check_contract.py` pass, `generate_contract_schema_migration.py --check` pass, `backend/tests/unit` 285/285 pass, `acceptance_api_sol` 79/79 pass, `tsc --noEmit` & `npm run build` pass, FE Node tests 171/171 pass, `run_f3_ui_qa.mjs` 5/5 PASS.
+
+**Ghi chú**
+
+- Migration mới `202612030001_f3_list_learning_sessions.sql` chưa chạy `supabase db reset` / `supabase test db` trên máy local.

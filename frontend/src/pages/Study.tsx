@@ -1,36 +1,59 @@
 import { useEffect, useState } from "react"
+
 import { BrainCircuit, Sparkles } from "lucide-react"
+
 import { apiEnabled } from "../api/config"
+
 import type { ApiTask } from "../api/types"
+
 import AssessmentWorkspace from "../features/assessment/AssessmentWorkspace"
+
 import DemoQuiz from "../features/assessment/DemoQuiz"
+
 import DailyLearningWorkspace from "../features/learning/DailyLearningWorkspace"
+
 import DemoLearningWorkspace from "../features/learning/DemoLearningWorkspace"
+
 import type { RevisionSchedulingState } from "../features/planner/revisionScheduling"
 
 type StudyArea = "assessment" | "learning"
 
 export default function Study({
   userId,
+
   plannerBlockId,
+
   plannerGoal,
+
   revisionScheduling,
+
   onRevisionTaskConfirmed,
+
   onOpenPlanner,
+
   onRetryScheduling,
+
   onAreaChange,
 }: {
   userId: string
+
   plannerBlockId?: string | null
+
   plannerGoal?: string
+
   revisionScheduling?: RevisionSchedulingState | null
+
   onRevisionTaskConfirmed?: (task: ApiTask) => void
+
   onOpenPlanner?: () => void
+
   onRetryScheduling?: () => void
+
   onAreaChange?: (area: StudyArea) => void
 }) {
   const [area, setArea] = useState<StudyArea>(() => {
     if (plannerBlockId) return "learning"
+
     try {
       return localStorage.getItem("studyflow_study_area") === "learning"
         ? "learning"
@@ -39,7 +62,9 @@ export default function Study({
       return "assessment"
     }
   })
+
   const [sharedMaterialsSignal, setSharedMaterialsSignal] = useState(0)
+
   const notifySharedMaterials = () =>
     setSharedMaterialsSignal((value) => value + 1)
 
@@ -120,7 +145,9 @@ export default function Study({
       >
         {apiEnabled ? (
           <DailyLearningWorkspace
+            key={userId}
             userId={userId}
+            isActive={area === "learning"}
             plannerBlockId={plannerBlockId ?? null}
             initialGoal={plannerGoal ?? ""}
             sharedMaterialsSignal={

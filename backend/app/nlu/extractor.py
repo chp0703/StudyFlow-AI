@@ -94,7 +94,13 @@ _DEADLINE_WORDS = re.compile(r"\b(hạn|han|trước|truoc|nộp|nop|deadline|ch
 _DURATION_PREFIX = re.compile(r"\b(?:trong|mất|mat)\s*$")
 _CLOCK_PREFIX = re.compile(r"\b(?:lúc|luc|vào|vao|từ|tu)\s*$")
 _DAYPART = re.compile(r"\b(?:sáng|sang|trưa|trua|chiều|chieu|tối|toi|đêm|dem)\b")
-_CLOCK = re.compile(r"\b(\d{1,2})\s*(?:r\b|h\s*(?:kém\s*(\d{1,2})|(\d{1,2}))?\b|giờ\b|gio\b|:([0-5]\d)\b)")
+_CLOCK = re.compile(
+    r"\b(\d{1,2})\s*(?:"
+    r"(?:h|giờ|gio)\s*(?:(rưỡi|ruoi)\b|(?:kém|kem)\s*(\d{1,2})\b|([0-5]?\d)\b)?"
+    r"|r\b"
+    r"|:([0-5]\d)\b"
+    r")"
+)
 _TIME_CORRECTION = re.compile(r"\b(?:à thôi|à không|ý là|đổi sang|sửa thành)\b")
 _RELATIVE_DAY = re.compile(r"\b(mai|hôm nay|hom nay|nay)\b", re.I)
 _EXPLICIT_DATE = re.compile(r"\b\d{1,2}/\d{1,2}(?:/\d{4})?\b")
@@ -266,6 +272,7 @@ def _normalize_task_time(result: dict, text: str, now: datetime, timezone: str, 
             not match.group(2)
             and not match.group(3)
             and not match.group(4)
+            and not match.group(5)
             and not token.endswith("r")
             and not _CLOCK_PREFIX.search(prefix)
             and not _DAYPART.search(tail[:20])
@@ -287,13 +294,16 @@ def _normalize_task_time(result: dict, text: str, now: datetime, timezone: str, 
         return
     lower = clock_clause[match.start():].split(",", 1)[0]
     hour = int(match.group(1))
-    minute = 30 if match.group(0).endswith("r") else int(match.group(3) or match.group(4) or 0)
-    if match.group(2):
-        before = int(match.group(2))
+    if match.group(2) or match.group(0).endswith("r"):
+        minute = 30
+    elif match.group(3):
+        before = int(match.group(3))
         if not 1 <= before <= 59:
             return
         hour = (hour - 1) % 24
         minute = 60 - before
+    else:
+        minute = int(match.group(4) or match.group(5) or 0)
     if hour > 23 or minute > 59:
         return
     if hour <= 12 and re.search(r"\b(tối|toi|chiều|chieu)\b", lower):

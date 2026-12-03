@@ -1361,6 +1361,88 @@
         ]
       }
     },
+    "/v1/tasks/{task_id}": {
+      "delete": {
+        "operationId": "delete_task",
+        "tags": [
+          "F1"
+        ],
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9._:-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Soft-cancel an owned AcademicTask after explicit UI confirmation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas/f1.schema.json#/$defs/DeleteTaskResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid header or path parameter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas/f1.schema.json#/$defs/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing/invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas/f1.schema.json#/$defs/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Task not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas/f1.schema.json#/$defs/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas/f1.schema.json#/$defs/ErrorResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/time-windows": {
       "get": {
         "operationId": "list_time_windows",
