@@ -82,7 +82,7 @@ class LearningInteractionLocalSupabase(unittest.TestCase):
         text_out = self.llm_replies.pop(0)
         return httpx.Response(
             200,
-            json={"choices": [{"message": {"content": json.dumps({"answer": text_out, "citation_ids": [cid], "supported": True}, ensure_ascii=False)}}]},
+            json={"choices": [{"finish_reason": "stop", "message": {"content": json.dumps({"answer": text_out, "citation_ids": [cid], "supported": True}, ensure_ascii=False)}}]},
         )
 
     def client(self, *, api_key: str = "sk-local-test") -> TestClient:

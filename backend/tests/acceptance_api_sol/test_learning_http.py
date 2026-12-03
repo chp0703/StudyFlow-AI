@@ -319,7 +319,7 @@ class LearningInteractionHttpAcceptance(unittest.TestCase):
         if not self.llm_script:
             raise AssertionError("LLM called unexpectedly!")
         nxt = self.llm_script.pop(0)
-        return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(nxt, ensure_ascii=False)}}]})
+        return httpx.Response(200, json={"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(nxt, ensure_ascii=False)}}]})
 
     def make_client(self, *, api_key: str = "sk-deepseek-test") -> TestClient:
         settings = Settings(
