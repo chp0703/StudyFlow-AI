@@ -53,5 +53,6 @@ exception when others then
 end
 $$;
 
-revoke all on function app_api.list_learning_sessions(jsonb) from public, anon, authenticated;
-grant execute on function app_api.list_learning_sessions(jsonb) to service_role;
+alter function app_api.list_learning_sessions(jsonb) owner to sf_rpc_owner;
+revoke all on function app_api.list_learning_sessions(jsonb) from public, anon;
+grant execute on function app_api.list_learning_sessions(jsonb) to authenticated;
