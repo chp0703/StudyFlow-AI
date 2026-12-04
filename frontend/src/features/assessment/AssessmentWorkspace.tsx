@@ -10,14 +10,19 @@ import {
   ChevronLeft,
   ChevronRight,
   FileQuestion,
-  ListChecks,
+  ListPlus,
   RefreshCw,
-  Sparkles,
 } from "lucide-react"
 import { api } from "../../api"
+import DateInput from "../../components/ui/DateInput"
+import { TimeInput } from "../../components/ui/TimeInput"
+
 import { ApiError } from "../../api/client"
 import Button from "../../components/ui/Button"
 import Card from "../../components/ui/Card"
+
+import MathText from "../../components/ui/MathText"
+
 import AttemptResultsBreakdown from "./AttemptResultsBreakdown"
 import DecisionActions from "./DecisionActions"
 import DraftQuestionReview from "./DraftQuestionReview"
@@ -155,13 +160,18 @@ export default function AssessmentWorkspace({
   const [material, setMaterial] = useState<AssessmentMaterialDetailData | null>(
     null,
   )
-  const [sharedMaterials, setSharedMaterials] = useState<
-    DailyLearningMaterial[]
-  >([])
+
+  const [sharedMaterials, setSharedMaterials] =
+    useState<DailyLearningMaterial[]>([])
+
   const [sharedLoading, setSharedLoading] = useState(true)
   const [questions, setQuestions] = useState<QuestionDraft[]>([])
   const [drafts, setDrafts] = useState<QuestionDraft[]>([])
   const [reference, setReference] = useState<ActionReference | null>(null)
+
+  const [blockingReference, setBlockingReference] =
+    useState<ActionReference | null>(null)
+
   const [attempt, setAttempt] = useState<QuizAttempt | null>(null)
   const [result, setResult] = useState<QuizAttemptSubmissionData | null>(null)
   const [answers, setAnswers] = useState<Record<string, string>>({})
@@ -172,9 +182,10 @@ export default function AssessmentWorkspace({
   const [stage, setStage] = useState<AssessmentStage>("materials")
   const [isDragging, setIsDragging] = useState(false)
   const [reviewIndex, setReviewIndex] = useState(0)
-  const [revealedDraftIds, setRevealedDraftIds] = useState<
-    Record<string, boolean>
-  >({})
+
+  const [revealedDraftIds, setRevealedDraftIds] =
+    useState<Record<string, boolean>>({})
+
   const [quizIndex, setQuizIndex] = useState(0)
   const [generationCount, setGenerationCount] = useState(
     DEFAULT_GENERATION_COUNT,
@@ -261,16 +272,12 @@ export default function AssessmentWorkspace({
         setMaterial(detail.data)
         setQuestions(list)
 
-        const pres = (
-          pending?.result?.data as
-            | {
+        const pres = (pending?.result?.data as {
                 presentation?: {
                   question_drafts?: { items?: QuestionDraft[] }
                 }
-              }
-            | null
-            | undefined
-        )?.presentation
+        } | null | undefined)?.presentation
+
         if (
           pending?.action_reference &&
           pending.state === "AWAITING_APPROVAL" &&
@@ -402,13 +409,71 @@ export default function AssessmentWorkspace({
     selectFile(event.dataTransfer.files[0] ?? null)
   }
 
+  async function cancelBlockingAction() {
+    if (!blockingReference || busy) return
+    setBusy("cancel-pending")
+    setError("")
+    try {
+      await api.decide(
+        conversationId,
+        blockingReference,
+        "REJECT",
+        crypto.randomUUID(),
+      )
+      setBlockingReference(null)
+      setNotice("Đã hủy thao tác đang chờ. Bạn có thể tạo câu hỏi mới.")
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không thể hủy thao tác đang chờ.",
+      )
+    } finally {
+      setBusy("")
+    }
+  }
+
   async function run(label: string, operation: () => Promise<void>) {
     setBusy(label)
     setError("")
     setNotice("")
+
+    setBlockingReference(null)
+
     try {
       await operation()
     } catch (cause) {
+      if (
+        cause instanceof ApiError &&
+        cause.code === "ACTION_REVIEW_REQUIRED"
+      ) {
+        const pending = await api
+          .getConversationPending(conversationId)
+          .catch(() => null)
+        const pres = (pending?.result?.data as {
+          presentation?: { question_drafts?: { items?: QuestionDraft[] } }
+        } | null | undefined)?.presentation
+        if (
+          pending?.state === "AWAITING_APPROVAL" &&
+          pending.action_reference &&
+          pres?.question_drafts?.items?.length &&
+          (!current ||
+            pres.question_drafts.items.every(
+              (item) => item.material_id === current.material_id,
+            ))
+        ) {
+          setDrafts(pres.question_drafts.items)
+          setReference(pending.action_reference)
+          setReviewIndex(0)
+          setRevealedDraftIds({})
+          setStage("questions")
+          setNotice("Đã khôi phục bản nháp câu hỏi đang chờ duyệt.")
+          return
+        }
+        if (pending?.action_reference) {
+          setBlockingReference(pending.action_reference)
+        }
+      }
       setError(
         cause instanceof Error
           ? cause.message
@@ -986,7 +1051,19 @@ export default function AssessmentWorkspace({
       )}
       {error && (
         <div className="assessment-banner is-error" role="alert">
+          <span>
           <strong>Chưa thể hoàn tất.</strong> {error}
+          </span>
+          {blockingReference && (
+            <Button
+              className="secondary"
+              type="button"
+              disabled={Boolean(busy)}
+              onClick={() => void cancelBlockingAction()}
+            >
+              Hủy thao tác đang chờ
+            </Button>
+          )}
         </div>
       )}
       {notice && !busy && (
@@ -1001,7 +1078,7 @@ export default function AssessmentWorkspace({
             <div className="assessment-section-heading">
               <span className="assessment-kicker">Bước 1</span>
               <h2>Thêm tài liệu học tập</h2>
-              <p>Hệ thống hiện hỗ trợ TXT, Markdown và PDF, tối đa 10 MB.</p>
+              <p>Hỗ trợ TXT, MD, PDF · tối đa 10 MB.</p>
             </div>
             <form onSubmit={upload} className="assessment-form">
               <label
@@ -1020,8 +1097,10 @@ export default function AssessmentWorkspace({
                 <span className="assessment-upload-icon" aria-hidden="true">
                   ↑
                 </span>
+                <span className="assessment-dropzone-copy">
                 <strong>Thả tệp vào đây hoặc chọn từ máy</strong>
                 <span>TXT, MD, PDF · tối đa 10 MB</span>
+                </span>
                 <input
                   id="assessment-file"
                   type="file"
@@ -1043,6 +1122,7 @@ export default function AssessmentWorkspace({
                   </button>
                 </div>
               )}
+              <div className="assessment-topic-row">
               <label className="assessment-field" htmlFor="assessment-topic">
                 <span>Chủ đề chính</span>
                 <input
@@ -1053,15 +1133,15 @@ export default function AssessmentWorkspace({
                   onChange={(event) => setTopic(event.target.value)}
                   required
                 />
-                <small>Dùng để nhóm câu hỏi và thống kê kết quả.</small>
               </label>
               <Button
                 type="submit"
                 className="primary assessment-primary-action"
                 disabled={Boolean(busy) || !file}
               >
-                {busy === "upload" ? "Đang tải và xử lý…" : "Tải tài liệu"}
+                  {busy === "upload" ? "Đang tải…" : "Tải tài liệu"}
               </Button>
+              </div>
             </form>
             <SharedMaterialsPicker
               materials={sharedMaterials}
@@ -1139,14 +1219,16 @@ export default function AssessmentWorkspace({
               <div>
                 <span className="assessment-kicker">Bước 2</span>
                 <h2>Duyệt câu hỏi</h2>
-                <p>Chỉ câu hỏi được xác minh mới có thể vào bài luyện tập.</p>
+                <p>Chỉ câu đã xác minh mới vào bài luyện tập.</p>
               </div>
               <div className="assessment-review-controls">
-                <div className="assessment-generation-count">
-                  <label htmlFor="assessment-generation-count">
-                    <span>Số câu</span>
+                <div
+                  className="assessment-generate-group"
+                  title="Chọn số lượng câu (tối đa 10 câu mỗi lần) rồi bấm tạo"
+                >
                     <select
                       id="assessment-generation-count"
+                    aria-label="Số câu hỏi muốn tạo (tối đa 10)"
                       value={generationCount}
                       onChange={(event) =>
                         setGenerationCount(Number(event.target.value))
@@ -1158,29 +1240,27 @@ export default function AssessmentWorkspace({
                         (_, index) => index + 1,
                       ).map((count) => (
                         <option key={count} value={count}>
-                          {count}
+                        {count} câu
                         </option>
                       ))}
                     </select>
-                  </label>
-                  <small>Tối đa 10 câu mỗi lần</small>
-                </div>
-                <Button
-                  className="secondary"
-                  onClick={() =>
-                    void run("refresh", async () => {
-                      await loadQuestions(current.material_id)
-                      if (questionRefreshNeeded) {
+
+                {questionRefreshNeeded && (
+                  <Button
+                    className="secondary"
+                    disabled={Boolean(busy)}
+                    onClick={() =>
+                      void run("refresh", async () => {
+                        await loadQuestions(current.material_id)
                         setQuestionRefreshNeeded(false)
                         setNotice("Đã tải lại danh sách câu hỏi.")
-                      }
-                    })
-                  }
-                  disabled={Boolean(busy)}
-                >
-                  <RefreshCw size={16} aria-hidden="true" />
-                  Làm mới
-                </Button>
+                      })
+                    }
+                  >
+                    <RefreshCw size={16} aria-hidden="true" />
+                    Làm mới
+                  </Button>
+                )}
                 <Button
                   className="primary assessment-generate-action"
                   onClick={generate}
@@ -1190,12 +1270,11 @@ export default function AssessmentWorkspace({
                     current.status !== "READY"
                   }
                 >
-                  <Sparkles size={16} aria-hidden="true" />
-                  {busy === "generate"
-                    ? "Đang tạo câu hỏi…"
-                    : `Tạo ${generationCount} câu hỏi`}
+                    <ListPlus size={16} aria-hidden="true" />
+                    <span>{busy === "generate" ? "Đang tạo…" : "Tạo"}</span>
                 </Button>
               </div>
+            </div>
             </div>
 
             {activeDraft ? (
@@ -1246,9 +1325,6 @@ export default function AssessmentWorkspace({
                 <span className="assessment-kicker">Thư viện câu hỏi</span>
                 <h2>Câu hỏi đã lưu</h2>
               </div>
-              <span aria-label={`${questions.length} câu hỏi đã lưu`}>
-                {questions.length}
-              </span>
             </div>
             <dl className="assessment-saved-stats">
               <div>
@@ -1260,32 +1336,6 @@ export default function AssessmentWorkspace({
                 <dd>{verified.length}</dd>
               </div>
             </dl>
-            {questions.length ? (
-              questions.map((question, index) => (
-                <article key={question.question_id}>
-                  <span
-                    className={`assessment-status is-${question.status.toLowerCase()}`}
-                  >
-                    {question.status}
-                  </span>
-                  <strong>Câu {index + 1}</strong>
-                  <p>{question.stem}</p>
-                  <small>
-                    {question.topic} · phiên bản {question.version}
-                  </small>
-                </article>
-              ))
-            ) : (
-              <div className="assessment-saved-empty">
-                <span aria-hidden="true">
-                  <ListChecks size={22} />
-                </span>
-                <strong>Chưa có câu hỏi đã lưu</strong>
-                <p>
-                  Câu hỏi được xác minh sẽ xuất hiện tại đây để bạn theo dõi.
-                </p>
-              </div>
-            )}
           </aside>
         </div>
       )}
@@ -1391,7 +1441,9 @@ export default function AssessmentWorkspace({
                   </div>
                   {activeQuestion ? (
                     <fieldset>
-                      <legend>{activeQuestion.stem}</legend>
+                      <legend>
+                        <MathText text={activeQuestion.stem} />
+                      </legend>
                       <div className="assessment-quiz-options">
                         {activeQuestion.options.map((option) => (
                           <label
@@ -1420,7 +1472,9 @@ export default function AssessmentWorkspace({
                               }
                             />
                             <span>{option.option_id}</span>
-                            <p>{option.text}</p>
+                            <p>
+                              <MathText text={option.text} />
+                            </p>
                           </label>
                         ))}
                       </div>
@@ -1872,13 +1926,12 @@ export default function AssessmentWorkspace({
                       <div>
                         <label>
                           <span>Ngày bắt đầu</span>
-                          <input
-                            type="date"
+                          <DateInput
                             value={candidateTimes.startDate}
-                            onChange={(event) =>
+                            onChange={(isoDate) =>
                               setCandidateTimes((value) => ({
                                 ...value,
-                                startDate: event.target.value,
+                                startDate: isoDate,
                               }))
                             }
                             required
@@ -1886,13 +1939,12 @@ export default function AssessmentWorkspace({
                         </label>
                         <label>
                           <span>Giờ bắt đầu</span>
-                          <input
-                            type="time"
+                          <TimeInput
                             value={candidateTimes.startTime}
-                            onChange={(event) =>
+                            onChange={(hhMm) =>
                               setCandidateTimes((value) => ({
                                 ...value,
-                                startTime: event.target.value,
+                                startTime: hhMm,
                               }))
                             }
                             required
@@ -1900,13 +1952,12 @@ export default function AssessmentWorkspace({
                         </label>
                         <label>
                           <span>Ngày hoàn thành</span>
-                          <input
-                            type="date"
+                          <DateInput
                             value={candidateTimes.deadlineDate}
-                            onChange={(event) =>
+                            onChange={(isoDate) =>
                               setCandidateTimes((value) => ({
                                 ...value,
-                                deadlineDate: event.target.value,
+                                deadlineDate: isoDate,
                               }))
                             }
                             required
@@ -1914,13 +1965,12 @@ export default function AssessmentWorkspace({
                         </label>
                         <label>
                           <span>Giờ hoàn thành</span>
-                          <input
-                            type="time"
+                          <TimeInput
                             value={candidateTimes.deadlineTime}
-                            onChange={(event) =>
+                            onChange={(hhMm) =>
                               setCandidateTimes((value) => ({
                                 ...value,
-                                deadlineTime: event.target.value,
+                                deadlineTime: hhMm,
                               }))
                             }
                             required
@@ -2030,7 +2080,10 @@ export default function AssessmentWorkspace({
                     </div>
                   )}
                   {recommendationState === "stale" && (
-                    <div className="assessment-recommendation-state" role="alert">
+                    <div
+                      className="assessment-recommendation-state"
+                      role="alert"
+                    >
                       <p>
                         Thao tác đã cũ hoặc không còn chờ duyệt. Hãy tải lại dữ
                         liệu trước khi tạo đề xuất mới.

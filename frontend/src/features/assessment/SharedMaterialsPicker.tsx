@@ -53,8 +53,8 @@ export default function SharedMaterialsPicker({
         <p className="assessment-help">Đang tải danh sách tài liệu đã lưu…</p>
       ) : materials.length === 0 ? (
         <p className="assessment-help">
-          Chưa có tài liệu nào trong thư viện dùng chung. Hãy tải tệp mới ở
-          trên hoặc bên Học cùng AI.
+          Chưa có tài liệu nào trong thư viện dùng chung. Hãy tải tệp mới ở trên
+          hoặc bên Học cùng AI.
         </p>
       ) : (
         <ul className="assessment-shared-list">

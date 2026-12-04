@@ -44,16 +44,16 @@ export const quizQuestions: QuizQuestion[] = [
     hint: "Tầng này hoạt động dựa trên địa chỉ IP logic.",
 
     options: [
-      "Tầng Mạng (Network Layer - Tầng 3)",
-
       "Tầng Liên kết dữ liệu (Data Link - Tầng 2)",
+
+      "Tầng Mạng (Network Layer - Tầng 3)",
 
       "Tầng Giao vận (Transport - Tầng 4)",
 
       "Tầng Phiên (Session - Tầng 5)",
     ],
 
-    correctIndex: 0,
+    correctIndex: 1,
 
     explanation:
       "Tầng Mạng (Layer 3) chịu trách nhiệm đánh địa chỉ logic (IP) và tìm đường đi (định tuyến) tối ưu cho gói tin qua các mạng khác nhau.",
@@ -70,16 +70,16 @@ export const quizQuestions: QuizQuestion[] = [
     hint: "Tập trung vào tính đơn nhiệm của từng module/class.",
 
     options: [
-      "Single Responsibility Principle (SRP)",
-
       "Open/Closed Principle (OCP)",
 
       "Liskov Substitution Principle (LSP)",
 
+      "Single Responsibility Principle (SRP)",
+
       "Dependency Inversion Principle (DIP)",
     ],
 
-    correctIndex: 0,
+    correctIndex: 2,
 
     explanation:
       "Single Responsibility Principle (SRP) khẳng định mỗi lớp chỉ nên đảm nhận một trách nhiệm duy nhất để giảm độ phụ thuộc và dễ bảo trì.",
@@ -96,16 +96,16 @@ export const quizQuestions: QuizQuestion[] = [
     hint: "Đặt ngay sau từ khóa SELECT.",
 
     options: [
-      "SELECT DISTINCT",
-
       "SELECT UNIQUE",
+
+      "SELECT DISTINCT",
 
       "GROUP BY ALL",
 
       "FILTER DUPLICATES",
     ],
 
-    correctIndex: 0,
+    correctIndex: 1,
 
     explanation:
       "Từ khóa DISTINCT trong câu lệnh 'SELECT DISTINCT' dùng để loại bỏ các bản ghi trùng lặp và chỉ trả về các giá trị phân biệt.",
@@ -121,9 +121,9 @@ export const quizQuestions: QuizQuestion[] = [
 
     hint: "Dựa trên chiến lược chia để trị (Divide and Conquer).",
 
-    options: ["O(n log n)", "O(n²)", "O(n)", "O(log n)"],
+    options: ["O(n²)", "O(n)", "O(log n)", "O(n log n)"],
 
-    correctIndex: 0,
+    correctIndex: 3,
 
     explanation:
       "Thuật toán QuickSort trong trường hợp trung bình chia đôi mảng qua mỗi bước phân hoạch, đạt độ phức tạp O(n log n). Trường hợp xấu nhất mới là O(n²).",

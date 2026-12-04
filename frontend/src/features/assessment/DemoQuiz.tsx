@@ -12,9 +12,16 @@ import {
 } from "lucide-react"
 import Button from "../../components/ui/Button"
 import Card from "../../components/ui/Card"
+
+import MathText from "../../components/ui/MathText"
+
 import { quizQuestions } from "./demoQuestions"
 
-export default function DemoQuiz() {
+export default function DemoQuiz({
+  onSwitchToLearning,
+}: {
+  onSwitchToLearning?: () => void
+}) {
   // === Thẻ 1: Trạng thái trắc nghiệm ===
 
   const [quizIndex, setQuizIndex] = useState(0)
@@ -23,7 +30,7 @@ export default function DemoQuiz() {
 
   const [isAnswerChecked, setIsAnswerChecked] = useState(false)
 
-  const [showExplanationPopup, setShowExplanationPopup] = useState(false)
+  const [showHint, setShowHint] = useState(false)
 
   const [score, setScore] = useState(0)
 
@@ -44,8 +51,6 @@ export default function DemoQuiz() {
 
     setIsAnswerChecked(true)
 
-    setShowExplanationPopup(true)
-
     const isCorrect = selectedOption === currentQ.correctIndex
 
     const isRetry = failedIndices.has(quizIndex)
@@ -61,77 +66,7 @@ export default function DemoQuiz() {
 
   const quizRef = useRef<HTMLDivElement>(null)
 
-  const popupRef = useRef<HTMLDivElement>(null)
-
   const prevQuizIndex = useRef(0)
-
-  // Hộp giải thích phóng ra từ tâm thẻ; khi đóng chạy ngược hiệu ứng rồi mới gỡ khỏi giao diện.
-
-  const popupOpen = isAnswerChecked && showExplanationPopup
-
-  useGSAP(
-    () => {
-      if (!popupOpen) return
-
-      gsap.from(popupRef.current, {
-        opacity: 0,
-
-        duration: 0.2,
-
-        clearProps: "opacity",
-      })
-
-      gsap.from(".quiz-popup-card", {
-        scale: 0.9,
-
-        y: 24,
-
-        opacity: 0,
-
-        duration: 0.4,
-
-        ease: "back.out(1.6)",
-
-        clearProps: "transform,opacity",
-      })
-    },
-
-    { scope: quizRef, dependencies: [popupOpen] },
-  )
-
-  const closePopup = (after?: () => void) => {
-    if (!popupRef.current) {
-      setShowExplanationPopup(false)
-
-      after?.()
-
-      return
-    }
-
-    gsap.to(".quiz-popup-card", {
-      scale: 0.94,
-
-      y: 12,
-
-      opacity: 0,
-
-      duration: 0.2,
-
-      ease: "power2.in",
-    })
-
-    gsap.to(popupRef.current, {
-      opacity: 0,
-
-      duration: 0.2,
-
-      onComplete: () => {
-        setShowExplanationPopup(false)
-
-        after?.()
-      },
-    })
-  }
 
   // Câu tiếp theo trượt vào: tiêu đề trước, rồi lần lượt từng đáp án.
 
@@ -195,7 +130,7 @@ export default function DemoQuiz() {
   )
 
   const handleNextQuestion = () => {
-    setShowExplanationPopup(false)
+    setShowHint(false)
 
     if (quizIndex < quizQuestions.length - 1) {
       setQuizIndex((i) => i + 1)
@@ -209,18 +144,10 @@ export default function DemoQuiz() {
   }
 
   const handleRetryQuestion = () => {
-    if (showExplanationPopup) {
-      closePopup(() => {
-        setSelectedOption(null)
-
-        setIsAnswerChecked(false)
-      })
-    } else {
       setSelectedOption(null)
 
       setIsAnswerChecked(false)
     }
-  }
 
   const handleRestartQuiz = () => {
     setFailedIndices(new Set())
@@ -231,7 +158,7 @@ export default function DemoQuiz() {
 
     setIsAnswerChecked(false)
 
-    setShowExplanationPopup(false)
+    setShowHint(false)
 
     setScore(0)
 
@@ -254,7 +181,8 @@ export default function DemoQuiz() {
       >
         <div className="demo-quiz-notice" role="note">
           <span>Bản minh họa</span>
-          Nội dung mẫu, không sử dụng tài liệu hoặc kết quả từ API.
+          Nội dung mẫu, chưa kết nối tài liệu cá nhân hoặc kết quả lưu trên máy
+          chủ.
         </div>
         <div
           className="demo-quiz-progress"
@@ -270,79 +198,6 @@ export default function DemoQuiz() {
             }}
           />
         </div>
-        {/* Hộp giải thích đúng/sai hiện ngay trong thẻ */}
-        {isAnswerChecked && showExplanationPopup && (
-          <div
-            ref={popupRef}
-            className="quiz-popup-backdrop"
-            onClick={() => closePopup()}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Kết quả câu trả lời"
-          >
-            <div
-              className={`quiz-popup-card ${
-                selectedOption === currentQ.correctIndex
-                  ? "is-correct"
-                  : "is-wrong"
-              }`}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="quiz-popup-header">
-                <div className="quiz-popup-status">
-                  <span className="quiz-popup-status-icon">
-                    {selectedOption === currentQ.correctIndex ? (
-                      <Check size={18} aria-hidden="true" />
-                    ) : (
-                      <X size={18} aria-hidden="true" />
-                    )}
-                  </span>
-                  <strong>
-                    {selectedOption === currentQ.correctIndex
-                      ? "Chính xác!"
-                      : `Chưa đúng! Đáp án đúng là ${["A", "B", "C", "D"][currentQ.correctIndex]}`}
-                  </strong>
-                </div>
-                <button
-                  type="button"
-                  className="quiz-popup-close-btn"
-                  onClick={() => closePopup()}
-                  aria-label="Đóng"
-                >
-                  <X size={16} aria-hidden="true" />
-                </button>
-              </div>
-              <div className="quiz-popup-body">
-                <p>{currentQ.explanation}</p>
-              </div>
-              <div className="quiz-popup-footer">
-                {selectedOption !== currentQ.correctIndex && (
-                  <Button
-                    className="secondary quiz-popup-retry-btn"
-                    onClick={handleRetryQuestion}
-                  >
-                    <RotateCcw size={15} aria-hidden="true" />
-                    Làm lại câu này
-                  </Button>
-                )}
-                <Button
-                  className="primary quiz-popup-next-btn"
-                  onClick={() => closePopup(handleNextQuestion)}
-                >
-                  {quizIndex < quizQuestions.length - 1 ? (
-                    <>
-                      Câu tiếp theo <ArrowRight size={16} aria-hidden="true" />
-                    </>
-                  ) : (
-                    <>
-                      Xem kết quả <ArrowRight size={16} aria-hidden="true" />
-                    </>
-                  )}
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
 
         {!quizCompleted ? (
           <div className="quiz-body">
@@ -353,15 +208,25 @@ export default function DemoQuiz() {
                 {currentQ.course}
               </span>
               {currentQ.hint && (
-                <span className="quiz-hint-text">
+                <button
+                  type="button"
+                  className="quiz-hint-toggle"
+                  aria-expanded={showHint}
+                  onClick={() => setShowHint((v) => !v)}
+                >
                   <HelpCircle size={13} aria-hidden="true" />
-                  {currentQ.hint}
-                </span>
+                  {showHint ? "Ẩn gợi ý" : "Xem gợi ý"}
+                </button>
+              )}
+              {showHint && currentQ.hint && (
+                <span className="quiz-hint-text">{currentQ.hint}</span>
               )}
             </div>
 
             {/* Tiêu đề câu hỏi */}
-            <h3 className="quiz-question-title">{currentQ.question}</h3>
+            <h3 className="quiz-question-title">
+              <MathText text={currentQ.question} />
+            </h3>
 
             {/* Bốn lựa chọn trả lời */}
             <div
@@ -399,7 +264,9 @@ export default function DemoQuiz() {
                     aria-checked={isSelected}
                   >
                     <span className="option-letter">{optionLetter}</span>
-                    <span className="option-label">{optionText}</span>
+                    <span className="option-label">
+                      <MathText text={optionText} />
+                    </span>
                     {isAnswerChecked && isCorrect && (
                       <Check
                         size={18}
@@ -419,6 +286,26 @@ export default function DemoQuiz() {
               })}
             </div>
 
+            {isAnswerChecked && (
+              <div
+                className={`quiz-inline-explanation ${
+                  selectedOption === currentQ.correctIndex
+                    ? "is-correct"
+                    : "is-wrong"
+                }`}
+                role="status"
+              >
+                <strong>
+                  {selectedOption === currentQ.correctIndex
+                    ? "Chính xác!"
+                    : `Chưa đúng — đáp án đúng là ${["A", "B", "C", "D"][currentQ.correctIndex]}`}
+                </strong>
+                <p>
+                  <MathText text={currentQ.explanation} />
+                </p>
+              </div>
+            )}
+
             {/* Nút thao tác phía dưới */}
             <div className="quiz-bottom-actions">
               {!isAnswerChecked ? (
@@ -437,15 +324,10 @@ export default function DemoQuiz() {
                       onClick={handleRetryQuestion}
                     >
                       <RotateCcw size={15} aria-hidden="true" />
-                      Làm lại
+                      Làm lại câu này
                     </Button>
                   )}
-                  <Button
-                    className="secondary quiz-review-btn"
-                    onClick={() => setShowExplanationPopup(true)}
-                  >
-                    Xem giải thích
-                  </Button>
+
                   <Button
                     className="primary quiz-submit-btn"
                     onClick={handleNextQuestion}
@@ -482,9 +364,36 @@ export default function DemoQuiz() {
               Đây là kết quả từ bộ câu hỏi minh họa, không phải dữ liệu tài liệu
               hoặc thống kê học tập của bạn.
             </p>
-            <Button className="primary restart-btn" onClick={handleRestartQuiz}>
+            <ul
+              className="quiz-results-breakdown"
+              aria-label="Tóm tắt từng câu"
+            >
+              {quizQuestions.map((q, i) => (
+                <li key={q.id}>
+                  <span>
+                    Câu {i + 1}: {q.course}
+                  </span>
+                  <strong>{failedIndices.has(i) ? "Cần ôn lại" : "Đạt"}</strong>
+                </li>
+              ))}
+            </ul>
+            <div className="quiz-results-actions">
+              <Button
+                className="primary restart-btn"
+                onClick={handleRestartQuiz}
+              >
               <RotateCcw size={16} aria-hidden="true" /> Làm lại bài kiểm tra
             </Button>
+              {onSwitchToLearning && (
+                <Button
+                  className="secondary restart-btn"
+                  onClick={onSwitchToLearning}
+                >
+                  <BookOpen size={16} aria-hidden="true" /> Chuyển sang Học cùng
+                  AI
+                </Button>
+              )}
+            </div>
           </div>
         )}
       </Card>

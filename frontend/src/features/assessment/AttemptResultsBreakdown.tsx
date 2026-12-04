@@ -1,6 +1,7 @@
 import { useState } from "react"
 import Button from "../../components/ui/Button"
 import Card from "../../components/ui/Card"
+import MathText from "../../components/ui/MathText"
 import {
   filterQuizReviewItems,
   quizAttemptReviewItems,
@@ -20,6 +21,8 @@ const STATUS_LABELS: Record<QuizReviewStatus, string> = {
   omitted: "Bỏ qua",
   invalid: "Không hợp lệ",
 }
+
+type FilterOption = { id: QuizReviewFilter; label: string; count: number }
 
 type Props = {
   result: QuizAttemptSubmissionData
@@ -42,7 +45,7 @@ export default function AttemptResultsBreakdown({
   const items = quizAttemptReviewItems(result, questions)
   const visible = filterQuizReviewItems(items, filter)
 
-  const filters: { id: QuizReviewFilter; label: string; count: number }[] = [
+  const filters: FilterOption[] = [
     { id: "all", label: "Tất cả", count: items.length },
     {
       id: "incorrect",
@@ -63,10 +66,7 @@ export default function AttemptResultsBreakdown({
         <div>
           <span className="assessment-kicker">Xem lại đáp án</span>
           <h2>Chi tiết bài làm</h2>
-          <p>
-            So sánh lựa chọn của bạn với đáp án chuẩn và giải thích theo tài
-            liệu nguồn.
-          </p>
+          <p>Đối chiếu đáp án và giải thích theo tài liệu.</p>
         </div>
         <div
           className="assessment-review-filters"
@@ -104,11 +104,14 @@ export default function AttemptResultsBreakdown({
                   {STATUS_LABELS[item.status]}
                 </span>
               </div>
-              <h3>{item.stem}</h3>
+              <h3>
+                <MathText text={item.stem} />
+              </h3>
               {item.options.length > 0 && (
                 <div className="assessment-review-options">
                   {item.options.map((option) => {
-                    const isCorrectOpt = option.option_id === item.correctOptionId
+                    const isCorrectOpt =
+                      option.option_id === item.correctOptionId
                     const isWrongSelected =
                       item.status === "incorrect" &&
                       option.option_id === item.selectedOptionId
@@ -120,7 +123,9 @@ export default function AttemptResultsBreakdown({
                     return (
                       <div key={option.option_id} className={cls}>
                         <span>{option.option_id}</span>
-                        <p>{option.text}</p>
+                        <p>
+                          <MathText text={option.text} />
+                        </p>
                       </div>
                     )
                   })}
@@ -130,15 +135,42 @@ export default function AttemptResultsBreakdown({
                 <div>
                   <strong>Đối chiếu câu trả lời</strong>
                   <p className="assessment-answer-summary">
-                    {item.selectedOptionId
-                      ? `Bạn chọn: ${item.selectedOptionId}${item.selectedOptionText ? ` (${item.selectedOptionText})` : ""}`
-                      : "Bạn đã bỏ qua câu này."}
-                    {item.correctOptionId
-                      ? ` · Đáp án đúng: ${item.correctOptionId}${item.correctOptionText ? ` (${item.correctOptionText})` : ""}`
-                      : ""}
+                    {item.selectedOptionId ? (
+                      <>
+                        Bạn chọn: {item.selectedOptionId}
+                        {item.selectedOptionText ? (
+                          <>
+                            {" ("}
+                            <MathText text={item.selectedOptionText} />
+                            {")"}
+                          </>
+                        ) : null}
+                      </>
+                    ) : (
+                      "Bạn đã bỏ qua câu này."
+                    )}
+                    {item.correctOptionId ? (
+                      <>
+                        {" · Đáp án đúng: "}
+                        {item.correctOptionId}
+                        {item.correctOptionText ? (
+                          <>
+                            {" ("}
+                            <MathText text={item.correctOptionText} />
+                            {")"}
+                          </>
+                        ) : null}
+                      </>
+                    ) : null}
                   </p>
                   <strong>Giải thích</strong>
-                  <p>{item.explanation || "Chưa có giải thích."}</p>
+                  <p>
+                    {item.explanation ? (
+                      <MathText text={item.explanation} />
+                    ) : (
+                      "Chưa có giải thích."
+                    )}
+                  </p>
                 </div>
                 {item.sourceChunkIds.length > 0 && (
                   <div className="assessment-source-list">
@@ -163,9 +195,7 @@ export default function AttemptResultsBreakdown({
           ))}
         </div>
       ) : (
-        <p className="assessment-help">
-          Không có câu nào trong nhóm lọc này.
-        </p>
+        <p className="assessment-help">Không có câu nào trong nhóm lọc này.</p>
       )}
     </Card>
   )
