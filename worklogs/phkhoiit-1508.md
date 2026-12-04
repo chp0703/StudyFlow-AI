@@ -1131,3 +1131,18 @@
 **Ghi chú**
 
 - Migration mới `202612030001_f3_list_learning_sessions.sql` chưa chạy `supabase db reset` / `supabase test db` trên máy local.
+
+## 2026-12-04 — Cải thiện UI/UX trên nhánh feat/improve-ui-ux
+
+**Mục tiêu:** hoàn thiện đợt cải thiện UI/UX (Planner, Assessment, khung ứng dụng) trên nền `main` đã có xóa công việc và khóa tài liệu khi học.
+
+**Đã làm**
+
+- Frontend: `DateInput`/`TimeInput` (gõ dd/mm/yyyy, hh:mm), `MathText` (KaTeX), modal tài khoản, menu con "Học tập" ở sidebar, Planner thiết kế lại, khôi phục nút "Làm mới" ở Assessment, thông báo lỗi Planner không còn tự biến mất; `mapTasksAndEvents` ẩn công việc `CANCELLED`.
+- Giải xung đột khi rebase lên `main`: bỏ các phần trùng (`delete_task` contract/RPC/route, sửa NLU `rưỡi`, khóa tài liệu học, test hạn mức tải lên) và giữ bản của `main`.
+
+**Kết quả:** nhánh `feat/improve-ui-ux` sau rebase lên `main`.
+
+**Ghi chú**
+
+- Chưa kiểm tra bằng trình duyệt (portal popup, điều hướng mobile, CSS).
