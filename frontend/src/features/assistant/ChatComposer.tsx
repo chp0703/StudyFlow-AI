@@ -125,8 +125,9 @@ export default function ChatComposer({
         <input
           ref={fileInputRef}
           type="file"
+          tabIndex={-1}
+          aria-hidden="true"
           className="sr-only"
-          aria-label="Đính kèm ảnh hoặc tệp"
           multiple
           onChange={handleFileAttach}
         />

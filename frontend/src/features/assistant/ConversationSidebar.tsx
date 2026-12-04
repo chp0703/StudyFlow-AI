@@ -1,5 +1,14 @@
 import type { RefObject } from "react"
-import { Check, MoreHorizontal, Search, Trash2, X } from "lucide-react"
+
+import {
+  Check,
+  Download,
+  MoreHorizontal,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react"
+
 import { historyGroup, type Conversation } from "./conversationHistory"
 
 export type ConfirmAction = {
@@ -82,9 +91,11 @@ export default function ConversationSidebar({
           <X size={18} aria-hidden="true" />
         </button>
       </div>
-      <label className="history-search">
+      <label className="history-search" htmlFor="history-search-input">
         <Search size={16} aria-hidden="true" />
         <input
+          id="history-search-input"
+          name="history-search"
           ref={historySearchRef}
           value={historySearch}
           onChange={(event) => setHistorySearch(event.target.value)}
@@ -239,11 +250,11 @@ export default function ConversationSidebar({
         {conversations.length > 0 && (
           <div>
             <button
-              className="button text-button"
+              className="button secondary"
               type="button"
               onClick={exportHistory}
             >
-              Xuất JSON
+              <Download size={15} aria-hidden="true" /> Xuất JSON
             </button>
             <button
               className="button history-danger"
@@ -254,7 +265,7 @@ export default function ConversationSidebar({
                 setConfirm({ kind: "clear" })
               }}
             >
-              <Trash2 size={15} aria-hidden="true" /> Xóa toàn bộ lịch sử
+              <Trash2 size={15} aria-hidden="true" /> Xóa toàn bộ
             </button>
           </div>
         )}

@@ -15,3 +15,15 @@ test("demo attachments remain display-only and never claim extraction", () => {
     assert.doesNotMatch(reply.text, /đã nạp|trích xuất thành công/i)
   }
 })
+
+test("getAssistantReply accepts natural Vietnamese task and plan prompts", () => {
+  assert.equal(
+    getAssistantReply("tạo công việc ôn tập Cấu trúc dữ liệu").scenario,
+
+    "task",
+  )
+
+  assert.equal(getAssistantReply("lên lịch ôn thi").scenario, "plan")
+
+  assert.equal(getAssistantReply("dời buổi giải tích").scenario, "reschedule")
+})

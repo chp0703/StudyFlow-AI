@@ -348,12 +348,17 @@ export default function Assistant({
   }, [input, activeId])
 
   useEffect(() => {
-    if (shouldScroll.current)
+    if (!shouldScroll.current) return
+
+    const frame = window.requestAnimationFrame(() => {
       transcriptRef.current?.scrollTo({
         top: transcriptRef.current.scrollHeight,
 
         behavior: "smooth",
       })
+    })
+
+    return () => window.cancelAnimationFrame(frame)
   }, [activeId, messages])
 
   // Tiêu đề chào hiện dần từ trái, sau đó dải màu chuyển động chậm.
@@ -562,7 +567,23 @@ export default function Assistant({
     }
 
     historySearchRef.current?.focus()
-  }, [historyOpen, mobile])
+
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape" && !confirm && !editingId) {
+        event.preventDefault()
+
+        setHistoryOpen(false)
+
+        setMenuId(null)
+
+        historyTriggerRef.current?.focus()
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown)
+
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [historyOpen, mobile, confirm, editingId])
 
   useEffect(() => {
     const dialog = confirmRef.current
@@ -585,12 +606,14 @@ export default function Assistant({
     else setEmptyInput(value)
   }
 
-  function send() {
-    const text = input.trim()
+  function send(overrideText?: string) {
+    const raw = overrideText ?? input
+
+    const text = raw.trim()
 
     if (
       !hydrated ||
-      input.length > 8000 ||
+      raw.length > 8000 ||
       (!text && attachedFiles.length === 0) ||
       composition.current ||
       submitting.current
@@ -1405,6 +1428,7 @@ export default function Assistant({
             </h1>
           )}
           <div className="assistant-toolbar">
+            {messages.length > 0 && (
             <button
               className="button secondary"
               type="button"
@@ -1415,6 +1439,7 @@ export default function Assistant({
               <Plus size={17} aria-hidden="true" />
               <span>Cuộc trò chuyện mới</span>
             </button>
+            )}
             <button
               className="button secondary"
               type="button"
@@ -1443,6 +1468,38 @@ export default function Assistant({
             <h1 ref={welcomeRef} data-assistant-heading tabIndex={-1}>
               Hôm nay bạn muốn làm gì?
             </h1>
+            <div
+              className="assistant-welcome-suggestions"
+              aria-label="Gợi ý bắt đầu nhanh"
+            >
+              {(apiEnabled
+                ? [
+                    "Thêm công việc mới",
+                    "Tìm công việc của tôi",
+                    "Lập kế hoạch học tập",
+                    "Tạo câu hỏi ôn tập",
+                  ]
+                : [
+                    "Thêm công việc mới",
+
+                    "Lập kế hoạch học tập",
+
+                    "Xem lịch học",
+
+                    "Điều chỉnh buổi học",
+                  ]
+              ).map((suggestion) => (
+                <button
+                  key={suggestion}
+                  type="button"
+                  className="assistant-welcome-chip"
+                  disabled={!hydrated || thinking}
+                  onClick={() => send(suggestion)}
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
           <ChatTranscript
