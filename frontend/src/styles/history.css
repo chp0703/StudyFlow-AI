@@ -3,8 +3,8 @@
 .assistant-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .assistant-topline { width: min(100%,1080px); }
 .assistant-welcome h2 { font-size: clamp(27px,3vw,37px); font-weight: 650; letter-spacing: -.045em; line-height: 1.25; }
-.assistant-toolbar { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.assistant-toolbar .button { min-height: 44px; border-color: var(--color-line); background: white; color: var(--color-ink); }
+.assistant-toolbar { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-shrink: 0; }
+.assistant-toolbar .button { min-height: 44px; border-color: var(--color-line); background: white; color: var(--color-ink); white-space: nowrap; flex-shrink: 0; }
 .assistant-toolbar .button[aria-expanded="true"] { background: var(--color-info-bg); color: var(--color-info-text); }
 .assistant-history-panel { width: 304px; min-width: 304px; height: 100%; min-height: 0; display: flex; flex-direction: column; background: white; border-left: 1px solid var(--color-line); }
 .history-header { padding: 18px 14px 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -41,5 +41,5 @@
 .assistant-review { margin-top: 14px; padding: 12px; border: 1px solid #fcd34d; border-radius: 8px; background: #fff8f0; }.assistant-review p { color: #b45309; font-size: 13px; margin-bottom: 10px; }
 .history-storage-error { margin: 8px auto 0; padding: 9px 12px; max-width: 700px; border: 1px solid #fbbf24; border-radius: 8px; background: #fff8f0; color: #b45309; font-size: 12px; }.history-storage-error .button { color: #b45309; }
 @media(max-width:800px) { .assistant-history-panel { display: none; }.assistant-history-drawer .assistant-history-panel { display: flex; }.assistant-toolbar .button { padding-inline: 10px; } }
-@media(max-width:480px) { .assistant-toolbar .button span { display: none; }.assistant-toolbar .button { min-width: 44px; padding: 10px; }.assistant-topline { gap: 6px; }.assistant-thread-heading { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.history-confirm { padding: 20px; } }
+@media(max-width:640px) { .assistant-toolbar .button span { display: none; }.assistant-toolbar .button { min-width: 44px; padding: 10px; }.assistant-topline { gap: 6px; padding-inline: 12px !important; }.history-confirm { padding: 20px; } }
 @media(forced-colors:active) { .assistant-history-panel,.history-item.selected,.history-confirm { border: 1px solid ButtonText; } }
