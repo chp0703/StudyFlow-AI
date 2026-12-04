@@ -1,6 +1,19 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react"
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type RefObject,
+} from "react"
+import { createPortal } from "react-dom"
+
 import { Send, Sparkles, X } from "lucide-react"
 import Button from "../../components/ui/Button"
+import DateInput from "../../components/ui/DateInput"
+import { TimeInput } from "../../components/ui/TimeInput"
+
 import {
   createClarificationDraft,
   formatClarificationFollowUp,
@@ -18,19 +31,31 @@ const FIELD_LABELS: Record<string, string> = {
   intent: "Yêu cầu của bạn",
 }
 
+type PopupPosition = { top: number; left: number }
+
 export default function PlannerClarificationPopup({
   clarification,
   busy,
+
+  anchorRef,
+
   onDismiss,
   onSubmit,
 }: {
   clarification: PlannerClarification
   busy: boolean
+
+  anchorRef?: RefObject<HTMLElement | null>
+
   onDismiss: () => void
   onSubmit: (followUpText: string) => void
 }) {
   const titleId = useId()
+
+  const popupRef = useRef<HTMLElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
+  const [position, setPosition] = useState<PopupPosition | null>(null)
+
   const [values, setValues] = useState<ClarificationDraftValues>(() =>
     createClarificationDraft(
       clarification.questions,
@@ -78,16 +103,54 @@ export default function PlannerClarificationPopup({
 
   const missingFields = new Set(clarification.questions.map((q) => q.field))
   const isTaskForm = isTaskClarification(clarification.questions)
+
+  useLayoutEffect(() => {
+    const updatePosition = () => {
+      if (typeof window === "undefined") return
+      if (window.innerWidth <= 800 || !anchorRef?.current) {
+        setPosition(null)
+        return
+      }
+      const anchorRect = anchorRef.current.getBoundingClientRect()
+      const popupEl = popupRef.current
+      const popupWidth = popupEl?.offsetWidth || (isTaskForm ? 420 : 360)
+      const popupHeight = popupEl?.offsetHeight || 480
+      const left = Math.max(
+        16,
+        Math.min(anchorRect.right + 12, window.innerWidth - popupWidth - 16),
+      )
+      const top = Math.max(
+        16,
+        Math.min(anchorRect.top, window.innerHeight - popupHeight - 12),
+      )
+      setPosition({ top, left })
+    }
+
+    updatePosition()
+    window.addEventListener("resize", updatePosition)
+    return () => window.removeEventListener("resize", updatePosition)
+  }, [anchorRef, clarification, isTaskForm])
+
   const useDeadlineDatetime = usesDeadlineDatetime(
     clarification.questions,
     clarification.slots,
   )
 
-  return (
+  const popup = (
     <section
+      ref={popupRef}
       className={`planner-clarification-popup${
         isTaskForm ? " is-task-form" : ""
       }`}
+      style={
+        position
+          ? {
+              top: `${position.top}px`,
+              left: `${position.left}px`,
+              right: "auto",
+            }
+          : undefined
+      }
       role="dialog"
       aria-modal="false"
       aria-labelledby={titleId}
@@ -114,12 +177,6 @@ export default function PlannerClarificationPopup({
           <X size={16} aria-hidden="true" />
         </button>
       </div>
-
-      {clarification.originalPrompt ? (
-        <p className="planner-clarification-context">
-          Đã điền sẵn từ yêu cầu: <span>“{clarification.originalPrompt}”</span>
-        </p>
-      ) : null}
 
       <form
         ref={formRef}
@@ -150,12 +207,11 @@ export default function PlannerClarificationPopup({
                     className="planner-clarification-field"
                   >
                     <span className="planner-clarification-label">{label}</span>
-                    <input
+                    <DateInput
                       id={fieldId}
-                      type="date"
                       value={values[q.field] ?? ""}
                       disabled={busy}
-                      onChange={(e) => setField(q.field, e.target.value)}
+                      onChange={(isoDate) => setField(q.field, isoDate)}
                     />
                   </label>
                 )
@@ -169,12 +225,11 @@ export default function PlannerClarificationPopup({
                     className="planner-clarification-field"
                   >
                     <span className="planner-clarification-label">{label}</span>
-                    <input
+                    <TimeInput
                       id={fieldId}
-                      type="time"
                       value={values[q.field] ?? ""}
                       disabled={busy}
-                      onChange={(e) => setField(q.field, e.target.value)}
+                      onChange={(hhMm) => setField(q.field, hhMm)}
                     />
                   </label>
                 )
@@ -228,7 +283,12 @@ export default function PlannerClarificationPopup({
         )}
 
         <div className="planner-clarification-actions">
-          <Button type="button" onClick={onDismiss} disabled={busy}>
+          <Button
+            className="secondary"
+            type="button"
+            onClick={onDismiss}
+            disabled={busy}
+          >
             Hủy
           </Button>
           <Button type="submit" className="primary" disabled={busy}>
@@ -239,4 +299,8 @@ export default function PlannerClarificationPopup({
       </form>
     </section>
   )
+
+  return typeof document !== "undefined"
+    ? createPortal(popup, document.body)
+    : popup
 }

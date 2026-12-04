@@ -1,3 +1,5 @@
+import DateInput from "../../components/ui/DateInput"
+import { TimeInput } from "../../components/ui/TimeInput"
 import TaskColorPicker from "./TaskColorPicker"
 import {
   TASK_PRIORITY_OPTIONS,
@@ -50,21 +52,19 @@ export default function TaskClarificationFields({
           <MissingBadge show={missingFields.has("start_at")} />
         </span>
         <div className="planner-clarification-datetime">
-          <input
+          <DateInput
             id={`${idPrefix}-start-date`}
-            type="date"
             aria-label="Thời gian bắt đầu - Ngày"
             value={values["start_at.date"] ?? ""}
             disabled={busy}
-            onChange={(e) => setField("start_at.date", e.target.value)}
+            onChange={(isoDate) => setField("start_at.date", isoDate)}
           />
-          <input
+          <TimeInput
             id={`${idPrefix}-start-time`}
-            type="time"
             aria-label="Thời gian bắt đầu - Giờ"
             value={values["start_at.time"] ?? ""}
             disabled={busy}
-            onChange={(e) => setField("start_at.time", e.target.value)}
+            onChange={(hhMm) => setField("start_at.time", hhMm)}
           />
         </div>
       </div>
@@ -76,21 +76,19 @@ export default function TaskClarificationFields({
             <MissingBadge show={missingFields.has("deadline_at")} />
           </span>
           <div className="planner-clarification-datetime">
-            <input
+            <DateInput
               id={`${idPrefix}-deadline-at-date`}
-              type="date"
               aria-label="Hạn hoàn thành - Ngày"
               value={values["deadline_at.date"] ?? ""}
               disabled={busy}
-              onChange={(e) => setField("deadline_at.date", e.target.value)}
+              onChange={(isoDate) => setField("deadline_at.date", isoDate)}
             />
-            <input
+            <TimeInput
               id={`${idPrefix}-deadline-at-time`}
-              type="time"
               aria-label="Hạn hoàn thành - Giờ"
               value={values["deadline_at.time"] ?? ""}
               disabled={busy}
-              onChange={(e) => setField("deadline_at.time", e.target.value)}
+              onChange={(hhMm) => setField("deadline_at.time", hhMm)}
             />
           </div>
         </div>
@@ -103,12 +101,11 @@ export default function TaskClarificationFields({
             <span className="planner-clarification-label">Hạn hoàn thành</span>
             <MissingBadge show={missingFields.has("deadline_date")} />
           </span>
-          <input
+          <DateInput
             id={`${idPrefix}-deadline-date`}
-            type="date"
             value={values.deadline_date ?? ""}
             disabled={busy}
-            onChange={(e) => setField("deadline_date", e.target.value)}
+            onChange={(isoDate) => setField("deadline_date", isoDate)}
           />
         </label>
       )}
@@ -140,7 +137,9 @@ export default function TaskClarificationFields({
           htmlFor={`${idPrefix}-priority`}
           className="planner-clarification-field"
         >
+          <span className="planner-clarification-label-row">
           <span className="planner-clarification-label">Mức ưu tiên</span>
+          </span>
           <select
             id={`${idPrefix}-priority`}
             value={values.priority ?? "MEDIUM"}
@@ -166,11 +165,13 @@ export default function TaskClarificationFields({
         htmlFor={`${idPrefix}-description`}
         className="planner-clarification-field"
       >
+        <span className="planner-clarification-label-row">
         <span className="planner-clarification-label">Mô tả</span>
+        </span>
         <textarea
           id={`${idPrefix}-description`}
-          rows={2}
-          placeholder="Ghi chú hoặc chi tiết công việc (không bắt buộc)"
+          rows={1}
+          placeholder="Ghi chú"
           value={values.description ?? ""}
           disabled={busy}
           onChange={(e) => setField("description", e.target.value)}

@@ -181,10 +181,10 @@ export function runPlannerCommand(
   availability: TimeWindow[] = [],
 ): PlannerCommandResult {
   const color = input.match(TASK_COLOR_SUFFIX)?.[1].toUpperCase()
-  const text = input
-    .replace(TASK_COLOR_SUFFIX, "")
-    .trim()
-    .toLocaleLowerCase("vi")
+
+  const rawText = input.replace(TASK_COLOR_SUFFIX, "").trim()
+
+  const text = rawText.toLocaleLowerCase("vi")
 
   const unchanged = (reply: string) => ({ tasks, availability, reply })
 
@@ -363,21 +363,28 @@ export function runPlannerCommand(
     }
   }
 
-  m = /^(?:thêm|tạo)\s+(?:công việc|việc)\s+(.+?)\s+hạn\s+(.+)$/u.exec(text)
+  m = /^(?:thêm|tạo)\s+(?:công việc|việc)\s+(.+?)\s+hạn\s+(.+)$/iu.exec(rawText)
 
   if (m) {
-    const effortMatch = /(\d+)\s*giờ/u.exec(m[2])
+    const effortMatch = /(\d+)\s*giờ/iu.exec(m[2])
 
-    const { date } = parseWhen(m[2].replace(effortMatch?.[0] ?? "", " "))
+    const { date } = parseWhen(
+      m[2].replace(effortMatch?.[0] ?? "", " ").toLocaleLowerCase("vi"),
+    )
 
     if (!date)
       return unchanged(
         "Cho mình biết hạn nộp. Ví dụ: tạo công việc Báo cáo hạn 20/11 3 giờ.",
       )
 
-    const title = m[1].charAt(0).toLocaleUpperCase("vi") + m[1].slice(1)
+    const title =
+      m[1].trim().charAt(0).toLocaleUpperCase("vi") + m[1].trim().slice(1)
 
-    const dup = tasks.some((t) => t.title.toLocaleLowerCase("vi") === m![1])
+    const dup = tasks.some(
+      (t) =>
+        t.title.toLocaleLowerCase("vi") ===
+        m![1].trim().toLocaleLowerCase("vi"),
+    )
 
     const task: Task = {
       id: String(Math.max(0, ...tasks.map((t) => Number(t.id))) + 1),

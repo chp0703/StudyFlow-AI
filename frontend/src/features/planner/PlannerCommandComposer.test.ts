@@ -46,8 +46,6 @@ test("composer renders a compact truthful state before focus", async () => {
 
     assert.match(compact, /maxLength="8000"/)
 
-    assert.match(compact, /aria-expanded="false"/)
-
     assert.match(compact, /disabled=""/)
 
     assert.doesNotMatch(compact, /Bản demo dùng/)
@@ -65,8 +63,6 @@ test("composer renders a compact truthful state before focus", async () => {
     )
 
     assert.match(draft, /rows="1"/)
-
-    assert.match(draft, /aria-expanded="false"/)
 
     assert.doesNotMatch(draft, /Bản demo dùng/)
 

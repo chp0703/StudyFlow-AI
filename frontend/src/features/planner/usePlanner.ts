@@ -145,6 +145,13 @@ export function usePlanner(
 
   const [busy, setBusy] = useState(false)
 
+  useEffect(() => {
+    if (!feedback || ["pending", "error", "clarification"].includes(feedback.kind))
+      return
+    const timer = window.setTimeout(() => setFeedback(null), 4000)
+    return () => window.clearTimeout(timer)
+  }, [feedback])
+
   // Retrying the same message keeps its idempotency key.
 
   const attempt = useRef<{
@@ -424,8 +431,6 @@ export function usePlanner(
 
         setReply("")
 
-        setFeedback({ kind: "success", text: r.message })
-
         showPlannerNotice(r.message)
 
         onProposalDecision?.(decision, taskIds)
@@ -484,7 +489,7 @@ export function usePlanner(
 
     setReply("")
 
-    setFeedback({ kind: "success", text: "Đã lưu thay đổi vào lịch." })
+    setFeedback(null)
 
     showPlannerNotice("Đã lưu thay đổi vào lịch.")
   }
@@ -547,6 +552,8 @@ export function usePlanner(
     setReply,
 
     feedback,
+
+    dismissFeedback: () => setFeedback(null),
 
     clarification,
 

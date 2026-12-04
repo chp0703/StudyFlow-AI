@@ -2,11 +2,16 @@ import { useState } from "react"
 
 import { Settings2 } from "lucide-react"
 
+import Modal from "../../components/ui/Modal"
+
 import type { CalendarDisplayRanges } from "./calendarDisplay"
 
 import { displayRangeError } from "./calendarDisplay"
 
-const days = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"]
+const extractHour = (hhMm: string) => hhMm.split(":")[0] ?? ""
+
+const formatHourValue = (rawHour: string) =>
+  rawHour.trim() ? `${rawHour.trim().padStart(2, "0")}:00` : ""
 
 export default function CalendarDisplaySettings({
   ranges,
@@ -19,30 +24,27 @@ export default function CalendarDisplaySettings({
 }) {
   const [open, setOpen] = useState(false)
 
-  const [draft, setDraft] = useState<CalendarDisplayRanges>(ranges)
+  const [startHour, setStartHour] = useState(() => extractHour(ranges[0].start))
 
-  const [errors, setErrors] = useState<string[]>(Array(7).fill(""))
+  const [endHour, setEndHour] = useState(() => extractHour(ranges[0].end))
 
-  const update = (day: number, field: "start" | "end", value: string) => {
-    const next = draft.map((range, index) =>
-      index === day ? { ...range, [field]: value } : range,
-    ) as unknown as CalendarDisplayRanges
-
-    setDraft(next)
-
-    setErrors((previous) =>
-      previous.map((error, index) => (index === day ? "" : error)),
-    )
-  }
+  const [error, setError] = useState("")
 
   const save = () => {
-    const nextErrors = draft.map(displayRangeError)
+    const start = formatHourValue(startHour)
+    const end = formatHourValue(endHour)
+    const nextError = displayRangeError({ start, end })
 
-    setErrors(nextErrors)
+    setError(nextError)
 
-    if (nextErrors.some(Boolean)) return
+    if (nextError) return
 
-    onChange(draft)
+    onChange(
+      Array.from({ length: 7 }, () => ({
+        start,
+        end,
+      })) as unknown as CalendarDisplayRanges,
+    )
 
     setOpen(false)
   }
@@ -55,11 +57,12 @@ export default function CalendarDisplaySettings({
         aria-label="Tùy chỉnh giờ hiển thị"
         title="Tùy chỉnh giờ hiển thị"
         aria-expanded={open}
-        aria-controls="calendar-display-panel"
         onClick={() => {
-          setDraft(ranges)
+          setStartHour(extractHour(ranges[0].start))
 
-          setErrors(Array(7).fill(""))
+          setEndHour(extractHour(ranges[0].end))
+
+          setError("")
 
           setOpen(!open)
         }}
@@ -67,52 +70,83 @@ export default function CalendarDisplaySettings({
         <Settings2 size={16} aria-hidden="true" />
       </button>
       {open && (
+        <Modal title="Tùy chỉnh giờ hiển thị" close={() => setOpen(false)}>
         <div
           id="calendar-display-panel"
-          className="calendar-display-panel"
-          role="group"
-          aria-label="Cài đặt hiển thị lịch"
+            className="calendar-display-modal-body"
         >
-          <p>
-            Chỉ thay đổi phần lịch nhìn thấy. Công việc và lịch học được giữ
-            nguyên.
-          </p>
           <div className="calendar-display-days">
-            {days.map((day, index) => (
-              <div className="calendar-display-day" key={day}>
-                <strong>{day}</strong>
-                <label>
-                  {" "}
-                  Từ{" "}
+              <div className="calendar-display-day">
+                <strong>Cả tuần</strong>
+                <label htmlFor="display-week-start">
+                  Từ
+                  <span
+                    className={`calendar-hour-input${
+                      error ? " is-invalid" : ""
+                    }`}
+                  >
                   <input
+                      id="display-week-start"
+                      name="display-week-start"
                     type="text"
                     inputMode="numeric"
-                    value={draft[index].start}
-                    aria-label={`${day} từ`}
-                    aria-invalid={!!errors[index]}
-                    onChange={(event) =>
-                      update(index, "start", event.target.value)
-                    }
+                      maxLength={2}
+                      value={startHour}
+                      aria-label="Giờ bắt đầu hiển thị"
+                      aria-invalid={!!error}
+                      onChange={(event) => {
+                        setStartHour(
+                          event.target.value.replace(/\D/g, "").slice(0, 2),
+                        )
+                        setError("")
+                      }}
+                      onBlur={() => {
+                        if (startHour) setStartHour(startHour.padStart(2, "0"))
+                      }}
                   />
+                    <span className="calendar-hour-suffix" aria-hidden="true">
+                      :00
+                    </span>
+                  </span>
                 </label>
-                <label>
-                  {" "}
-                  Đến{" "}
+                <label htmlFor="display-week-end">
+                  Đến
+                  <span
+                    className={`calendar-hour-input${
+                      error ? " is-invalid" : ""
+                    }`}
+                  >
                   <input
+                      id="display-week-end"
+                      name="display-week-end"
                     type="text"
                     inputMode="numeric"
-                    value={draft[index].end}
-                    aria-label={`${day} đến`}
-                    aria-invalid={!!errors[index]}
-                    onChange={(event) =>
-                      update(index, "end", event.target.value)
-                    }
+                      maxLength={2}
+                      value={endHour}
+                      aria-label="Giờ kết thúc hiển thị"
+                      aria-invalid={!!error}
+                      onChange={(event) => {
+                        setEndHour(
+                          event.target.value.replace(/\D/g, "").slice(0, 2),
+                        )
+                        setError("")
+                      }}
+                      onBlur={() => {
+                        if (endHour) setEndHour(endHour.padStart(2, "0"))
+                      }}
                   />
+                    <span className="calendar-hour-suffix" aria-hidden="true">
+                      :00
+                    </span>
+                  </span>
                 </label>
-                {errors[index] && <small role="alert">{errors[index]}</small>}
+                {error && <small role="alert">{error}</small>}
               </div>
-            ))}
           </div>
+            <p className="calendar-display-note">
+              Chỉ thay đổi khung giờ nhìn thấy trên lịch cả tuần. Công việc và
+              lịch học được giữ nguyên.
+            </p>
           <div className="calendar-display-actions">
             <button type="button" onClick={() => setOpen(false)}>
               Đóng
@@ -122,6 +156,7 @@ export default function CalendarDisplaySettings({
             </button>
           </div>
         </div>
+        </Modal>
       )}
     </div>
   )

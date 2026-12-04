@@ -1,4 +1,4 @@
-import WeekCalendar from "../features/planner/WeekCalendar"
+import WeekCalendar, { pxPerMinute } from "../features/planner/WeekCalendar"
 
 import MonthCalendar from "../features/planner/MonthCalendar"
 
@@ -26,12 +26,21 @@ import {
 import { usePlanner, type PlannerProps } from "../features/planner/usePlanner"
 
 import { useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 
 import gsap from "gsap"
 
 import { useGSAP } from "@gsap/react"
 
-import { ChevronLeft, ChevronRight, Clock3, ListTodo, X } from "lucide-react"
+import {
+  ChevronLeft,
+  ChevronRight,
+  CircleAlert,
+  Clock3,
+  Info,
+  ListTodo,
+  X,
+} from "lucide-react"
 
 import Button from "../components/ui/Button"
 
@@ -52,7 +61,6 @@ import type { Task } from "../types/task"
 import {
   addCivilDays,
   civilWeekday,
-  formatWeekRange,
   vietnamClock,
   vietnamDate,
 } from "../utils/date"
@@ -142,6 +150,8 @@ export default function Planner({
     setReply,
 
     feedback,
+
+    dismissFeedback,
 
     clarification,
 
@@ -441,13 +451,15 @@ export default function Planner({
 
   const mondayKey = addCivilDays(todayKey, -todayIndex + week * 7)
 
-  const weekLabel = formatWeekRange(mondayKey)
-
   const chooseView = (view: CalendarView) => {
     setTemporaryRanges(null)
 
     if (view === "month" && calendarView !== "month") {
-      setMonth(mondayKey.slice(0, 7))
+      setMonth(
+        week === 0
+          ? todayKey.slice(0, 7)
+          : addCivilDays(mondayKey, 3).slice(0, 7),
+      )
 
       setSelectedMonthDate(null)
     }
@@ -523,6 +535,48 @@ export default function Planner({
     }
   }, [activeRanges, calendarView, highlightNow, week])
 
+  const initialScrollDone = useRef(false)
+
+  useEffect(() => {
+    if (calendarView !== "detail" || highlightNow || initialScrollDone.current)
+      return
+
+    const frame = window.requestAnimationFrame(() => {
+      const container = calendarRef.current
+
+      if (!container) return
+
+      const minStart = Math.min(
+        ...activeRanges.map((r) => {
+          const [h, m] = r.start.split(":").map(Number)
+
+          return h * 60 + m
+        }),
+      )
+
+      if (7 * 60 > minStart) {
+        container.scrollTop = Math.max(0, (7 * 60 - minStart) * pxPerMinute - 12)
+      }
+
+      initialScrollDone.current = true
+    })
+
+    return () => window.cancelAnimationFrame(frame)
+  }, [activeRanges, calendarView, highlightNow])
+
+  useEffect(() => {
+    if (calendarView !== "detail" || !proposal) return
+
+    const frame = window.requestAnimationFrame(() => {
+      const proposedEl =
+        calendarRef.current?.querySelector<HTMLElement>(".is-proposed")
+
+      proposedEl?.scrollIntoView({ block: "center", behavior: "smooth" })
+    })
+
+    return () => window.cancelAnimationFrame(frame)
+  }, [calendarView, proposal])
+
   // Nhấn ô trống để bắt đầu lệnh thêm vào khung giờ đó.
 
   const prefill = (date: Date, minuteOfDay: number) =>
@@ -581,33 +635,34 @@ export default function Planner({
             />
 
             <div className="dashboard-calendar-controls">
-              {CALENDAR_VIEWS.map((view) => (
-                <Button
-                  key={view}
-                  className="secondary calendar-view-toggle"
-                  type="button"
-                  aria-pressed={calendarView === view}
-                  onClick={() => chooseView(view)}
+              <select
+                className="calendar-view-select"
+                aria-label="Chế độ xem lịch"
+                value={calendarView}
+                onChange={(event) =>
+                  chooseView(event.target.value as CalendarView)
+                }
                 >
+                {CALENDAR_VIEWS.map((view) => (
+                  <option key={view} value={view}>
                   {calendarViewLabel(view)}
-                </Button>
+                  </option>
               ))}
+              </select>
+              {calendarView === "month" && (
               <span className="calendar-week-label">
-                {calendarView === "month"
-                  ? `Tháng ${Number(month.slice(5))}/${month.slice(0, 4)}`
-                  : weekLabel}
+                  {`Tháng ${Number(month.slice(5))}/${month.slice(0, 4)}`}
               </span>
-              {(calendarView === "month" || week !== 0) && (
+              )}
+              {calendarView === "month" && month !== todayKey.slice(0, 7) && (
                 <Button
                   className="secondary calendar-today-btn"
                   onClick={() => {
                     setTemporaryRanges(null)
 
-                    if (calendarView === "month") {
                       setMonth(todayKey.slice(0, 7))
 
                       setSelectedMonthDate(todayKey)
-                    } else setWeek(0)
                   }}
                 >
                   Hôm nay
@@ -758,8 +813,44 @@ export default function Planner({
             onStartLearning={onStartLearning}
           />
         )}
-        {plannerNotice && (
+        {(() => {
+          const showFeedback = Boolean(
+            feedback &&
+              feedback.kind !== "pending" &&
+              !(clarification && feedback.kind === "clarification"),
+          )
+          if (!plannerNotice && !showFeedback) return null
+          const overlay = (
           <div className="planner-notice-wrap">
+              {showFeedback && feedback && (
+                <div
+                  id="planner-command-feedback"
+                  className={`planner-notice is-${feedback.kind}`}
+                  role={
+                    feedback.kind === "error" ||
+                    feedback.kind === "clarification"
+                      ? "alert"
+                      : "status"
+                  }
+                >
+                  {feedback.kind === "error" ||
+                  feedback.kind === "clarification" ? (
+                    <CircleAlert size={16} aria-hidden="true" />
+                  ) : (
+                    <Info size={16} aria-hidden="true" />
+                  )}
+                  <span>{feedback.text}</span>
+                  <button
+                    type="button"
+                    className="planner-notice-close"
+                    aria-label="Đóng thông báo"
+                    onClick={dismissFeedback}
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+              {plannerNotice && (
             <div className="planner-notice" ref={noticeRef}>
               <span role="status">{plannerNotice}</span>
               <button
@@ -771,8 +862,13 @@ export default function Planner({
                 <X size={14} aria-hidden="true" />
               </button>
             </div>
-          </div>
         )}
+            </div>
+          )
+          return typeof document !== "undefined"
+            ? createPortal(overlay, document.body)
+            : overlay
+        })()}
       </Card>
 
       <div
@@ -793,7 +889,8 @@ export default function Planner({
                     .map((c) => c.task.id),
             )
           }
-          week={weekDays.map(dateOf)}
+          week={calendarView === "month" ? undefined : weekDays.map(dateOf)}
+          monthPrefix={calendarView === "month" ? month : undefined}
           revisionScheduling={revisionScheduling}
           onRetryRevisionScheduling={onRetryRevisionScheduling}
           onScheduleTask={onScheduleTask}
