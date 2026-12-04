@@ -7,12 +7,14 @@ import { useGSAP } from "@gsap/react"
 import {
   Bell,
   BookOpen,
+  BrainCircuit,
   CalendarDays,
   ChevronDown,
   House,
   PanelLeft,
   PanelLeftClose,
   Settings,
+  Sparkles,
   X,
 } from "lucide-react"
 
@@ -28,7 +30,13 @@ import Planner from "./pages/Planner"
 
 import LoginPage from "./features/auth/LoginPage"
 
-import { signOut, useSession } from "./api/auth"
+import { signOut, updateDisplayName, useSession } from "./api/auth"
+import AccountModal from "./features/auth/AccountModal"
+import {
+  loadUserProfile,
+  saveUserProfile,
+  type UserProfile,
+} from "./features/auth/userProfile"
 
 import { apiEnabled } from "./api/config"
 
@@ -94,13 +102,29 @@ type ModalInfo = {
 }
 
 const infoModals: Record<string, ModalInfo> = {
-  notifications: { title: "Thông báo của bạn", text: "Chưa có thông báo nào." },
+  notifications: {
+    title: "Thông báo của bạn",
 
-  account: { title: "Tài khoản", text: "Chưa kết nối tài khoản." },
+    text: "Chưa có thông báo mới. Các thay đổi lịch học hoặc phiên học sẽ được cập nhật tại đây khi phát sinh.",
+  },
 
-  settings: { title: "Cài đặt", text: "Chưa có cài đặt nào." },
+  account: {
+    title: "Tài khoản (Chế độ Demo)",
 
-  help: { title: "Trợ giúp & phản hồi", text: "Chưa có nội dung trợ giúp." },
+    text: "Bạn đang dùng bản xem thử cục bộ. Dữ liệu học tập chỉ lưu tạm trong phiên và chưa đồng bộ lên tài khoản.",
+  },
+
+  settings: {
+    title: "Cài đặt",
+
+    text: "Dùng phím tắt Ctrl+B (hoặc Cmd+B) để thu gọn/mở thanh điều hướng. Tùy chọn cá nhân hóa sẽ được bổ sung sau.",
+  },
+
+  help: {
+    title: "Trợ giúp & phản hồi",
+
+    text: "Bạn có thể hỏi Trợ lý AI ở Trang chủ hoặc điều chỉnh lịch trực tiếp bằng lệnh tại Lập kế hoạch.",
+  },
 }
 
 export default function App() {
@@ -113,8 +137,7 @@ export default function App() {
     }
   })
 
-  const [studyArea, setStudyArea] = useState<"assessment" | "learning">(
-    () => {
+  const [studyArea, setStudyArea] = useState<"assessment" | "learning">(() => {
       try {
         return localStorage.getItem("studyflow_study_area") === "learning"
           ? "learning"
@@ -122,8 +145,7 @@ export default function App() {
       } catch {
         return "assessment"
       }
-    },
-  )
+  })
 
   useEffect(() => {
     try {
@@ -215,11 +237,31 @@ export default function App() {
     return () => window.removeEventListener("keydown", handleKeyDown)
   }, [])
 
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(max-width: 800px)").matches
+      : false,
+  )
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 800px)")
+
+    const onChange = () => setIsMobile(media.matches)
+
+    media.addEventListener("change", onChange)
+
+    return () => media.removeEventListener("change", onChange)
+  }, [])
+
+  const revealBtnRef = useRef<HTMLButtonElement>(null)
+
   const mainHeadingRef = useRef<HTMLHeadingElement>(null)
 
   const mainRef = useRef<HTMLElement>(null)
 
   const firstPage = useRef(true)
+
+  const shellMounted = !apiEnabled || !!session
 
   // Khi đổi kích thước qua điểm ngắt responsive, bố cục sắp lại; cho các thẻ chuyển vị trí nhẹ nhàng.
 
@@ -264,6 +306,8 @@ export default function App() {
 
   useGSAP(
     () => {
+      if (!shellMounted || isMobile) return
+
       if (firstSidebar.current) {
         firstSidebar.current = false
 
@@ -275,10 +319,10 @@ export default function App() {
       gsap.fromTo(
         ".app-shell",
 
-        { "--sb-offset": sidebarOpen ? "24px" : "220px" },
+        { "--sb-offset": sidebarOpen ? "24px" : "248px" },
 
         {
-          "--sb-offset": sidebarOpen ? "220px" : "24px",
+          "--sb-offset": sidebarOpen ? "248px" : "24px",
 
           duration: 0.5,
 
@@ -291,10 +335,10 @@ export default function App() {
       gsap.fromTo(
         ".sidebar",
 
-        { x: sidebarOpen ? -208 : 0, autoAlpha: sidebarOpen ? 0 : 1 },
+        { x: sidebarOpen ? -236 : 0, autoAlpha: sidebarOpen ? 0 : 1 },
 
         {
-          x: sidebarOpen ? 0 : -208,
+          x: sidebarOpen ? 0 : -236,
 
           autoAlpha: sidebarOpen ? 1 : 0,
 
@@ -351,18 +395,22 @@ export default function App() {
       }
     },
 
-    { dependencies: [sidebarOpen] },
+    { dependencies: [sidebarOpen, shellMounted, isMobile] },
   )
 
   // Các thẻ trượt lên mỗi lần mở trang.
 
   useGSAP(
     () => {
+      if (!shellMounted) return
+
       const cards = gsap.utils
 
         .toArray<HTMLElement>(".card, .assistant-shell")
 
         .filter((el) => el.offsetParent !== null)
+
+      if (!cards.length) return
 
       gsap.from(cards, {
         y: 48,
@@ -379,7 +427,7 @@ export default function App() {
       })
     },
 
-    { scope: mainRef, dependencies: [page] },
+    { scope: mainRef, dependencies: [page, shellMounted] },
   )
 
   useEffect(() => {
@@ -387,13 +435,12 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    const title =
-      page === "Study" && studyArea === "learning"
-        ? "Học cùng AI"
-        : (destinations.find((d) => d.name === page)?.label ?? page)
+    if (!shellMounted) return
+
+    const title = destinations.find((d) => d.name === page)?.label ?? page
 
     document.title = `${title} | StudyFlow AI`
-  }, [page, studyArea])
+  }, [page, shellMounted])
 
   useEffect(() => {
     if (firstPage.current) {
@@ -492,13 +539,40 @@ export default function App() {
   const visibleInfo =
     page === "Study" && studyArea === "learning"
       ? {
-          title: "Học cùng AI",
+          title: "Học tập",
 
-          description: "Hiểu sâu hơn từ tài liệu của bạn.",
+          description: "Học cùng AI dựa trên tài liệu của bạn.",
         }
       : info
 
   const email = session?.user.email ?? ""
+  const profileUserId = session?.user.id ?? "demo"
+  const authDisplayName =
+    typeof session?.user.user_metadata?.display_name === "string"
+      ? session.user.user_metadata.display_name.trim()
+      : ""
+  const defaultDisplayName =
+    authDisplayName ||
+    (apiEnabled ? email.split("@")[0] || "Sinh viên" : "Sinh viên")
+
+  const [profile, setProfile] = useState<UserProfile>(() =>
+    loadUserProfile(profileUserId, defaultDisplayName),
+  )
+
+  useEffect(() => {
+    setProfile(loadUserProfile(profileUserId, defaultDisplayName))
+  }, [profileUserId, defaultDisplayName])
+
+  const handleSaveProfile = async (next: UserProfile): Promise<string> => {
+    if (apiEnabled) {
+      const err = await updateDisplayName(next.displayName)
+      if (err) return err
+    }
+    saveUserProfile(profileUserId, next)
+    setProfile(next)
+    setNotice("Đã cập nhật thông tin tài khoản.")
+    return ""
+  }
 
   const conversationId = useMemo(
     () => plannerConversationId(session?.user.id ?? "demo"),
@@ -713,6 +787,7 @@ export default function App() {
 
   return (
     <div
+      data-page={page}
       className={`app-shell ${page === "Assistant" ? "assistant-app" : ""} ${
         sidebarOpen ? "sidebar-open" : "sidebar-collapsed"
       }`}
@@ -741,18 +816,25 @@ export default function App() {
               fetchPriority="high"
             />
           </div>
-          {!sidebarOpen && (
-            <Button
-              className="icon-button sidebar-reveal-btn"
+          {!sidebarOpen && !isMobile && (
+            <button
+              ref={revealBtnRef}
+              type="button"
+              className="button icon-button sidebar-reveal-btn"
               aria-label="Mở thanh menu"
               title="Mở menu (Ctrl+B)"
               onClick={() => setSidebarOpen(true)}
             >
               <PanelLeft aria-hidden="true" size={17} />
-            </Button>
+            </button>
           )}
         </div>
         <div className="top-actions">
+          {!apiEnabled && (
+            <span className="demo-mode-pill" title="Dữ liệu minh họa cục bộ">
+              Chế độ Demo
+            </span>
+          )}
           <Button
             className="icon-button notification"
             aria-label="Thông báo"
@@ -764,43 +846,104 @@ export default function App() {
           <span className="top-divider" />
           <Button
             className="profile"
-            aria-label="Tài khoản sinh viên"
+            aria-label={
+              apiEnabled ? "Tài khoản sinh viên" : "Thông tin chế độ Demo"
+            }
             onClick={() => setModal("account")}
           >
-            <span className="avatar">{(email[0] ?? "S").toUpperCase()}</span>
-            <span>{apiEnabled ? email.split("@")[0] : "Sinh viên"}</span>
+            <span className="avatar">
+              {profile.avatarDataUrl ? (
+                <img src={profile.avatarDataUrl} alt="" />
+              ) : (
+                (profile.displayName[0] ?? email[0] ?? "S").toUpperCase()
+              )}
+            </span>
+            <span>{profile.displayName || defaultDisplayName}</span>
             <ChevronDown aria-hidden="true" size={13} />
           </Button>
         </div>
       </header>
       <aside
         className="sidebar"
-        aria-hidden={!sidebarOpen}
-        tabIndex={sidebarOpen ? undefined : -1}
+        aria-hidden={!isMobile && !sidebarOpen}
+        inert={!isMobile && !sidebarOpen ? true : undefined}
+        tabIndex={!isMobile && !sidebarOpen ? -1 : undefined}
       >
-        <nav aria-label="Điều hướng chính">
-          <div className="sidebar-home-item">
-            <Button
-              className={`nav-item ${page === "Assistant" ? "active" : ""}`}
-              data-page="Assistant"
-              aria-label="Trang chủ"
-              aria-current={page === "Assistant" ? "page" : undefined}
-              onClick={() => go("Assistant")}
-            >
-              <House size={18} />
-              <span>Trang chủ</span>
-              {page === "Assistant" && <i />}
-            </Button>
+        <div className="sidebar-top">
+          <span className="sidebar-top-label">Điều hướng</span>
             <Button
               className="sidebar-collapse-btn"
               aria-label="Thu gọn thanh menu"
               title="Thu gọn menu (Ctrl+B)"
-              onClick={() => setSidebarOpen(false)}
+            onClick={() => {
+              setSidebarOpen(false)
+
+              requestAnimationFrame(() => revealBtnRef.current?.focus())
+            }}
             >
               <PanelLeftClose aria-hidden="true" size={15} />
             </Button>
           </div>
-          {destinations.slice(1).map((n) => (
+        <nav aria-label="Điều hướng chính">
+          {destinations.map((n) =>
+            n.name === "Study" ? (
+              <div
+                key={n.name}
+                className={`nav-group-study${
+                  page === "Study" ? " is-active" : ""
+                }`}
+              >
+                <Button
+                  className={`nav-item ${page === n.name ? "active" : ""}`}
+                  data-page={n.name}
+                  aria-label={n.label}
+                  aria-current={page === n.name ? "page" : undefined}
+                  onClick={() => go(n.name)}
+                >
+                  <n.icon size={18} />
+                  <span>{n.label}</span>
+                  {page === n.name && <i />}
+                </Button>
+                <div
+                  className="nav-submenu"
+                  role="group"
+                  aria-label="Mục con Học tập"
+                >
+                  <button
+                    type="button"
+                    className={`nav-subitem ${
+                      page === "Study" && studyArea === "assessment"
+                        ? "active"
+                        : ""
+                    }`}
+                    onClick={() => {
+                      setStudyArea("assessment")
+
+                      go("Study")
+                    }}
+                  >
+                    <BrainCircuit size={15} aria-hidden="true" />
+                    <span>Đánh giá kiến thức</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`nav-subitem ${
+                      page === "Study" && studyArea === "learning"
+                        ? "active"
+                        : ""
+                    }`}
+                    onClick={() => {
+                      setStudyArea("learning")
+
+                      go("Study")
+                    }}
+                  >
+                    <Sparkles size={15} aria-hidden="true" />
+                    <span>Học cùng AI</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
             <Button
               key={n.name}
               className={`nav-item ${page === n.name ? "active" : ""}`}
@@ -816,7 +959,8 @@ export default function App() {
               )}
               {page === n.name && <i />}
             </Button>
-          ))}
+            ),
+          )}
         </nav>
         <div className="sidebar-bottom">
           <Button
@@ -892,6 +1036,8 @@ export default function App() {
                 ? (blockId, goal) => {
                     setLearningEntry({ blockId, goal })
 
+                    setStudyArea("learning")
+
                     setPage("Study")
                   }
                 : undefined
@@ -904,6 +1050,7 @@ export default function App() {
         >
           <Study
             userId={session?.user.id ?? "demo"}
+            area={studyArea}
             plannerBlockId={learningEntry?.blockId ?? null}
             plannerGoal={learningEntry?.goal ?? ""}
             revisionScheduling={revisionScheduling}
@@ -918,22 +1065,21 @@ export default function App() {
           />
         </div>
       </main>
-      {modal === "account" && apiEnabled && (
-        <Modal title="Tài khoản" close={() => setModal("")}>
-          <p>Đăng nhập với {email}.</p>
-          <Button
-            className="secondary"
-            onClick={() => {
+      {modal === "account" && (
+        <AccountModal
+          apiEnabled={apiEnabled}
+          email={email}
+          profile={profile}
+          onSave={handleSaveProfile}
+          onSignOut={() => {
               setModal("")
 
               void signOut()
             }}
-          >
-            Đăng xuất
-          </Button>
-        </Modal>
+          onClose={() => setModal("")}
+        />
       )}
-      {infoModal && !(modal === "account" && apiEnabled) && (
+      {infoModal && modal !== "account" && (
         <Modal title={infoModal.title} close={() => setModal("")}>
           <p>{infoModal.text}</p>
           <Button className="secondary" onClick={() => setModal("")}>
