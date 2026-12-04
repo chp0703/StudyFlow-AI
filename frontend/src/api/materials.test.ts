@@ -22,6 +22,16 @@ function fixture() {
   return { calls, endpoints: createEndpoints(client) }
 }
 
+test("deleteTask sends an idempotent DELETE for the encoded task id", async () => {
+  const { calls, endpoints } = fixture()
+
+  await endpoints.deleteTask("t/1", "idem-task-1")
+
+  assert.equal(calls[0].method, "DELETE")
+  assert.equal(calls[0].path, "/v1/tasks/t%2F1")
+  assert.equal(calls[0].options.idempotencyKey, "idem-task-1")
+})
+
 test("learning material endpoints send the upload body, walk every page and delete by id", async () => {
   const { calls, endpoints } = fixture()
 

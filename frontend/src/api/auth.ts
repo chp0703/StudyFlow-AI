@@ -62,6 +62,14 @@ export async function signOut() {
   await supabase?.auth.signOut()
 }
 
+export async function updateDisplayName(displayName: string): Promise<string> {
+  if (!supabase) return ""
+  const { error } = await supabase.auth.updateUser({
+    data: { display_name: displayName },
+  })
+  return error ? fail(error) : ""
+}
+
 export type SessionState = {
   session: Session | null
 
