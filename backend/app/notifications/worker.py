@@ -15,9 +15,13 @@ log = logging.getLogger("studyflow.email_worker")
 
 
 class ReminderStore(Protocol):
-    def list_eligible_tasks(self, *, limit: int) -> list[EligibleTaskRecord]: ...
+    def list_eligible_tasks(
+        self, *, limit: int, now: datetime | None = None
+    ) -> list[EligibleTaskRecord]: ...
     def claim_delivery(self, reminder: DueReminder, *, now: datetime) -> bool: ...
-    def is_still_eligible(self, reminder: DueReminder, *, now: datetime) -> bool: ...
+    def revalidate_reminder(
+        self, reminder: DueReminder, *, now: datetime
+    ) -> DueReminder | None: ...
     def cancel_delivery(self, reminder_key: str, *, now: datetime) -> None: ...
     def record_outcome(
         self,
@@ -52,7 +56,7 @@ class EmailReminderWorker:
 
     def run_once(self) -> int:
         now = self.clock()
-        records = self.store.list_eligible_tasks(limit=self.batch_size * 4)
+        records = self.store.list_eligible_tasks(limit=self.batch_size * 4, now=now)
         due_list = evaluate_due_reminders(
             records, now=now, batch_size=self.batch_size
         )
@@ -60,9 +64,11 @@ class EmailReminderWorker:
         for reminder in due_list:
             if not self.store.claim_delivery(reminder, now=now):
                 continue
-            if not self.store.is_still_eligible(reminder, now=now):
+            fresh = self.store.revalidate_reminder(reminder, now=now)
+            if fresh is None:
                 self.store.cancel_delivery(reminder.reminder_key, now=now)
                 continue
+            reminder = fresh
             rendered = render_deadline_reminder_email(
                 task_title=reminder.task_title,
                 threshold=reminder.threshold,

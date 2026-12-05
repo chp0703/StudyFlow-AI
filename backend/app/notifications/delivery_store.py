@@ -7,10 +7,14 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from .email_service import EmailDeliveryResult
-from .scheduler import DueReminder, EligibleTaskRecord
+from .scheduler import (
+    DueReminder,
+    EligibleTaskRecord,
+    evaluate_due_reminders,
+    resolve_canonical_deadline,
+)
 
 MAX_DELIVERY_ATTEMPTS = 3
-STALE_CLAIM_SECONDS = 300
 
 
 def compute_backoff_seconds(attempt_count: int) -> int:
@@ -46,35 +50,47 @@ class InMemoryReminderStore:
         with self._lock:
             self._records = list(records)
 
-    def list_eligible_tasks(self, *, limit: int) -> list[EligibleTaskRecord]:
+    def list_eligible_tasks(
+        self, *, limit: int, now: datetime | None = None
+    ) -> list[EligibleTaskRecord]:
+        now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
         with self._lock:
-            done_tasks = {
-                (d.user_id, d.task_id)
-                for d in self.deliveries.values()
-                if d.status in ("SENT", "AMBIGUOUS", "CANCELLED")
-                or (d.status == "FAILED" and d.attempt_count >= MAX_DELIVERY_ATTEMPTS)
-            }
-            eligible = [
-                r
-                for r in self._records
-                if (r.user_id, r.task_id) not in done_tasks
-            ]
-            return eligible[:limit]
+            eligible: list[EligibleTaskRecord] = []
+            for r in self._records:
+                due = evaluate_due_reminders([r], now=now_utc, batch_size=1)
+                if not due:
+                    continue
+                d = self.deliveries.get(due[0].reminder_key)
+                if d is not None:
+                    if d.status in ("SENT", "CLAIMED", "AMBIGUOUS", "CANCELLED"):
+                        continue
+                    if d.status == "FAILED" and d.attempt_count >= MAX_DELIVERY_ATTEMPTS:
+                        continue
+                    if d.status == "FAILED" and d.next_retry_at and now_utc < d.next_retry_at:
+                        continue
+                eligible.append(r)
+                if len(eligible) >= limit:
+                    break
+            return eligible
 
-    def is_still_eligible(self, reminder: DueReminder, *, now: datetime) -> bool:
+    def revalidate_reminder(
+        self, reminder: DueReminder, *, now: datetime
+    ) -> DueReminder | None:
+        now_utc = now.astimezone(timezone.utc)
         with self._lock:
             for r in self._records:
                 if r.user_id == reminder.user_id and r.task_id == reminder.task_id:
-                    if r.status in ("COMPLETED", "CANCELLED"):
-                        return False
-                    if not r.email_verified or not r.email_enabled:
-                        return False
-                    if reminder.threshold == "24h" and not r.email_deadline_24h:
-                        return False
-                    if reminder.threshold == "1h" and not r.email_deadline_1h:
-                        return False
-                    return True
-            return False
+                    due = evaluate_due_reminders([r], now=now_utc, batch_size=1)
+                    if not due:
+                        return None
+                    fresh = due[0]
+                    if (
+                        fresh.canonical_deadline != reminder.canonical_deadline
+                        or fresh.threshold != reminder.threshold
+                    ):
+                        return None
+                    return fresh
+            return None
 
     def cancel_delivery(self, reminder_key: str, *, now: datetime) -> None:
         with self._lock:
@@ -100,19 +116,7 @@ class InMemoryReminderStore:
                 )
                 return True
 
-            if existing.status in ("SENT", "AMBIGUOUS", "CANCELLED"):
-                return False
-
-            if existing.status == "CLAIMED":
-                if (
-                    existing.claimed_at
-                    and (now_utc - existing.claimed_at).total_seconds()
-                    >= STALE_CLAIM_SECONDS
-                    and existing.attempt_count < MAX_DELIVERY_ATTEMPTS
-                ):
-                    existing.attempt_count += 1
-                    existing.claimed_at = now_utc
-                    return True
+            if existing.status in ("SENT", "CLAIMED", "AMBIGUOUS", "CANCELLED"):
                 return False
 
             if existing.status == "FAILED":
@@ -168,7 +172,10 @@ class PostgresReminderStore:
 
         return psycopg.connect(self.dsn)
 
-    def list_eligible_tasks(self, *, limit: int) -> list[EligibleTaskRecord]:
+    def list_eligible_tasks(
+        self, *, limit: int, now: datetime | None = None
+    ) -> list[EligibleTaskRecord]:
+        now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
         sql = """
             select
                 t.user_id::text,
@@ -190,24 +197,28 @@ class PostgresReminderStore:
               and u.email_confirmed_at is not null
               and u.email is not null
               and coalesce((ns.state -> 'preferences' -> 'email' ->> 'enabled')::boolean, false) = true
-              and t.deadline_at > now() - interval '1 hour'
-              and t.deadline_at <= now() + interval '25 hours'
+              and t.deadline_at > %s - interval '1 hour'
+              and t.deadline_at <= %s + interval '25 hours'
               and not exists (
                 select 1
                 from app_private.email_reminder_deliveries d
                 where d.user_id = t.user_id
                   and d.task_id = t.task_id
+                  and d.threshold = case
+                    when t.deadline_at <= %s + interval '1 hour' then '1h'
+                    else '24h'
+                  end
                   and (
-                    d.status in ('SENT', 'AMBIGUOUS', 'CANCELLED')
+                    d.status in ('SENT', 'CLAIMED', 'AMBIGUOUS', 'CANCELLED')
                     or (d.status = 'FAILED' and d.attempt_count >= %s)
-                    or (d.status = 'CLAIMED' and d.claimed_at > now() - interval '5 minutes')
+                    or (d.status = 'FAILED' and d.next_retry_at is not null and d.next_retry_at > %s)
                   )
               )
             order by t.deadline_at asc, t.task_id asc
             limit %s
         """
         with self._connect() as conn, conn.cursor() as cur:
-            cur.execute(sql, (MAX_DELIVERY_ATTEMPTS, limit))
+            cur.execute(sql, (now_utc, now_utc, now_utc, MAX_DELIVERY_ATTEMPTS, now_utc, limit))
             rows = cur.fetchall()
         return [
             EligibleTaskRecord(
@@ -247,11 +258,6 @@ class PostgresReminderStore:
                 app_private.email_reminder_deliveries.next_retry_at is null
                 or app_private.email_reminder_deliveries.next_retry_at <= excluded.claimed_at
               )
-              or (
-                app_private.email_reminder_deliveries.status = 'CLAIMED'
-                and app_private.email_reminder_deliveries.claimed_at <= excluded.claimed_at - interval '5 minutes'
-                and app_private.email_reminder_deliveries.attempt_count < %s
-              )
             returning delivery_id
         """
         with self._connect() as conn, conn.cursor() as cur:
@@ -266,21 +272,30 @@ class PostgresReminderStore:
                     now_utc,
                     now_utc,
                     MAX_DELIVERY_ATTEMPTS,
-                    MAX_DELIVERY_ATTEMPTS,
                 ),
             )
             row = cur.fetchone()
             conn.commit()
             return row is not None
 
-    def is_still_eligible(self, reminder: DueReminder, *, now: datetime) -> bool:
+    def revalidate_reminder(
+        self, reminder: DueReminder, *, now: datetime
+    ) -> DueReminder | None:
+        now_utc = now.astimezone(timezone.utc)
         sql = """
             select
-                t.status,
+                t.user_id::text,
+                u.email,
                 (u.email_confirmed_at is not null),
                 coalesce((ns.state -> 'preferences' -> 'email' ->> 'enabled')::boolean, false),
                 coalesce((ns.state -> 'preferences' -> 'email' ->> 'deadline_24h')::boolean, true),
-                coalesce((ns.state -> 'preferences' -> 'email' ->> 'deadline_1h')::boolean, true)
+                coalesce((ns.state -> 'preferences' -> 'email' ->> 'deadline_1h')::boolean, true),
+                t.task_id::text,
+                t.title,
+                t.status,
+                t.deadline_at,
+                t.deadline_precision,
+                t.deadline_date::text
             from app_private.academic_tasks t
             join auth.users u on u.id = t.user_id
             left join app_private.notification_states ns on ns.user_id = t.user_id
@@ -291,15 +306,31 @@ class PostgresReminderStore:
             cur.execute(sql, (reminder.user_id, reminder.task_id))
             row = cur.fetchone()
         if not row:
-            return False
-        status, verified, email_enabled, pref_24h, pref_1h = row
-        if status in ("COMPLETED", "CANCELLED") or not verified or not email_enabled:
-            return False
-        if reminder.threshold == "24h" and not pref_24h:
-            return False
-        if reminder.threshold == "1h" and not pref_1h:
-            return False
-        return True
+            return None
+        rec = EligibleTaskRecord(
+            user_id=row[0],
+            email=row[1],
+            email_verified=bool(row[2]),
+            email_enabled=bool(row[3]),
+            email_deadline_24h=bool(row[4]),
+            email_deadline_1h=bool(row[5]),
+            task_id=row[6],
+            title=row[7],
+            status=row[8],
+            deadline_at=row[9],
+            deadline_precision=row[10],
+            deadline_date=row[11],
+        )
+        due = evaluate_due_reminders([rec], now=now_utc, batch_size=1)
+        if not due:
+            return None
+        fresh = due[0]
+        if (
+            fresh.canonical_deadline != reminder.canonical_deadline
+            or fresh.threshold != reminder.threshold
+        ):
+            return None
+        return fresh
 
     def cancel_delivery(self, reminder_key: str, *, now: datetime) -> None:
         now_utc = now.astimezone(timezone.utc)

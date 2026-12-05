@@ -141,7 +141,7 @@ class DeliveryTrackingTests(unittest.TestCase):
         self.assertEqual(worker.run_once(), 0)
         self.assertEqual(len(provider.sent_payloads), 5)
 
-    def test_stale_claimed_record_recovered_after_5_minutes(self) -> None:
+    def test_stale_claimed_record_not_blindly_reclaimed(self) -> None:
         rec = make_record(task_id="t-stale")
         store = InMemoryReminderStore([rec])
         provider = FakeProvider(["SENT"])
@@ -165,6 +165,22 @@ class DeliveryTrackingTests(unittest.TestCase):
             app_base_url="http://localhost:5173",
             clock=lambda: NOW,
         )
+        self.assertEqual(worker.run_once(), 0)
+        self.assertEqual(store.deliveries[key].status, "CLAIMED")
+        self.assertEqual(len(provider.sent_payloads), 0)
+
+    def test_same_task_receives_24h_and_then_1h_reminder(self) -> None:
+        clock_now = NOW  # 03:00Z, deadline 13:00Z -> 10h away (24h window)
+        store = InMemoryReminderStore([make_record(task_id="t-both")])
+        provider = FakeProvider(["SENT", "SENT"])
+        worker = EmailReminderWorker(
+            store=store,
+            provider=provider,
+            app_base_url="http://localhost:5173",
+            clock=lambda: clock_now,
+        )
         self.assertEqual(worker.run_once(), 1)
-        self.assertEqual(store.deliveries[key].status, "SENT")
-        self.assertEqual(store.deliveries[key].attempt_count, 2)
+        # Advance to 12:30Z (30m before deadline -> 1h window)
+        clock_now = datetime(2026, 12, 5, 12, 30, 0, tzinfo=timezone.utc)
+        self.assertEqual(worker.run_once(), 1)
+        self.assertEqual(len(provider.sent_payloads), 2)
