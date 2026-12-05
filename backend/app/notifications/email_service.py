@@ -61,11 +61,24 @@ class SmtpEmailProvider:
                 status="SENT",
                 provider_message_id=payload.idempotency_key,
             )
-        except (smtplib.SMTPException, OSError, TimeoutError) as exc:
+        except (
+            smtplib.SMTPConnectError,
+            smtplib.SMTPAuthenticationError,
+            smtplib.SMTPRecipientsRefused,
+            smtplib.SMTPSenderRefused,
+            ConnectionRefusedError,
+        ) as exc:
             return EmailDeliveryResult(
                 provider=self.name,
                 status="FAILED",
                 error_code="SMTP_ERROR",
+                error_message=str(exc)[:240],
+            )
+        except (smtplib.SMTPException, TimeoutError, OSError) as exc:
+            return EmailDeliveryResult(
+                provider=self.name,
+                status="AMBIGUOUS",
+                error_code="SMTP_AMBIGUOUS",
                 error_message=str(exc)[:240],
             )
 

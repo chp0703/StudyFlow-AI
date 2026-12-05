@@ -204,6 +204,11 @@ class PostgresReminderStore:
                 from app_private.email_reminder_deliveries d
                 where d.user_id = t.user_id
                   and d.task_id = t.task_id
+                  and d.canonical_deadline = case
+                    when t.deadline_precision = 'DATE' and t.deadline_date is not null
+                      then 'DATE:' || t.deadline_date::text
+                    else 'DT:' || to_char(t.deadline_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"+00:00"')
+                  end
                   and d.threshold = case
                     when t.deadline_at <= %s + interval '1 hour' then '1h'
                     else '24h'

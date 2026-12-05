@@ -62,11 +62,11 @@ class EmailReminderWorker:
         )
         sent_count = 0
         for reminder in due_list:
-            if not self.store.claim_delivery(reminder, now=now):
+            if not self.store.claim_delivery(reminder, now=self.clock()):
                 continue
-            fresh = self.store.revalidate_reminder(reminder, now=now)
+            fresh = self.store.revalidate_reminder(reminder, now=self.clock())
             if fresh is None:
-                self.store.cancel_delivery(reminder.reminder_key, now=now)
+                self.store.cancel_delivery(reminder.reminder_key, now=self.clock())
                 continue
             reminder = fresh
             rendered = render_deadline_reminder_email(
@@ -87,7 +87,9 @@ class EmailReminderWorker:
                     idempotency_key=reminder.reminder_key,
                 )
             )
-            self.store.record_outcome(reminder.reminder_key, result, now=now)
+            self.store.record_outcome(
+                reminder.reminder_key, result, now=self.clock()
+            )
             if result.status == "SENT":
                 sent_count += 1
         return sent_count
