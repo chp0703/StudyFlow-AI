@@ -494,6 +494,14 @@ def main():
         assert interface['attestation_required'] == (not interface['read_only'])
     for key in ('materials', 'material_chunks', 'question_drafts', 'quiz_attempts', 'quiz_responses', 'revision_recommendations'):
         assert data['extensions']['assessment'][key]['schema'] in definitions
+    notifications_api = read('notifications-openapi.yaml')
+    check_refs(notifications_api, notifications_api)
+    assert service['extensions']['notifications']['version'] == data['extensions']['notifications']['version'] == notifications_api['info']['version'] == '1.0.0'
+    assert len(notifications_api['paths']) == 1
+    for interface in service['extensions']['notifications']['internal_interfaces']:
+        assert interface['arguments_schema'] in definitions and interface['result_schema'] in definitions
+        assert interface['llm_callable'] is False
+        assert interface['attestation_required'] == (not interface['read_only'])
     learning_api = read('learning-openapi.yaml')
     check_refs(learning_api, learning_api)
     learning = service['extensions']['learning']

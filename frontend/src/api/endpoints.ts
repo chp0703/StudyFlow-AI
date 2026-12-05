@@ -26,6 +26,7 @@ import type {
   QuizAttemptSubmissionData,
   QuizResponse,
   TopicStatsData,
+  ApiNotificationState,
 } from "./types.ts"
 
 type Read<T> = { data: T }
@@ -76,6 +77,14 @@ export function createEndpoints(client: ApiClient) {
       ),
 
     listTimeWindows: () => allPages<ApiTimeWindow>("/v1/time-windows", {}),
+
+    getNotificationState: () =>
+      client.request<Read<ApiNotificationState>>("GET", "/v1/notification-state"),
+
+    putNotificationState: (state: ApiNotificationState) =>
+      client.request<Read<ApiNotificationState>>("PUT", "/v1/notification-state", {
+        body: state,
+      }),
 
     getPreferences: () =>
       client.request<Read<{
