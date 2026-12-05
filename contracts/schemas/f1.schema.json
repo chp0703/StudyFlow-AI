@@ -16222,6 +16222,26 @@
         },
         "schedule_updates": {
           "type": "boolean"
+        },
+        "email": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "deadline_24h": {
+              "type": "boolean"
+            },
+            "deadline_1h": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "enabled",
+            "deadline_24h",
+            "deadline_1h"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -16231,7 +16251,8 @@
         "deadline_due",
         "deadline_overdue",
         "session_reminder",
-        "schedule_updates"
+        "schedule_updates",
+        "email"
       ],
       "additionalProperties": false
     },

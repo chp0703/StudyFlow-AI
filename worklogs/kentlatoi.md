@@ -385,3 +385,19 @@
 
 **Ghi chú**
 - Vite vẫn cảnh báo bundle JavaScript trên 500 kB; không thay đổi bundle hoặc logic UI trong bản sửa CI này.
+
+
+## 2026-12-05 — Email reminder M1: contract và database preferences
+
+**Mục tiêu:** Mở rộng trạng thái notification hiện có để lưu lựa chọn email reminder độc lập, mặc định opt-in và đồng bộ an toàn với dữ liệu cũ.
+
+**Đã làm**
+- Mở rộng `NotificationPreferences` trong `contracts/schemas/f1.schema.json` với nhóm email riêng: bật/tắt, nhắc trước 24 giờ và trước 1 giờ; cập nhật OpenAPI notification-state.
+- Cập nhật migration contract được sinh tự động và thêm migration tiến lên để giữ tương thích database đã áp dụng contract cũ, cập nhật default và backfill trạng thái người dùng hiện có.
+- Bổ sung pgTAP và backend route tests cho mặc định opt-in, lưu ngưỡng email và từ chối field lạ.
+
+**Kết quả:** Nhánh `feat/email-deadline-reminders`; commit `feat(notifications): persist email reminder preferences`. Chưa chạy được local tests trong môi trường thực thi hiện tại; sẽ xác minh qua CI trước khi kết luận milestone.
+
+**Ghi chú**
+- Commit này chỉ lưu preferences; chưa gửi email, chưa tích hợp provider hoặc background scheduler.
+- Ponytail, RTK và Graphify chưa cài trong môi trường; môi trường không có outbound network để cài đặt. Đã đọc hướng dẫn chính thức và giữ thay đổi theo quy tắc tối giản, kiểm thử và tìm kiếm có mục tiêu.

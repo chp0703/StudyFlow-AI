@@ -13,7 +13,8 @@ from backend.app.api.v1.http import ApiError
 from backend.app.api.v1.routes import Api
 
 PREFS = {"enabled": True, "deadline_24h": True, "deadline_1h": True, "deadline_due": True,
-         "deadline_overdue": True, "session_reminder": True, "schedule_updates": True}
+         "deadline_overdue": True, "session_reminder": True, "schedule_updates": True,
+         "email": {"enabled": False, "deadline_24h": True, "deadline_1h": True}}
 STATE = {"read_ids": ["a"], "dismissed_ids": [], "snoozed": [{"id": "a", "until_ms": 5}],
          "schedule_updates": [], "preferences": PREFS}
 KEY = "notification-key-0001"
@@ -65,7 +66,12 @@ class NotificationStateRoutes(unittest.TestCase):
         self.assertEqual(self.calls, [("put_notification_state", STATE, KEY)])
 
     def test_put_rejects_body_outside_contract(self):
-        for bad in ({**STATE, "extra": 1}, {**STATE, "read_ids": ["x"] * 201}, {k: v for k, v in STATE.items() if k != "preferences"}):
+        for bad in (
+            {**STATE, "extra": 1},
+            {**STATE, "read_ids": ["x"] * 201},
+            {**STATE, "preferences": {**PREFS, "email": {**PREFS["email"], "unknown": True}}},
+            {k: v for k, v in STATE.items() if k != "preferences"},
+        ):
             with self.assertRaises(ApiError):
                 self.run_put(bad)
         self.assertEqual(self.calls, [])
