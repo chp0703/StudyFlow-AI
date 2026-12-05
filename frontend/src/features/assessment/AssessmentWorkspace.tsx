@@ -222,6 +222,9 @@ export default function AssessmentWorkspace({
     decision?: "APPROVE" | "REJECT"
   } | null>(null)
   const current = material?.material
+  const materialIdRef = useRef(current?.material_id)
+  materialIdRef.current = current?.material_id
+  const seenSharedIds = useRef(new Set<string>())
   const verified = current
     ? eligibleQuestions(questions, current.material_id)
     : []
@@ -344,7 +347,22 @@ export default function AssessmentWorkspace({
   const refreshSharedMaterials = useCallback(async () => {
     setSharedLoading(true)
     try {
-      setSharedMaterials(await api.listLearningMaterials())
+      const list = await api.listLearningMaterials()
+      setSharedMaterials(list)
+      // Reset only if the library listed it before: >50-page materials never appear there.
+      const id = materialIdRef.current
+      const ids = new Set(list.map((item) => item.material_id))
+      const vanished = id && seenSharedIds.current.has(id) && !ids.has(id)
+      seenSharedIds.current = ids
+      if (vanished) {
+        setMaterial(null)
+        setQuestions([])
+        setDrafts([])
+        setReference(null)
+        setAttempt(null)
+        setResult(null)
+        setStage("materials")
+      }
     } catch {
       // Shared library listing is best-effort so direct upload remains usable.
     } finally {
@@ -396,6 +414,14 @@ export default function AssessmentWorkspace({
       applyLoadedMaterial(detail.data, list)
       setNotice("Đã nạp tài liệu từ thư viện dùng chung.")
     })
+  }
+
+  async function deleteSharedMaterial(materialId: string, key: string) {
+    await api.deleteLearningMaterial(materialId, key)
+    onSharedMaterialsChanged?.()
+    // Refresh also resets the current-material box if it was the deleted one.
+    await refreshSharedMaterials()
+    setNotice("Đã xoá tài liệu khỏi thư viện dùng chung.")
   }
 
   function selectFile(nextFile: File | null) {
@@ -516,11 +542,13 @@ export default function AssessmentWorkspace({
         crypto.randomUUID(),
       )
       applyLoadedMaterial(response.data, [])
+      setFile(null)
+      setTopic("")
       let syncNote = ""
       if (response.data.material.status === "READY") {
         if (
           file.size <= 50 * 1024 * 1024 &&
-          response.data.material.page_count <= 50
+          response.data.material.page_count <= 100
         ) {
           try {
             await api.uploadLearningMaterial(
@@ -539,7 +567,7 @@ export default function AssessmentWorkspace({
           }
         } else {
           syncNote =
-            " (tài liệu vượt giới hạn 50 trang của Học cùng AI nên chỉ dùng tại Đánh giá kiến thức)."
+            " (tài liệu vượt giới hạn 100 trang của Học cùng AI nên chỉ dùng tại Đánh giá kiến thức)."
         }
       }
       setNotice(
@@ -1150,6 +1178,7 @@ export default function AssessmentWorkspace({
               busy={Boolean(busy)}
               onRefresh={() => void refreshSharedMaterials()}
               onSelect={selectSharedMaterial}
+              onDelete={deleteSharedMaterial}
             />
           </Card>
 

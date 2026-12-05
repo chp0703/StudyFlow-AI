@@ -1146,3 +1146,19 @@
 **Ghi chú**
 
 - Chưa kiểm tra bằng trình duyệt (portal popup, điều hướng mobile, CSS).
+
+## 2026-12-05 — Nâng trần trang Học cùng AI lên 100 và sửa thư viện dùng chung ở Đánh giá
+
+**Mục tiêu:** tài liệu thưa chữ trên 50 trang (vd. 57 trang) không còn bị loại khỏi thư viện dùng chung; giới hạn thực vẫn là 200.000 ký tự và 50 MiB. Đồng thời sửa các lỗi hiển thị ở trang Đánh giá sau khi tải/xóa tài liệu.
+
+**Đã làm**
+- DB: migration `202612050001_learning_page_limit.sql` đổi `materials_learning_limits` từ `page_count <= 50` sang `<= 100`.
+- Backend: `MAX_PAGES = 100` trong `backend/app/learning/indexing.py`; thêm test `TestPageCeiling` bảo đảm khớp trần của `assessment/materials.py`.
+- Frontend: `AssessmentWorkspace.tsx` đồng bộ sang Học cùng AI khi `page_count <= 100`, xóa ô tệp/chủ đề sau khi tải xong, tự reset hộp "Tài liệu hiện tại" khi tài liệu bị xóa khỏi thư viện; `SharedMaterialsPicker.tsx` thêm nút Xóa (có hộp xác nhận) cho từng tài liệu; cập nhật chuỗi giới hạn trong `MaterialsCard.tsx`, `learningApi.ts`.
+- Docs: `contracts/LEARNING.md` ghi 100 trang.
+
+**Kết quả:** nhánh `feat/learning-page-limit`; `backend/tests/unit` 288/288 pass, `tsc --noEmit` pass, FE Node tests learning + assessment 52/52 pass; migration đã áp lên DB local bằng `supabase migration up`; PDF thử 57 và 100 trang qua kiểm tra trang, 101 trang bị từ chối.
+
+**Ghi chú**
+- Chưa chạy `supabase db reset` / `supabase test db` (pgTAP) và chưa thử tải lên end-to-end bằng trình duyệt: máy local chưa cài `sentence-transformers` nên bước embedding báo `INDEX_UNAVAILABLE`.
+- `contracts/LEARNING.md` vẫn ghi "5 MiB" trong khi code là 50 MiB (đã có từ trước, chưa sửa).
