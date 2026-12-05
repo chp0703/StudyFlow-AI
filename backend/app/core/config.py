@@ -38,6 +38,16 @@ class Settings:
     learning_max_tokens: int = 2048
     learning_max_response_bytes: int = 64 * 1024
     learning_context_recent_turns: int = 6
+    email_reminders_enabled: bool = False
+    email_provider: str = "smtp"
+    email_from: str = "StudyFlow AI <noreply@studyflow.local>"
+    email_smtp_host: str = "127.0.0.1"
+    email_smtp_port: int = 54325
+    resend_api_key: str = ""
+    email_database_url: str = ""
+    app_base_url: str = "http://localhost:5173"
+    email_worker_interval_seconds: int = 120
+    email_worker_batch_size: int = 50
 
     def __post_init__(self):
         if not self.supabase_url.startswith(("https://", "http://127.0.0.1", "http://localhost")):
@@ -106,4 +116,14 @@ class Settings:
             learning_max_tokens=int(env.get("LEARNING_MAX_TOKENS", "2048")),
             learning_max_response_bytes=int(env.get("LEARNING_MAX_RESPONSE_BYTES", str(64 * 1024))),
             learning_context_recent_turns=int(env.get("LEARNING_CONTEXT_RECENT_TURNS", "6")),
+            email_reminders_enabled=env.get("EMAIL_REMINDERS_ENABLED", "false").lower() == "true",
+            email_provider=env.get("EMAIL_PROVIDER", "smtp").lower(),
+            email_from=env.get("EMAIL_FROM", "StudyFlow AI <noreply@studyflow.local>"),
+            email_smtp_host=env.get("EMAIL_SMTP_HOST", "127.0.0.1"),
+            email_smtp_port=int(env.get("EMAIL_SMTP_PORT", "54325")),
+            resend_api_key=env.get("RESEND_API_KEY", ""),
+            email_database_url=env.get("EMAIL_DATABASE_URL") or env.get("DATABASE_URL", ""),
+            app_base_url=env.get("APP_BASE_URL", "http://localhost:5173"),
+            email_worker_interval_seconds=int(env.get("EMAIL_WORKER_INTERVAL_SECONDS", "120")),
+            email_worker_batch_size=int(env.get("EMAIL_WORKER_BATCH_SIZE", "50")),
         )

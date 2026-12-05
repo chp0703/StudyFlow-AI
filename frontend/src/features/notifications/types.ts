@@ -56,4 +56,9 @@ export type NotificationPreferences = {
   deadlineOverdue: boolean
   sessionReminder: boolean
   scheduleUpdates: boolean
+  email: {
+    enabled: boolean
+    deadline24h: boolean
+    deadline1h: boolean
+  }
 }

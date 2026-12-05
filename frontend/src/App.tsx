@@ -1255,6 +1255,8 @@ export default function App() {
           onChangeSidebarDefault={handleChangeSidebarDefault}
           notificationPrefs={notif.preferences}
           onUpdateNotificationPrefs={notif.updatePreferences}
+          notificationEmail={email}
+          notificationEmailVerified={Boolean(session?.user.email_confirmed_at)}
           onReloadServer={server.reload}
           onClose={() => setModal("")}
         />

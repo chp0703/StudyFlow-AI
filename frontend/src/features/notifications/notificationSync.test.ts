@@ -34,7 +34,11 @@ const filled: NotificationPersistedState = {
 }
 
 test("state round-trips through the API shape", () => {
-  const prefs = { ...DEFAULT_NOTIFICATION_PREFERENCES, deadline1h: false }
+  const prefs = {
+    ...DEFAULT_NOTIFICATION_PREFERENCES,
+    deadline1h: false,
+    email: { enabled: true, deadline24h: false, deadline1h: true },
+  }
   const back = fromApiState(toApiState(filled, prefs))
   assert.deepEqual(back.state, filled)
   assert.deepEqual(back.preferences, prefs)

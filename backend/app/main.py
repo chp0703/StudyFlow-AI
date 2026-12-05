@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 import httpx
@@ -17,6 +18,9 @@ from .nlu.extractor import DeepSeekExtractor, UnavailableExtractor
 from .ingestion.service import SourceExtractor
 from .assessment.questions import DeepSeekQuestionGenerator
 from .learning.answer import DeepSeekLearningModel
+from .notifications.delivery_store import PostgresReminderStore
+from .notifications.email_service import ResendEmailProvider, SmtpEmailProvider
+from .notifications.worker import EmailReminderWorker
 
 
 def create_app(settings: Settings | None = None, *, rpc_transport: httpx.BaseTransport | None = None,
@@ -25,7 +29,42 @@ def create_app(settings: Settings | None = None, *, rpc_transport: httpx.BaseTra
                learning_embedder=None, learning_model=None) -> FastAPI:
     settings = settings or Settings.from_env()
     clock = clock or (lambda: datetime.now(timezone.utc))
-    app = FastAPI(title="StudyFlow F1 API", docs_url=None, redoc_url=None, openapi_url=None)
+
+    worker: EmailReminderWorker | None = None
+    if settings.email_reminders_enabled and settings.email_database_url:
+        provider = (
+            ResendEmailProvider(settings.resend_api_key, settings.email_from)
+            if settings.email_provider == "resend"
+            else SmtpEmailProvider(
+                settings.email_smtp_host, settings.email_smtp_port, settings.email_from
+            )
+        )
+        worker = EmailReminderWorker(
+            store=PostgresReminderStore(settings.email_database_url),
+            provider=provider,
+            app_base_url=settings.app_base_url,
+            interval_seconds=settings.email_worker_interval_seconds,
+            batch_size=settings.email_worker_batch_size,
+            clock=clock,
+        )
+
+    @asynccontextmanager
+    async def _lifespan(_app: FastAPI):
+        if worker is not None:
+            worker.start()
+        try:
+            yield
+        finally:
+            if worker is not None:
+                worker.stop()
+
+    app = FastAPI(
+        title="StudyFlow F1 API",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        lifespan=_lifespan,
+    )
     if extractor is None:
         extractor = (DeepSeekExtractor(settings.deepseek_base_url, settings.deepseek_api_key, settings.deepseek_model, llm_transport)
                      if settings.deepseek_api_key else UnavailableExtractor())
@@ -63,7 +102,7 @@ def create_app(settings: Settings | None = None, *, rpc_transport: httpx.BaseTra
         return fallback_response(request, exc.status_code)
 
     app.add_middleware(
-        CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Idempotency-Key", "Content-Type"],
         expose_headers=["X-Request-ID", "Idempotency-Replayed", "Retry-After"], max_age=600)
     return app

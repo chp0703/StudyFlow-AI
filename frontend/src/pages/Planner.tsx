@@ -932,6 +932,28 @@ export default function Planner({
           onRetryRevisionScheduling={onRetryRevisionScheduling}
           onScheduleTask={onScheduleTask}
           focusedTaskId={focusedTaskId}
+          onUpdateTask={async (task, patch) => {
+            if (apiEnabled) {
+              if (!task.version) throw new Error("Thiếu phiên bản công việc. Hãy tải lại trang.")
+              try {
+                const result = await api.updateTask(task.id, task.version, patch)
+                await reload()
+                notify?.(result.data.schedule_conflicts.length ? `Đã lưu. Có ${result.data.schedule_conflicts.length} buổi học cần xem lại.` : "Đã cập nhật công việc.")
+              } catch (err) { throw new Error(errorText(err)) }
+              return
+            }
+            setTasks((current) => current.map((item) => item.id === task.id ? {
+              ...item,
+              title: typeof patch.title === "string" ? patch.title : item.title,
+              description: "description" in patch ? patch.description as string | null : item.description,
+              effort: typeof patch.estimated_minutes === "number" ? patch.estimated_minutes : item.effort,
+              priority: typeof patch.priority === "number" ? patch.priority as 0.1 | 0.5 | 1 : item.priority,
+              color: typeof patch.color === "string" ? patch.color : item.color,
+              status: typeof patch.status === "string" ? patch.status as Task["status"] : item.status,
+              done: patch.status === "COMPLETED" ? true : patch.status ? false : item.done,
+            } : item))
+            notify?.("Đã cập nhật công việc minh họa.")
+          }}
           onDeleteTask={async (taskId) => {
             if (apiEnabled) {
               try {

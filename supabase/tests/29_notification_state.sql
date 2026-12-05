@@ -56,9 +56,11 @@ insert into auth.users(id) values ('d6660000-0000-4000-8000-000000000001'), ('d6
 insert into app_private.rpc_attestation_keys(key_id, key_material, not_before, not_after)
 values ('n-test-key', decode(repeat('55', 32), 'hex'), clock_timestamp() - interval '1 hour', clock_timestamp() + interval '1 hour');
 
-create function pg_temp.prefs(enabled boolean default true) returns jsonb language sql as $$
+create function pg_temp.prefs(enabled boolean default true, email_enabled boolean default false,
+    email_24h boolean default true, email_1h boolean default true) returns jsonb language sql as $$
     select jsonb_build_object('enabled', enabled, 'deadline_24h', true, 'deadline_1h', true, 'deadline_due', true,
-        'deadline_overdue', true, 'session_reminder', true, 'schedule_updates', true)
+        'deadline_overdue', true, 'session_reminder', true, 'schedule_updates', true,
+        'email', jsonb_build_object('enabled', email_enabled, 'deadline_24h', email_24h, 'deadline_1h', email_1h))
 $$;
 
 create function pg_temp.upd(id text, ts bigint) returns jsonb language sql as $$
@@ -68,6 +70,10 @@ $$;
 -- 1. A new user reads the default state.
 select is(pg_temp.n_call('get_notification_state', '{}'::jsonb, 'd6660000-0000-4000-8000-000000000001') #>> '{data,preferences,enabled}',
     'true', 'a new user gets the default preferences');
+select is(pg_temp.n_call('get_notification_state', '{}'::jsonb, 'd6660000-0000-4000-8000-000000000001') #>> '{data,preferences,email,enabled}',
+    'false', 'email reminders are opt-in by default');
+select is(pg_temp.n_call('get_notification_state', '{}'::jsonb, 'd6660000-0000-4000-8000-000000000001') #>> '{data,preferences,email,deadline_24h}',
+    'true', 'the 24-hour email reminder threshold is enabled by default');
 
 -- 2. A write is stored as sent and read back by the same user.
 select is(pg_temp.n_call('put_notification_state', jsonb_build_object(
@@ -78,6 +84,15 @@ select is(pg_temp.n_call('put_notification_state', jsonb_build_object(
     'COMMITTED', 'put commits');
 select is(pg_temp.n_call('get_notification_state', '{}'::jsonb, 'd6660000-0000-4000-8000-000000000001') #> '{data,read_ids}',
     '["a","b"]'::jsonb, 'get returns what was stored');
+select is(pg_temp.n_call('put_notification_state', jsonb_build_object(
+        'read_ids', '[]'::jsonb, 'dismissed_ids', '[]'::jsonb, 'snoozed', '[]'::jsonb,
+        'schedule_updates', '[]'::jsonb, 'preferences', pg_temp.prefs(true, true, false, true)),
+        'd6660000-0000-4000-8000-000000000001') ->> 'outcome',
+    'COMMITTED', 'email reminder preferences can be saved independently');
+select is(pg_temp.n_call('get_notification_state', '{}'::jsonb, 'd6660000-0000-4000-8000-000000000001') #>> '{data,preferences,email,enabled}',
+    'true', 'email reminder opt-in is persisted');
+select is(pg_temp.n_call('get_notification_state', '{}'::jsonb, 'd6660000-0000-4000-8000-000000000001') #>> '{data,preferences,email,deadline_24h}',
+    'false', 'email reminder thresholds are persisted');
 
 -- 3. A later write replaces the whole document, so removals propagate (e.g. mark unread, undo dismiss).
 create temporary table n_res as select pg_temp.n_call('put_notification_state', jsonb_build_object(

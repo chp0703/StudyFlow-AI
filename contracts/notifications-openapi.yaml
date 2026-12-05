@@ -3,7 +3,7 @@
   "info": {
     "title": "StudyFlow Notification State",
     "version": "1.0.0",
-    "description": "Additive extension. JWT required; stores only the caller's own read/dismissed/snoozed state and preferences. Notifications themselves are derived client-side."
+    "description": "Additive extension. JWT required; stores only the caller's own read/dismissed/snoozed state, in-app preferences, and opt-in email reminder preferences. Notification items are derived client-side; email delivery is handled by a separate service."
   },
   "security": [
     {

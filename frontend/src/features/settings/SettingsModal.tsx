@@ -105,6 +105,8 @@ export default function SettingsModal({
   onChangeSidebarDefault,
   notificationPrefs,
   onUpdateNotificationPrefs,
+  notificationEmail = "",
+  notificationEmailVerified = false,
   onReloadServer,
   onClose,
 }: {
@@ -117,6 +119,8 @@ export default function SettingsModal({
   onChangeSidebarDefault: (open: boolean) => void
   notificationPrefs: NotificationPreferences
   onUpdateNotificationPrefs: (next: NotificationPreferences) => void
+  notificationEmail?: string
+  notificationEmailVerified?: boolean
   onReloadServer: () => Promise<void>
   onClose: () => void
 }) {
@@ -227,6 +231,17 @@ export default function SettingsModal({
     onUpdateNotificationPrefs({
       ...notificationPrefs,
       [key]: value,
+    })
+    flashSaved()
+  }
+
+  const setEmailPref = (
+    key: keyof NotificationPreferences["email"],
+    value: boolean,
+  ) => {
+    onUpdateNotificationPrefs({
+      ...notificationPrefs,
+      email: { ...notificationPrefs.email, [key]: value },
     })
     flashSaved()
   }
@@ -387,6 +402,37 @@ export default function SettingsModal({
                   disabled={!notificationPrefs.enabled}
                   onChange={(v) => setPref("scheduleUpdates", v)}
                 />
+                <div className="settings-divider" />
+                <div className="settings-group">
+                  <h4>Nhắc deadline qua email</h4>
+                  <p className="settings-note">
+                    {notificationEmailVerified
+                      ? `Email nhận thông báo: ${notificationEmail}`
+                      : "Cần đăng nhập bằng email đã xác minh để bật nhắc deadline qua email."}
+                  </p>
+                  <ToggleRow
+                    id="notif-email-enabled"
+                    label="Bật email nhắc deadline"
+                    description="Hoạt động độc lập với thông báo trong ứng dụng."
+                    checked={notificationPrefs.email.enabled}
+                    disabled={!apiEnabled || !notificationEmailVerified}
+                    onChange={(v) => setEmailPref("enabled", v)}
+                  />
+                  <ToggleRow
+                    id="notif-email-24h"
+                    label="Gửi email trước deadline 24 giờ"
+                    checked={notificationPrefs.email.deadline24h}
+                    disabled={!apiEnabled || !notificationEmailVerified || !notificationPrefs.email.enabled}
+                    onChange={(v) => setEmailPref("deadline24h", v)}
+                  />
+                  <ToggleRow
+                    id="notif-email-1h"
+                    label="Gửi email trước deadline 1 giờ"
+                    checked={notificationPrefs.email.deadline1h}
+                    disabled={!apiEnabled || !notificationEmailVerified || !notificationPrefs.email.enabled}
+                    onChange={(v) => setEmailPref("deadline1h", v)}
+                  />
+                </div>
               </div>
             )}
 

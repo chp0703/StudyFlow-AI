@@ -45,6 +45,11 @@ export function toApiState(
       deadline_overdue: prefs.deadlineOverdue,
       session_reminder: prefs.sessionReminder,
       schedule_updates: prefs.scheduleUpdates,
+      email: {
+        enabled: prefs.email.enabled,
+        deadline_24h: prefs.email.deadline24h,
+        deadline_1h: prefs.email.deadline1h,
+      },
     },
   }
 }
@@ -82,6 +87,11 @@ export function fromApiState(api: ApiNotificationState): NotificationSnapshot {
       deadlineOverdue: p.deadline_overdue,
       sessionReminder: p.session_reminder,
       scheduleUpdates: p.schedule_updates,
+      email: {
+        enabled: p.email.enabled,
+        deadline24h: p.email.deadline_24h,
+        deadline1h: p.email.deadline_1h,
+      },
     },
   }
 }

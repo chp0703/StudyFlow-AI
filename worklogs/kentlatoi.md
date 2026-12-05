@@ -385,3 +385,178 @@
 
 **Ghi chú**
 - Vite vẫn cảnh báo bundle JavaScript trên 500 kB; không thay đổi bundle hoặc logic UI trong bản sửa CI này.
+
+
+## 2026-12-05 — Email reminder M1: contract và database preferences
+
+**Mục tiêu:** Mở rộng trạng thái notification hiện có để lưu lựa chọn email reminder độc lập, mặc định opt-in và đồng bộ an toàn với dữ liệu cũ.
+
+**Đã làm**
+- Mở rộng `NotificationPreferences` trong `contracts/schemas/f1.schema.json` với nhóm email riêng: bật/tắt, nhắc trước 24 giờ và trước 1 giờ; cập nhật OpenAPI notification-state.
+- Cập nhật migration contract được sinh tự động và thêm migration tiến lên để giữ tương thích database đã áp dụng contract cũ, cập nhật default và backfill trạng thái người dùng hiện có.
+- Bổ sung pgTAP và backend route tests cho mặc định opt-in, lưu ngưỡng email và từ chối field lạ.
+
+**Kết quả:** Nhánh `feat/email-deadline-reminders`; commit `feat(notifications): persist email reminder preferences`. Chưa chạy được local tests trong môi trường thực thi hiện tại; sẽ xác minh qua CI trước khi kết luận milestone.
+
+**Ghi chú**
+- Commit này chỉ lưu preferences; chưa gửi email, chưa tích hợp provider hoặc background scheduler.
+- Ponytail, RTK và Graphify chưa cài trong môi trường; môi trường không có outbound network để cài đặt. Đã đọc hướng dẫn chính thức và giữ thay đổi theo quy tắc tối giản, kiểm thử và tìm kiếm có mục tiêu.
+
+
+## 2026-12-05 — Email reminder M1: frontend preferences và Settings
+
+**Mục tiêu:** Cho người dùng cấu hình email reminder độc lập trong Settings và đồng bộ lựa chọn với Notification State API.
+
+**Đã làm**
+- Mở rộng `NotificationPreferences`, API DTO, localStorage migration và mapper đồng bộ server cho ba tùy chọn email; mặc định tắt email reminder.
+- Thêm nhóm cài đặt email deadline 24 giờ/1 giờ trong `SettingsModal`; hiển thị email tài khoản, chỉ cho bật khi API mode và email đã xác minh.
+- Bổ sung kiểm thử round-trip preferences email qua API shape.
+
+**Kết quả:** Nhánh `feat/email-deadline-reminders`; đã kiểm tra diff tĩnh và định dạng whitespace. Chưa chạy TypeScript, Node tests hoặc Vite build do môi trường không có checkout/dependencies.
+
+**Ghi chú**
+- Giao diện chỉ lưu preferences; chưa có provider gửi email hoặc background scheduler.
+
+
+## 2026-12-05 — Email reminder M1: contract documentation and Settings feedback
+
+**Mục tiêu:** Đồng bộ tài liệu contract và bảo đảm người dùng nhận phản hồi khi đổi tùy chọn email.
+
+**Đã làm**
+- Giữ phiên bản extension notifications `1.0.0` theo invariant trong `contracts/check_contract.py`; mô tả phần email opt-in trong `contracts/README.md`.
+- Dùng chung phản hồi lưu tùy chọn trong `SettingsModal` cho các công tắc email.
+
+**Kết quả:** Nhánh `feat/email-deadline-reminders`; commit `docs(notifications): document email reminder preferences`.
+
+**Ghi chú**
+- Chưa chạy contract checker hoặc frontend tests tại môi trường này.
+
+### Email Deadline Reminder Implementation (M2–M5)
+- **M2 (`ee8ccb8`)**: Added deterministic Vietnamese HTML & plain-text email templates (`backend/app/notifications/templates.py`) and SMTP/Resend delivery providers (`backend/app/notifications/email_service.py`) with HTML escaping, `Asia/Ho_Chi_Minh` formatting, and `Idempotency-Key` support (`7/7` unit tests passed).
+- **M3 (`3402671`)**: Added server-side deadline reminder eligibility evaluator (`backend/app/notifications/scheduler.py`) and periodic background worker (`backend/app/notifications/worker.py`) handling `DATE`/`DATETIME` deadlines, coalescing 24h/1h thresholds, and excluding completed/cancelled/unverified/disabled tasks (`4/4` unit tests passed).
+- **M4 (`f948a8c`)**: Added `supabase/migrations/202612050004_email_delivery_tracking.sql` (`email_reminder_deliveries` with `reminder_key` uniqueness and RLS enabled) and `backend/app/notifications/delivery_store.py` for atomic claim, bounded retries with exponential backoff, and ambiguous response deduplication (`3/3` unit tests passed).
+- **M5**: Verified `contracts/check_contract.py` (PASS), `generate_contract_schema_migration.py --check` (up to date), `backend/tests/unit` (`306/306` OK), frontend `tsc --noEmit`, `vite build`, and `node --test` (`200/200` OK).
+
+### Email Deadline Reminder Corrective Fixes (FIX-01–FIX-05)
+- **FIX-01 (`fd38ac7`)**: Moved `email_reminder_deliveries` to `app_private` with composite FK `(user_id, task_id)` -> `app_private.academic_tasks(user_id, task_id)`, `FORCE ROW LEVEL SECURITY`, `REVOKE ALL` from `public`/`anon`/`authenticated`, `service_role` grant, and pgTAP `supabase/tests/30_email_delivery_tracking.sql`.
+- **FIX-02 (`03b6283`)**: Implemented `PostgresReminderStore` in `backend/app/notifications/delivery_store.py` with atomic `INSERT ... ON CONFLICT DO UPDATE` claim, bounded retries, backoff, and `AMBIGUOUS` deduplication; installed `psycopg[binary]` in `.venv`.
+- **FIX-03 (`39045ad`)**: Wired `EmailReminderWorker` into FastAPI `lifespan` in `backend/app/main.py` and added `EMAIL_REMINDERS_ENABLED` (default `false`) + SMTP/Resend settings in `backend/app/core/config.py`.
+- **FIX-04 (`549f34b`)**: Aligned `DATE` deadline resolution to next-day midnight in `Asia/Ho_Chi_Minh` and updated Vietnamese template formatting.
+- **FIX-05**: Verified `contracts/check_contract.py` (PASS), `generate_contract_schema_migration.py --check` (up to date), `backend/tests/unit` (`306/306` OK), frontend `tsc --noEmit`, `vite build`, and `node --test` (`200/200` OK).
+
+### Email Deadline Reminder Corrective Round 2 (BUG-01–BUG-05)
+- **BUG-01 (`e1ff3a1`)**: Corrected `app_private.user_notification_states` → `app_private.notification_states` in `backend/app/notifications/delivery_store.py`.
+- **BUG-02 (`33c3e09`)**: Pinned `psycopg[binary]==3.3.9` in `backend/requirements.txt`.
+- **BUG-03 / BUG-04 / BUG-05 (`d5340fa`)**: Added pre-send `is_still_eligible` revalidation + `cancel_delivery` in `worker.py`/`delivery_store.py`, excluded already-processed/exhausted deliveries from `list_eligible_tasks` to prevent batch starvation, and added 5-minute stale `CLAIMED` recovery (`308/308` backend unit tests OK, `200/200` frontend tests OK).
+
+### Email Deadline Reminder Final Integration Gate (FIX-A–FIX-D)
+- **FIX-A (`562a310`)**: Fixed `pg_temp.prefs` dollar-quote delimiters (`$` → `$$`) in `supabase/tests/29_notification_state.sql`.
+- **FIX-B / FIX-C / FIX-D (`4e5a7df`)**: Deduplicated by reminder identity (`threshold` + `canonical_deadline`) instead of task, added `revalidate_reminder()` with fresh DB data before sending, and removed automatic stale `CLAIMED` reclamation to prevent duplicate SMTP sends (`309/309` backend unit tests OK, `200/200` frontend tests OK).
+
+### Email Deadline Reminder Live Runtime Acceptance
+- Applied pending migrations (`202612050001`–`202612050004`) to local Supabase (`127.0.0.1:54322`) via `supabase migration up --local` without resetting the database.
+- Ran `supabase test db supabase/tests/30_email_delivery_tracking.sql`: **6/6 PASS** (table placement, `reminder_key` uniqueness, RLS + `FORCE ROW LEVEL SECURITY`, `anon`/`authenticated` denial, `service_role` grant).
+- Added and ran `backend/tests/integration/test_email_reminder_e2e.py` against real PostgreSQL 15.20 and live Mailpit (`axllent/mailpit` on `127.0.0.1:11025`/`18025`): **1/1 PASS** (verified 24h email arrival, worker restart with 0 duplicates, 1h email arrival with 2 concurrent workers sending exactly 1 email, and 2 `SENT` rows in `app_private.email_reminder_deliveries`).
+
+### Email Deadline Reminder Final Acceptance & Test Hardening
+- **`812ad44`**: Hardened `backend/tests/integration/test_email_reminder_e2e.py` to require explicit `TEST_DATABASE_URL`, `TEST_SMTP_HOST`, `TEST_SMTP_PORT`, and `TEST_MAILPIT_API`, removed in-test migration execution, and added opt-out / `COMPLETED` task exclusion tests.
+- **`ea20617`**: Added `docs/deployment/email-reminders.md` documenting environment variables, local Mailpit verification, and always-on worker hosting requirements.
+- Verified `contracts/check_contract.py` (PASS), `generate_contract_schema_migration.py --check` (up to date), `backend/tests/unit` (`309/309` OK), frontend `tsc --noEmit`, `vite build`, and `node --test` (`200/200` OK).
+
+### Email Deadline Reminder Release Gate (P0-01, P1-01)
+- **`c266314`**: Configured `studyflow-ci-mailpit` (`axllent/mailpit:latest`) and explicit `TEST_DATABASE_URL`/`TEST_SMTP_HOST`/`TEST_SMTP_PORT`/`TEST_MAILPIT_API` in `.github/workflows/database-tests.yml` so `test_email_reminder_e2e.py` runs mandatorily in CI.
+- **`0b9ca1b`**: Added deadline rescheduling E2E verification to `backend/tests/integration/test_email_reminder_e2e.py` and clarified isolated Supabase/Mailpit setup in `docs/deployment/email-reminders.md`.
+- Fixed `test_reschedule_opt_out_and_completed_exclusion` (`remaining_minutes = 0` for `COMPLETED` + fresh unsent deadlines for opt-out/completion): **2/2** live PostgreSQL + Mailpit E2E tests PASS.
+- **Automatic FastAPI Lifespan Worker Acceptance**: Started real `uvicorn backend.app.main:create_app --factory` with `EMAIL_REMINDERS_ENABLED=true` against local PostgreSQL + Mailpit (`127.0.0.1:11025`/`18025`), verified automatic 24h email delivery (`[StudyFlow AI] Deadline ngày mai: Lifespan Worker E2E Task`), restarted the `uvicorn` process, and confirmed `1` Mailpit message and `[('24h', 'SENT', 1)]` in `app_private.email_reminder_deliveries` (0 duplicates).
+- **BUG-UI-01**: Fixed `.settings-shell` (`grid-template-rows: minmax(0, 1fr)`, explicit `height`) and `.settings-content` (`overflow: hidden`) in `frontend/src/styles/settings.css` so `.settings-panel` scrolls vertically on desktop and mobile (`tsc --noEmit`, `vite build`, `200/200` frontend tests PASS).
+- **BUG-FUNC-01**: Diagnosed `GET/PUT /v1/notification-state` returning `422 INVALID_PARAMETER` on upgraded local DBs (`GetNotificationStateArguments` and `NotificationStateData` were missing from `app_private.contract_defs()`). Added forward migration `supabase/migrations/202612050005_notification_state_contract_defs.sql` and verified `GET` → `PUT` (`200 COMMITTED`) → `GET` persists `email: {'enabled': True, 'deadline_1h': False, 'deadline_24h': True}`.
+- Added forward migration `supabase/migrations/202612050006_exact_notification_contract_defs.sql` with exact `GetNotificationStateArguments`, `NotificationStateData`, `NotificationPreferences`, `NotificationScheduleUpdate`, and `NotificationSnooze` definitions from `contracts/schemas/f1.schema.json`: `supabase test db` passed `29_notification_state.sql` (`18/18`) and `30_email_delivery_tracking.sql` (`6/6`).
+
+## 2026-12-05 — M6 confirmed task contract and database lifecycle
+
+**Mục tiêu:** Bổ sung contract và RPC an toàn để sửa task đã xác nhận và chuyển trạng thái tường minh.
+
+**Đã làm**
+- Thêm `UpdateTaskArguments/Result`, OpenAPI `PATCH /v1/tasks/{task_id}`, contract service và migration contract tiến lên.
+- Thêm `app_api.update_task` với attestation, ownership/RLS, expected version, idempotency, workload preservation, terminal cancellation, schedule revision và stale proposal handling.
+- Thêm pgTAP `31_task_management.sql` và cập nhật RPC boundary allowlist.
+
+**Kết quả:** PR #97, nhánh `feat/email-deadline-reminders`; contract checker PASS, generated migration check PASS, task pgTAP 11/11 PASS, RPC boundary 80/80 PASS.
+
+**Ghi chú**
+- Clean replay trên database tạm và toàn bộ pgTAP sẽ được ghi ở M11; không dùng `supabase db reset` theo ràng buộc an toàn.
+
+## 2026-12-05 — M7 authenticated academic task management API
+
+**Mục tiêu:** Cung cấp PATCH task xác định qua FastAPI, giữ JWT, attestation, idempotency và optimistic concurrency.
+
+**Đã làm**
+- Thêm `PATCH /v1/tasks/{task_id}` vào API adapter với validation, fingerprint và typed result.
+- Thêm acceptance tests cho signing, version, unknown fields và real-Supabase flow cho edit, isolation, stale version, completion và reopen.
+
+**Kết quả:** PR #97, nhánh `feat/email-deadline-reminders`; FastAPI contract 49/49 PASS, real PostgreSQL HTTP integration 1/1 PASS.
+
+## 2026-12-05 — M8 frontend task management
+
+**Mục tiêu:** Cho phép người dùng sửa và quản lý vòng đời task đã xác nhận từ Planner.
+
+**Đã làm**
+- Thêm Edit Task Modal có dữ liệu sẵn, deadline DATE/DATETIME theo múi giờ Việt Nam, validation, trạng thái lưu và giữ dữ liệu khi API lỗi.
+- Thêm lọc/nhãn TODO, IN_PROGRESS, COMPLETED và điều khiển bắt đầu, hoàn thành, mở lại; chặn gửi trạng thái lặp.
+- Gọi PATCH task thật với expected version rồi tải lại dữ liệu chuẩn từ server; giữ demo mode hoạt động.
+
+**Kết quả:** TypeScript PASS, frontend tests 201/201 PASS, production build PASS; browser smoke desktop và mobile PASS.
+
+## 2026-12-05 — M9 scheduling consistency during task updates
+
+**Mục tiêu:** Giữ lịch đã duyệt nguyên vẹn và phát hiện xung đột khi task thay đổi.
+
+**Đã làm**
+- Chứng minh thay đổi liên quan lịch làm tăng schedule revision và chuyển proposal đang chờ sang STALE.
+- Chứng minh block đã duyệt không bị di chuyển/xóa và được trả về trong `schedule_conflicts` khi nằm ngoài cửa sổ task mới.
+- Thêm race test qua API thật: hai bản cập nhật cùng version chỉ một bản commit, bản còn lại nhận `STALE_ENTITY_VERSION`.
+
+**Kết quả:** task-management pgTAP 14/14 PASS; authenticated real-PostgreSQL concurrency scenario 1/1 PASS.
+
+## 2026-12-05 — M10 email reminders across task lifecycle changes
+
+**Mục tiêu:** Giữ reminder identity/dedup đúng khi task được sửa và chuyển trạng thái.
+
+**Đã làm**
+- Xác minh sửa title/description/priority/color không tạo email mới nếu deadline không đổi.
+- Xác minh đổi deadline tạo đúng một reminder mới; opt-out, COMPLETED và CANCELLED không gửi.
+- Xác minh task mở lại theo canonical deadline hiện tại chỉ gửi một lần; restart và hai worker đồng thời không gửi trùng.
+- Sửa copy 24h thành “Deadline trong 24 giờ tới” và copy 1h mô tả chính xác cửa sổ một giờ trong cả HTML/plain text.
+
+**Kết quả:** reminder unit tests 17/17 PASS; real PostgreSQL + Mailpit lifecycle E2E 2/2 PASS.
+
+## 2026-12-05 — M11 final regression and documentation
+
+**Đã xác minh**
+- Contract checker PASS (274 definitions, 10 API paths); generated contract migration up to date.
+- Backend unit 309/309 PASS; real PostgreSQL/Mailpit integration 42/42 PASS; concurrency 9/9 PASS.
+- Frontend TypeScript PASS, tests 201/201 PASS, production build PASS (còn cảnh báo chunk >500 kB).
+- Browser smoke F1 Planner/Edit Task trên desktop/mobile, F2 Assessment và F3 Daily Learning PASS; F3 hiển thị lỗi kết nối đúng lúc backend chưa chạy, sau đó backend đã được khởi động lại cho QA.
+- PR #97 vẫn Draft; GitHub checks tại HEAD M10 đều SUCCESS (Supabase Preview SKIPPED theo cấu hình).
+
+**Giới hạn có bằng chứng**
+- Full pgTAP trên database phát triển không reset dừng ở ba test legacy do fixture singleton gặp dữ liệu tích lũy (`more than one row returned`). Không reset/xóa dữ liệu theo ràng buộc; các test tập trung mới PASS 14/14 và CI clean replay/full pgTAP PASS.
+- Clean replay cục bộ riêng không thực hiện vì không có stack Supabase tạm độc lập; bằng chứng clean replay đến từ GitHub Actions. Upgrade thật đã chạy tiến lên trên local DB hiện hữu và authenticated integration 42/42 PASS.
+
+## 2026-12-05 — BUG-FUNC-03 task PATCH CORS
+
+**Đã làm**
+- Thêm `PATCH` vào danh sách method của CORSMiddleware, giữ nguyên origin, headers và response headers được expose.
+- Thêm acceptance test cho preflight OPTIONS của task PATCH với Authorization, Content-Type và Idempotency-Key.
+- Restart FastAPI bằng `.env.local` và cấu hình loopback Supabase/Mailpit; xác minh trên browser đăng nhập thật: sửa title, hoàn thành và mở lại task đều thành công.
+
+**Kết quả:** CORS tests 3/3 PASS; backend unit 309/309 PASS; API acceptance 82/82 PASS.
+
+## 2026-12-05 — Simplified task lifecycle controls
+
+**Đã làm**
+- Gỡ nút “Bắt đầu” và icon không còn dùng khỏi TaskPanel; không thay đổi IN_PROGRESS trong types, API, contract, database, filter hoặc status label.
+- Giữ Tìm giờ học, Sửa, Hoàn thành, Xóa và Mở lại; TODO vẫn có thể chuyển thẳng sang COMPLETED.
+- Xác minh browser thật không còn “Bắt đầu”, complete/reopen vẫn gọi PATCH thành công và layout tự co lại đúng.
+
+**Kết quả:** TypeScript PASS; frontend tests 201/201 PASS; production build PASS (cảnh báo chunk >500 kB giữ nguyên).
