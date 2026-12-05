@@ -57,11 +57,11 @@ insert into app_private.rpc_attestation_keys(key_id, key_material, not_before, n
 values ('n-test-key', decode(repeat('55', 32), 'hex'), clock_timestamp() - interval '1 hour', clock_timestamp() + interval '1 hour');
 
 create function pg_temp.prefs(enabled boolean default true, email_enabled boolean default false,
-    email_24h boolean default true, email_1h boolean default true) returns jsonb language sql as $
+    email_24h boolean default true, email_1h boolean default true) returns jsonb language sql as $$
     select jsonb_build_object('enabled', enabled, 'deadline_24h', true, 'deadline_1h', true, 'deadline_due', true,
         'deadline_overdue', true, 'session_reminder', true, 'schedule_updates', true,
         'email', jsonb_build_object('enabled', email_enabled, 'deadline_24h', email_24h, 'deadline_1h', email_1h))
-$;
+$$;
 
 create function pg_temp.upd(id text, ts bigint) returns jsonb language sql as $$
     select jsonb_build_object('id', id, 'title', 'Lịch cập nhật', 'subject', 's', 'detail', 'd', 'timestamp_ms', ts)
