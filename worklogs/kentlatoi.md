@@ -385,3 +385,17 @@
 
 **Ghi chú**
 - Vite vẫn cảnh báo bundle JavaScript trên 500 kB; không thay đổi bundle hoặc logic UI trong bản sửa CI này.
+
+## 2026-12-05 — M6 confirmed task contract and database lifecycle
+
+**Mục tiêu:** Bổ sung contract và RPC an toàn để sửa task đã xác nhận và chuyển trạng thái tường minh.
+
+**Đã làm**
+- Thêm `UpdateTaskArguments/Result`, OpenAPI `PATCH /v1/tasks/{task_id}`, contract service và migration contract tiến lên.
+- Thêm `app_api.update_task` với attestation, ownership/RLS, expected version, idempotency, workload preservation, terminal cancellation, schedule revision và stale proposal handling.
+- Thêm pgTAP `31_task_management.sql` và cập nhật RPC boundary allowlist.
+
+**Kết quả:** Nhánh `feat/academic-task-management`; contract checker PASS, generated migration check PASS, task pgTAP 11/11 PASS, RPC boundary 80/80 PASS.
+
+**Ghi chú**
+- Clean replay trên database tạm và toàn bộ pgTAP sẽ được xác minh lại trên nhánh Planner độc lập; không reset database phát triển hiện có.

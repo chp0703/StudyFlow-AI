@@ -292,6 +292,15 @@
       "result_schema": "checkpoint_workflow_continuationInternalResult"
     },
     {
+      "rpc": "update_task",
+      "arguments_schema": "UpdateTaskArguments",
+      "data_schema": "UpdateTaskData",
+      "read_only": false,
+      "attestation_required": true,
+      "llm_callable": false,
+      "result_schema": "UpdateTaskResult"
+    },
+    {
       "rpc": "delete_task",
       "arguments_schema": "DeleteTaskArguments",
       "data_schema": "DeleteTaskData",
