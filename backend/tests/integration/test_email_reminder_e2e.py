@@ -162,7 +162,7 @@ class EmailReminderPostgresMailpitE2ETests(unittest.TestCase):
 
         msgs = self._mailpit_messages_for_user()
         self.assertEqual(len(msgs), 1)
-        self.assertIn("Deadline ngày mai", msgs[0]["Subject"])
+        self.assertIn("Deadline trong 24 giờ tới", msgs[0]["Subject"])
 
         # 3. Advance into 1h window and run two concurrent workers
         near_now = self.deadline - timedelta(minutes=30)
@@ -214,8 +214,22 @@ class EmailReminderPostgresMailpitE2ETests(unittest.TestCase):
             app_base_url="http://localhost:5173",
             clock=lambda: self.now,
         )
-        # 1. Send original reminder, then reschedule deadline -> permits new reminder
+        # 1. Send original reminder; non-deadline edits retain its identity.
         self.assertEqual(worker.run_once(), 1)
+        with psycopg.connect(DSN) as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                update app_private.academic_tasks
+                set title = 'Tiêu đề đã sửa', description = 'Mô tả đã sửa',
+                    priority = 0.5, color = '#112233'
+                where task_id = %s::uuid
+                """,
+                (self.task_id,),
+            )
+            conn.commit()
+        self.assertEqual(worker.run_once(), 0)
+
+        # 2. A changed canonical deadline permits exactly one new reminder.
         new_deadline = self.now + timedelta(hours=8)
         with psycopg.connect(DSN) as conn, conn.cursor() as cur:
             cur.execute(
@@ -228,8 +242,9 @@ class EmailReminderPostgresMailpitE2ETests(unittest.TestCase):
             )
             conn.commit()
         self.assertEqual(worker.run_once(), 1)
+        self.assertEqual(worker.run_once(), 0)
 
-        # 2. Reschedule to a fresh unsent deadline, then opt-out -> 0 sent
+        # 3. Reschedule to a fresh unsent deadline, then opt-out -> 0 sent.
         opt_out_deadline = self.now + timedelta(hours=9)
         with psycopg.connect(DSN) as conn, conn.cursor() as cur:
             cur.execute(
@@ -251,7 +266,8 @@ class EmailReminderPostgresMailpitE2ETests(unittest.TestCase):
             conn.commit()
         self.assertEqual(worker.run_once(), 0)
 
-        # 3. Re-enable, reschedule to a fresh deadline, and mark COMPLETED (remaining_minutes = 0) -> 0 sent
+        # 4. Re-enable, reschedule, and complete -> no reminder. Reopening the
+        # same canonical deadline follows normal dedup and sends only once.
         completed_deadline = self.now + timedelta(hours=7)
         with psycopg.connect(DSN) as conn, conn.cursor() as cur:
             cur.execute(
@@ -274,3 +290,31 @@ class EmailReminderPostgresMailpitE2ETests(unittest.TestCase):
             )
             conn.commit()
         self.assertEqual(worker.run_once(), 0)
+        with psycopg.connect(DSN) as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                update app_private.academic_tasks
+                set status = 'TODO', remaining_minutes = estimated_minutes
+                where task_id = %s::uuid
+                """,
+                (self.task_id,),
+            )
+            conn.commit()
+        self.assertEqual(worker.run_once(), 1)
+        self.assertEqual(worker.run_once(), 0)
+
+        # 5. Cancellation remains terminal for reminder eligibility.
+        cancelled_deadline = self.now + timedelta(hours=6)
+        with psycopg.connect(DSN) as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                update app_private.academic_tasks
+                set deadline_at = %s, status = 'CANCELLED', remaining_minutes = 0
+                where task_id = %s::uuid
+                """,
+                (cancelled_deadline, self.task_id),
+            )
+            conn.commit()
+        self.assertEqual(worker.run_once(), 0)
+
+        self.assertEqual(len(self._mailpit_messages_for_user()), 3)

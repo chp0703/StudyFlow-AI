@@ -517,3 +517,15 @@
 - Thêm race test qua API thật: hai bản cập nhật cùng version chỉ một bản commit, bản còn lại nhận `STALE_ENTITY_VERSION`.
 
 **Kết quả:** task-management pgTAP 14/14 PASS; authenticated real-PostgreSQL concurrency scenario 1/1 PASS.
+
+## 2026-12-05 — M10 email reminders across task lifecycle changes
+
+**Mục tiêu:** Giữ reminder identity/dedup đúng khi task được sửa và chuyển trạng thái.
+
+**Đã làm**
+- Xác minh sửa title/description/priority/color không tạo email mới nếu deadline không đổi.
+- Xác minh đổi deadline tạo đúng một reminder mới; opt-out, COMPLETED và CANCELLED không gửi.
+- Xác minh task mở lại theo canonical deadline hiện tại chỉ gửi một lần; restart và hai worker đồng thời không gửi trùng.
+- Sửa copy 24h thành “Deadline trong 24 giờ tới” và copy 1h mô tả chính xác cửa sổ một giờ trong cả HTML/plain text.
+
+**Kết quả:** reminder unit tests 17/17 PASS; real PostgreSQL + Mailpit lifecycle E2E 2/2 PASS.

@@ -60,7 +60,7 @@ def render_deadline_reminder_email(
 ) -> RenderedReminderEmail:
     """Render deterministic Vietnamese HTML and plain-text email."""
     if threshold == "24h":
-        heading = "Deadline ngày mai"
+        heading = "Deadline trong 24 giờ tới"
         badge_text = "Nhắc trước 24 giờ"
         badge_bg = "#fff8f0"
         badge_fg = "#b45309"
@@ -70,7 +70,7 @@ def render_deadline_reminder_email(
         badge_text = "Nhắc trước 1 giờ"
         badge_bg = "#fff0f2"
         badge_fg = "#b81d36"
-        intro = "Công việc học tập của bạn chỉ còn khoảng 1 giờ nữa là đến hạn."
+        intro = "Deadline của công việc học tập này nằm trong vòng 1 giờ tới."
 
     deadline_str = format_vietnam_deadline(
         deadline_at, deadline_precision, deadline_date

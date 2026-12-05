@@ -29,7 +29,7 @@ class EmailTemplateTests(unittest.TestCase):
             remaining_seconds=23 * 3600 + 15 * 60,
             app_base_url="http://localhost:5173/",
         )
-        self.assertIn("Deadline ngày mai", rendered.subject)
+        self.assertIn("Deadline trong 24 giờ tới", rendered.subject)
         self.assertIn("17:30, 06/12/2026 (GMT+7)", rendered.html_body)
         self.assertIn("Còn 23 giờ 15 phút", rendered.html_body)
         self.assertNotIn("<script>", rendered.html_body)
@@ -49,6 +49,8 @@ class EmailTemplateTests(unittest.TestCase):
             app_base_url="http://localhost:5173",
         )
         self.assertIn("Sắp đến hạn nộp bài", rendered.subject)
+        self.assertIn("nằm trong vòng 1 giờ tới", rendered.html_body)
+        self.assertIn("nằm trong vòng 1 giờ tới", rendered.text_body)
         self.assertIn("Hết ngày 06/12/2026 (GMT+7)", rendered.html_body)
         self.assertIn("Còn 45 phút", rendered.text_body)
 
