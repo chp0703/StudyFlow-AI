@@ -214,7 +214,8 @@ class EmailReminderPostgresMailpitE2ETests(unittest.TestCase):
             app_base_url="http://localhost:5173",
             clock=lambda: self.now,
         )
-        # 1. Rescheduling deadline permits a new reminder
+        # 1. Send original reminder, then reschedule deadline -> permits new reminder
+        self.assertEqual(worker.run_once(), 1)
         new_deadline = self.now + timedelta(hours=8)
         with psycopg.connect(DSN) as conn, conn.cursor() as cur:
             cur.execute(
@@ -228,8 +229,17 @@ class EmailReminderPostgresMailpitE2ETests(unittest.TestCase):
             conn.commit()
         self.assertEqual(worker.run_once(), 1)
 
-        # 2. Opt-out prevents sending
+        # 2. Reschedule to a fresh unsent deadline, then opt-out -> 0 sent
+        opt_out_deadline = self.now + timedelta(hours=9)
         with psycopg.connect(DSN) as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                update app_private.academic_tasks
+                set deadline_at = %s
+                where task_id = %s::uuid
+                """,
+                (opt_out_deadline, self.task_id),
+            )
             cur.execute(
                 """
                 update app_private.notification_states
@@ -241,7 +251,8 @@ class EmailReminderPostgresMailpitE2ETests(unittest.TestCase):
             conn.commit()
         self.assertEqual(worker.run_once(), 0)
 
-        # 2. Re-enable and mark COMPLETED -> still excluded
+        # 3. Re-enable, reschedule to a fresh deadline, and mark COMPLETED (remaining_minutes = 0) -> 0 sent
+        completed_deadline = self.now + timedelta(hours=7)
         with psycopg.connect(DSN) as conn, conn.cursor() as cur:
             cur.execute(
                 """
@@ -254,10 +265,12 @@ class EmailReminderPostgresMailpitE2ETests(unittest.TestCase):
             cur.execute(
                 """
                 update app_private.academic_tasks
-                set status = 'COMPLETED'
+                set deadline_at = %s,
+                    status = 'COMPLETED',
+                    remaining_minutes = 0
                 where task_id = %s::uuid
                 """,
-                (self.task_id,),
+                (completed_deadline, self.task_id),
             )
             conn.commit()
         self.assertEqual(worker.run_once(), 0)

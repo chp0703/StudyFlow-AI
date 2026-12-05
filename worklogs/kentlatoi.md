@@ -466,3 +466,4 @@
 ### Email Deadline Reminder Release Gate (P0-01, P1-01)
 - **`c266314`**: Configured `studyflow-ci-mailpit` (`axllent/mailpit:latest`) and explicit `TEST_DATABASE_URL`/`TEST_SMTP_HOST`/`TEST_SMTP_PORT`/`TEST_MAILPIT_API` in `.github/workflows/database-tests.yml` so `test_email_reminder_e2e.py` runs mandatorily in CI.
 - **`0b9ca1b`**: Added deadline rescheduling E2E verification to `backend/tests/integration/test_email_reminder_e2e.py` and clarified isolated Supabase/Mailpit setup in `docs/deployment/email-reminders.md`.
+- Fixed `test_reschedule_opt_out_and_completed_exclusion` (`remaining_minutes = 0` for `COMPLETED` + fresh unsent deadlines for opt-out/completion): **2/2** live PostgreSQL + Mailpit E2E tests PASS.
