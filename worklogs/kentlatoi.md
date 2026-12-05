@@ -551,3 +551,12 @@
 - Restart FastAPI bằng `.env.local` và cấu hình loopback Supabase/Mailpit; xác minh trên browser đăng nhập thật: sửa title, hoàn thành và mở lại task đều thành công.
 
 **Kết quả:** CORS tests 3/3 PASS; backend unit 309/309 PASS; API acceptance 82/82 PASS.
+
+## 2026-12-05 — Simplified task lifecycle controls
+
+**Đã làm**
+- Gỡ nút “Bắt đầu” và icon không còn dùng khỏi TaskPanel; không thay đổi IN_PROGRESS trong types, API, contract, database, filter hoặc status label.
+- Giữ Tìm giờ học, Sửa, Hoàn thành, Xóa và Mở lại; TODO vẫn có thể chuyển thẳng sang COMPLETED.
+- Xác minh browser thật không còn “Bắt đầu”, complete/reopen vẫn gọi PATCH thành công và layout tự co lại đúng.
+
+**Kết quả:** TypeScript PASS; frontend tests 201/201 PASS; production build PASS (cảnh báo chunk >500 kB giữ nguyên).
