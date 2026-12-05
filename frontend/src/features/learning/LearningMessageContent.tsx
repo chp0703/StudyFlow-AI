@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Check, Copy } from "lucide-react"
+import MathText from "../../components/ui/MathText"
 import { parseLearningMessage } from "./learningMessage"
 
 export interface LearningMessageContentProps {
@@ -25,7 +26,12 @@ export default function LearningMessageContent({
     } catch {}
   }
 
-  if (!blocks.length) return <p>{content}</p>
+  if (!blocks.length)
+    return (
+      <p>
+        <MathText text={content} />
+      </p>
+    )
 
   return (
     <div className="learning-message-content">
@@ -66,7 +72,11 @@ export default function LearningMessageContent({
             </div>
           )
         }
-        return <p key={`${block.kind}-${index}`}>{block.text}</p>
+        return (
+          <p key={`${block.kind}-${index}`}>
+            <MathText text={block.text} />
+          </p>
+        )
       })}
     </div>
   )
