@@ -506,3 +506,14 @@
 - Gọi PATCH task thật với expected version rồi tải lại dữ liệu chuẩn từ server; giữ demo mode hoạt động.
 
 **Kết quả:** TypeScript PASS, frontend tests 201/201 PASS, production build PASS; browser smoke desktop và mobile PASS.
+
+## 2026-12-05 — M9 scheduling consistency during task updates
+
+**Mục tiêu:** Giữ lịch đã duyệt nguyên vẹn và phát hiện xung đột khi task thay đổi.
+
+**Đã làm**
+- Chứng minh thay đổi liên quan lịch làm tăng schedule revision và chuyển proposal đang chờ sang STALE.
+- Chứng minh block đã duyệt không bị di chuyển/xóa và được trả về trong `schedule_conflicts` khi nằm ngoài cửa sổ task mới.
+- Thêm race test qua API thật: hai bản cập nhật cùng version chỉ một bản commit, bản còn lại nhận `STALE_ENTITY_VERSION`.
+
+**Kết quả:** task-management pgTAP 14/14 PASS; authenticated real-PostgreSQL concurrency scenario 1/1 PASS.
