@@ -1509,7 +1509,8 @@
 .learning-material-list input { width: 18px; height: 18px; accent-color: var(--primary); flex-shrink: 0; }
 .learning-file-icon { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: var(--primary); background: var(--primary-soft); flex-shrink: 0; }
 .learning-file-copy { min-width: 0; display: grid; gap: 2px; }
-.learning-file-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-ink); font-size: 12.5px; }
+/* Two lines so long file names stay recognisable; the row's title shows the full name on hover. */
+.learning-file-copy strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; color: var(--color-ink); font-size: 12.5px; }
 .learning-file-copy span,
 .learning-file-copy small { color: var(--color-muted); font-size: 11px; line-height: 1.35; }
 .learning-file-copy small { color: var(--color-error-text); }
@@ -1573,6 +1574,14 @@
 .learning-composer-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .learning-composer-actions .button { min-height: 44px; gap: 7px; }
 .learning-closed-state { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; color: var(--color-muted); }
+.learning-saved-outcomes { display: grid; gap: 8px; padding: 12px 16px 14px; border-top: 1px solid var(--color-line); }
+.learning-saved-outcomes h3 { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--color-ink); font-size: 13px; }
+.learning-saved-outcomes ul { display: grid; gap: 6px; max-height: 220px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.learning-saved-outcomes button { width: 100%; min-height: 44px; display: grid; gap: 2px; padding: 8px 11px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--bg-card); color: var(--color-ink); font: inherit; text-align: left; cursor: pointer; }
+.learning-saved-outcomes button strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+.learning-saved-outcomes button span { color: var(--color-muted); font-size: 11.5px; }
+.learning-saved-outcomes button:hover { border-color: color-mix(in srgb, var(--primary) 48%, var(--color-line)); background: var(--primary-soft); }
+.learning-saved-outcomes button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .learning-session-message { position: absolute; right: 14px; bottom: 84px; left: 14px; z-index: 2; box-shadow: var(--shadow-card); }
 
 .learning-demo-banner { padding: 10px 12px; border-radius: 10px; color: var(--color-info-text); background: var(--color-info-bg); font-size: 12.5px; line-height: 1.45; }
@@ -1619,7 +1628,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .learning-spin { animation: none; }
+  /* .learning-spin keeps turning: it is the only "still working" signal (see overrides.css). */
   .study-area-tabs button { transition: none; }
 }
 

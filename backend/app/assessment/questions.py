@@ -306,6 +306,15 @@ def _drafts_reply(request_id: str, presentation: dict, *, requested_count: int, 
     return reply(request_id, "AWAITING_APPROVAL", msg, reference=reference, result=tool_result)
 
 
+def _raise_on_error(result: dict) -> dict:
+    if result.get("outcome") == "ERROR":
+        err = result["error"]
+        if err["code"] in ("SERVICE_UNAVAILABLE", "INTERNAL_ERROR", "UNAUTHENTICATED"):
+            raise WorkflowError(err["code"], err["message"], retryable=True, retry_after=1)
+        raise Terminal(err["code"], err["message"], err.get("field"))
+    return result
+
+
 class AssessmentQuestionOperations:
     def __init__(self, rpc, materials: MaterialOperations, clock, generator: QuestionModel,
                  *, max_context_chunks: int = 12):
@@ -316,13 +325,7 @@ class AssessmentQuestionOperations:
         self.max_context_chunks = max_context_chunks
 
     def _rpc_or_raise(self, ctx, operation: str, arguments: dict, **kwargs) -> dict:
-        result = self.rpc(ctx, operation, arguments, **kwargs)
-        if result.get("outcome") == "ERROR":
-            err = result["error"]
-            if err["code"] in ("SERVICE_UNAVAILABLE", "INTERNAL_ERROR", "UNAUTHENTICATED"):
-                raise WorkflowError(err["code"], err["message"], retryable=True, retry_after=1)
-            raise Terminal(err["code"], err["message"], err.get("field"))
-        return result
+        return _raise_on_error(self.rpc(ctx, operation, arguments, **kwargs))
 
     def generate_drafts(self, ctx, receipt: dict, key: str, body: dict) -> tuple[int, dict]:
         conversation_id = str(UUID(body["conversation_id"]))
@@ -364,11 +367,17 @@ class AssessmentQuestionOperations:
                 raise WorkflowError(err["code"], err["message"], retryable=True, retry_after=1)
             raise Terminal(err["code"], err["message"], err.get("field"))
 
-        wf_ctx = self._rpc_or_raise(ctx, "get_workflow_context", {
+        wf_res = self.rpc(ctx, "get_workflow_context", {
             "conversation_id": conversation_id,
             "action_id": None,
             "message_id": None,
-        }, conversation_id=conversation_id)["data"]
+        }, conversation_id=conversation_id)
+        # A fresh workspace using a shared material has no conversation yet, so nothing can be pending;
+        # create_question_drafts registers the conversation.
+        if wf_res.get("outcome") == "ERROR" and wf_res["error"]["code"] == "ENTITY_NOT_FOUND":
+            wf_ctx = {"active_action": None}
+        else:
+            wf_ctx = _raise_on_error(wf_res)["data"]
         if wf_ctx.get("active_action") is not None:
             raise Terminal("ACTION_REVIEW_REQUIRED", "Hãy xem lại hoặc hủy thao tác đang chờ trước khi tạo câu hỏi.")
 
