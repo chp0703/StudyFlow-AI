@@ -25,7 +25,7 @@ def format_vietnam_deadline(
     if precision == "DATE" and deadline_date:
         parts = deadline_date.split("-")
         if len(parts) == 3:
-            return f"23:59, {parts[2]}/{parts[1]}/{parts[0]} (GMT+7)"
+            return f"Hết ngày {parts[2]}/{parts[1]}/{parts[0]} (GMT+7)"
     local_dt = deadline_at.astimezone(VN_TZ)
     return local_dt.strftime("%H:%M, %d/%m/%Y (GMT+7)")
 

@@ -47,8 +47,10 @@ def resolve_canonical_deadline(
 ) -> tuple[datetime, str]:
     if precision == "DATE" and deadline_date:
         year, month, day = (int(p) for p in deadline_date.split("-"))
-        local_eod = datetime(year, month, day, 23, 59, 59, tzinfo=VN_TZ)
-        return local_eod.astimezone(timezone.utc), f"DATE:{deadline_date}"
+        next_midnight = datetime(year, month, day, 0, 0, 0, tzinfo=VN_TZ) + timedelta(
+            days=1
+        )
+        return next_midnight.astimezone(timezone.utc), f"DATE:{deadline_date}"
     utc_dt = deadline_at.astimezone(timezone.utc)
     return utc_dt, f"DT:{utc_dt.isoformat()}"
 

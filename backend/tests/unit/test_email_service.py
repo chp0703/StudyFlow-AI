@@ -49,7 +49,7 @@ class EmailTemplateTests(unittest.TestCase):
             app_base_url="http://localhost:5173",
         )
         self.assertIn("Sắp đến hạn nộp bài", rendered.subject)
-        self.assertIn("23:59, 06/12/2026 (GMT+7)", rendered.html_body)
+        self.assertIn("Hết ngày 06/12/2026 (GMT+7)", rendered.html_body)
         self.assertIn("Còn 45 phút", rendered.text_body)
 
     def test_format_helpers(self) -> None:

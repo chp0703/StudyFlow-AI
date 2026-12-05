@@ -67,8 +67,8 @@ class EmailSchedulerTests(unittest.TestCase):
         due = evaluate_due_reminders(records, now=NOW)
         self.assertEqual(due, [])
 
-    def test_date_precision_uses_vietnam_end_of_day(self) -> None:
-        # 2026-12-05 DATE -> 23:59:59+07:00 = 16:59:59Z (13h59m59s from NOW)
+    def test_date_precision_uses_vietnam_next_midnight(self) -> None:
+        # 2026-12-05 DATE -> 2026-12-06T00:00:00+07:00 = 2026-12-05T17:00:00Z (14h from NOW)
         rec = make_record(
             task_id="t-date",
             deadline_precision="DATE",
@@ -78,6 +78,10 @@ class EmailSchedulerTests(unittest.TestCase):
         self.assertEqual(len(due), 1)
         self.assertEqual(due[0].threshold, "24h")
         self.assertEqual(due[0].canonical_deadline, "DATE:2026-12-05")
+        self.assertEqual(
+            due[0].deadline_at,
+            datetime(2026, 12, 5, 17, 0, 0, tzinfo=timezone.utc),
+        )
 
     def test_bounded_batch_size(self) -> None:
         records = [make_record(task_id=f"t-{i}") for i in range(10)]
