@@ -254,6 +254,44 @@ class DeepSeekExtractorTests(unittest.TestCase):
         self.assertEqual(got_luc["start_at"], "2026-11-06T02:00:00+07:00")
         self.assertNotIn("estimated_minutes", got_luc)
 
+    def test_explicit_day_month_date_and_g_clock_set_start_at(self):
+        for prompt, model_start, expected in (
+            # Mô hình hiểu nhầm 6/12 là 12/6 hoặc bỏ trống; server sửa theo ngày/tháng kiểu Việt Nam.
+            ("Học Toán vào 8g vào ngày 6/12 trong 60 phút", "2026-06-12T08:00:00+07:00", "2026-12-06T08:00:00+07:00"),
+            ("Học Toán vào 8g vào ngày 6/12 trong 60 phút", None, "2026-12-06T08:00:00+07:00"),
+            ("Ôn Lý ngày 20/11/2026 lúc 19h30", None, "2026-11-20T19:30:00+07:00"),
+            ("Ôn Lý 7/11 lúc 8 giờ tối", None, "2026-11-07T20:00:00+07:00"),
+            ("Ôn Hóa 2/1 lúc 9h", None, "2027-01-02T09:00:00+07:00"),  # đã qua trong năm -> năm sau
+        ):
+            with self.subTest(prompt=prompt, model_start=model_start):
+                slots = {"title": "Toán", "estimated_minutes": 60}
+                if model_start:
+                    slots["start_at"] = model_start
+                item = {"intent": "CREATE_TASK", "slots": slots, "raw_expressions": {}, "ambiguities": []}
+                self.assertEqual(self.extract_text(prompt, [item])[0]["slots"]["start_at"], expected)
+
+    def test_now_words_start_the_task_now_instead_of_asking(self):
+        item = {"intent": "CREATE_TASK",
+                "slots": {"title": "TEST EMAIL QA04", "estimated_minutes": 30, "deadline_precision": "DATETIME",
+                          "deadline_at": "2026-11-05T12:00:00+07:00", "deadline_timezone": "Asia/Ho_Chi_Minh"},
+                "raw_expressions": {}, "ambiguities": []}
+        got = self.extract_text("Tạo công việc TEST EMAIL QA04, deadline sau 2 giờ kể từ hiện tại, "
+                                "thời gian thực hiện dự kiến 30 phút.", [item])[0]["slots"]
+        self.assertEqual(got["start_at"], "2026-11-05T10:00:00+07:00")
+
+        given = {"intent": "CREATE_TASK", "slots": {"title": "Toán", "start_at": "2026-11-05T15:00:00+07:00"},
+                 "raw_expressions": {}, "ambiguities": []}
+        kept = self.extract_text("Học Toán lúc 15h, hiện tại mình đang rảnh", [given])[0]["slots"]
+        self.assertEqual(kept["start_at"], "2026-11-05T15:00:00+07:00")
+
+        patch = {"intents": [{"intent": "CREATE_TASK", "slots": {}, "raw_expressions": {}, "ambiguities": []}]}
+        for missing, expect_start in ((["start_at"], True), (["estimated_minutes"], False)):
+            with self.subTest(missing=missing):
+                result = extractor(answer(json.dumps(patch))).extract(
+                    "bây giờ", now=NOW, timezone="Asia/Ho_Chi_Minh",
+                    active={"intent": "CREATE_TASK", "slots": {}, "missing_fields": missing})
+                self.assertEqual("start_at" in result["intents"][0]["slots"], expect_start)
+
 
 if __name__ == "__main__":
     unittest.main()

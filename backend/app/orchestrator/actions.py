@@ -11,8 +11,8 @@ from ..nlu.extractor import Extractor
 from .chat import ChatProcessor
 from .workflow_ports import Clock, RpcCall, WorkflowError
 from .workflow_shared import (
-    AWAITING, DONE_TEXT, FORM_TEXT, INTENT, POLICY_DEFAULT, PRODUCT_TIMEZONE,
-    Terminal, _ok, deadline_instant, default_task_color, end_instant_from_start, minute_instant, reply,
+    AWAITING, DONE_TEXT, FORM_TEXT, INTENT, MAX_DEADLINE_DAYS, MAX_PLAN_DAYS, POLICY_DEFAULT, PRODUCT_TIMEZONE,
+    Terminal, _ok, day_limit, deadline_instant, default_task_color, end_instant_from_start, minute_instant, reply,
 )
 
 
@@ -156,12 +156,25 @@ class ActionProcessor:
             return
         if now and deadline and deadline < now:
             raise Terminal("INVALID_PARAMETER", "Hạn hoàn thành đã qua.", "deadline_at")
+        if now and deadline and deadline > day_limit(now, MAX_DEADLINE_DAYS):
+            raise Terminal("INVALID_PARAMETER", f"Hạn hoàn thành tối đa là {MAX_DEADLINE_DAYS} ngày kể từ hôm nay.",
+                           "deadline_at")
         if start and deadline and deadline <= start:
             raise Terminal("INVALID_PARAMETER", "Thời gian bắt đầu phải trước hạn hoàn thành.", "start_at")
         if available and deadline and available > deadline:
             raise Terminal("INVALID_PARAMETER", "Thời gian có thể bắt đầu phải trước hạn hoàn thành.", "available_from_at")
         if start and deadline and type(minutes) is int and (deadline - start).total_seconds() < minutes * 60:
             raise Terminal("INVALID_PARAMETER", "Khoảng thời gian trước hạn không đủ cho thời lượng dự kiến.", "deadline_at")
+
+    @staticmethod
+    def validate_plan_period(scope: dict, now: datetime) -> None:
+        try:
+            end = datetime.fromisoformat(scope["end_at"].replace("Z", "+00:00"))
+        except (KeyError, TypeError, ValueError):
+            return  # hình dạng sai do contract/engine từ chối
+        if end > day_limit(now, MAX_PLAN_DAYS):
+            raise Terminal("INVALID_PARAMETER", f"Chỉ xếp lịch tối đa {MAX_PLAN_DAYS} ngày kể từ hôm nay.",
+                           "generation_scope")
 
     @staticmethod
     def report_reply(ctx, report: dict) -> dict:
@@ -204,6 +217,7 @@ class ActionProcessor:
 
     def build_plan(self, ctx, action_id, message_id, key, tag, conversation, arguments) -> dict:
         """Engine -> lưu đề xuất -> thao tác chờ duyệt. Chỉ trở thành lịch hiện hành sau khi được duyệt."""
+        self.validate_plan_period(arguments["generation_scope"], self.clock())
         self.step(ctx, "ensure_user_context", {})
         snapshot = self.step(ctx, "get_scheduling_context", {"generation_scope": arguments["generation_scope"]},
                              conversation_id=conversation)["data"]
@@ -269,7 +283,8 @@ class ActionProcessor:
         action = data["selected_action"]
         pending = action["pending_action"]
         if "candidate_patch" in body:
-            last = (action["last_presentation"] or {}).get("presentation")
+            self.validate_task_slots(body["candidate_patch"], now=self.clock())
+            last =(action["last_presentation"] or {}).get("presentation")
             if last is None:
                 raise Terminal("ENTITY_NOT_FOUND", "Không tìm thấy nội dung task nháp để bổ sung.")
             self.step(ctx, "record_source_message", {"message": {

@@ -104,11 +104,21 @@ export function revisionScheduleArguments(
 
   if (!Number.isFinite(deadline) || start >= deadline) return null
 
+  // Server only schedules up to 90 days ahead (MAX_PLAN_DAYS); later work is scheduled on a later run.
+
+  const end = Math.min(
+    deadline,
+
+    Math.floor(now.getTime() / 60_000) * 60_000 + 90 * 86_400_000,
+  )
+
+  if (start >= end) return null
+
   return {
     generation_scope: {
       start_at: new Date(start).toISOString(),
 
-      end_at: new Date(deadline).toISOString(),
+      end_at: new Date(end).toISOString(),
 
       selection_mode: "SELECTED_TASKS",
 

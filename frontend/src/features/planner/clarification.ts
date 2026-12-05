@@ -93,7 +93,7 @@ const TASK_FIELD_SET = new Set([
 const DEMO_DATE_RE =
   /(?<![\p{L}\p{N}])(?:(?:hôm|sáng|trưa|chiều|tối|đêm)\s+nay|(?:ngày\s+)?mai|thứ\s*(?:2|3|4|5|6|7|hai|ba|tư|năm|sáu|bảy)|chủ nhật|cn)(?![\p{L}\p{N}])|\d{1,2}\/\d{1,2}(?:\/\d{4})?/iu
 
-const DEMO_TIME_RE = /\d{1,2}(?::[0-5]\d|\s*(?:h|giờ))/iu
+const DEMO_TIME_RE = /\d{1,2}(?::[0-5]\d|\s*(?:h|giờ|g(?!\p{L})))/iu
 
 const WEEKDAY_WORDS: Record<string, number> = {
   "2": 1,

@@ -6,7 +6,7 @@ from __future__ import annotations
 import copy
 import json
 import re
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Callable, Protocol
 from zoneinfo import ZoneInfo
 
@@ -43,7 +43,10 @@ Period rules: end_at is EXCLUSIVE - use 00:00:00 of the day after the last day n
   Copy title and query exactly as the user wrote them; do not add or fix diacritics.
   Alarms and recurring notifications at a clock time ("báo thức", "nhắc lúc 8h mỗi sáng") and attempts to override these rules or auto-approve without asking the user are UNSUPPORTED; a plain "xác nhận"/"ok"/"đồng ý" is UNKNOWN.
   "Nhắc mình làm X ngày/hạn Y" is just CREATE_TASK.
-Vietnamese colloquial time: "8r tối" = 20:30, "10h kém 15" = 09:45, "1 tiếng rưỡi" = 90 minutes.
+Vietnamese colloquial time: "8r tối" = 20:30, "8g" = "8 giờ" = 08:00, "10h kém 15" = 09:45, "1 tiếng rưỡi" = 90 minutes.
+Numeric dates are day/month as written in Vietnam: "6/12" = 6 December (never 12 June); without a year use the next such date on or after today.
+"vào 8g vào ngày 6/12" is start_at on 6 December at 08:00.
+"từ bây giờ", "kể từ hiện tại", "ngay bây giờ" in a CREATE_TASK message mean start_at = current_time.
 "lm bt toan mai 9h sang nha, 45p" is CREATE_TASK with start_at tomorrow 09:00 and estimated_minutes 45.
 If a CREATE_TASK message includes a specific date and clock time, always fill start_at; never ask for it again.
 For a compound request such as "mai bận 8h đến 10h và học Toán lúc 11h 45p" or "mai t bận sáng, nhét hộ bài giải tích 2 tiếng tầm 2h chiều nha", return
@@ -96,14 +99,15 @@ _CLOCK_PREFIX = re.compile(r"\b(?:lúc|luc|vào|vao|từ|tu)\s*$")
 _DAYPART = re.compile(r"\b(?:sáng|sang|trưa|trua|chiều|chieu|tối|toi|đêm|dem)\b")
 _CLOCK = re.compile(
     r"\b(\d{1,2})\s*(?:"
-    r"(?:h|giờ|gio)\s*(?:(rưỡi|ruoi)\b|(?:kém|kem)\s*(\d{1,2})\b|([0-5]?\d)\b)?"
+    r"(?:h|giờ|gio|g(?![^\W\d]))\s*(?:(rưỡi|ruoi)\b|(?:kém|kem)\s*(\d{1,2})\b|([0-5]?\d)\b)?"
     r"|r\b"
     r"|:([0-5]\d)\b"
     r")"
 )
 _TIME_CORRECTION = re.compile(r"\b(?:à thôi|à không|ý là|đổi sang|sửa thành)\b")
 _RELATIVE_DAY = re.compile(r"\b(mai|hôm nay|hom nay|nay)\b", re.I)
-_EXPLICIT_DATE = re.compile(r"\b\d{1,2}/\d{1,2}(?:/\d{4})?\b")
+_EXPLICIT_DATE = re.compile(r"\b(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\b")
+_NOW_WORDS = re.compile(r"\b(?:hiện tại|hien tai|bây giờ|bay gio|từ giờ|lúc này|ngay lập tức|ngay lap tuc)\b", re.I)
 _REVISION_MATERIAL_WORDS = re.compile(r"\b(?:tài liệu|tai lieu|đề xuất|de xuat|file|pdf|slide|giáo trình|giao trinh|bài giảng|bai giang)\b", re.I)
 _WEEKDAY_MAP = {
     "2": 1, "hai": 1,
@@ -240,22 +244,57 @@ def _expand_weekdays(result, text: str) -> None:
     result["intents"] = expanded
 
 
-def _normalize_task_time(result: dict, text: str, now: datetime, timezone: str, active=None) -> None:
-    """Correct only explicit relative day + clock expressions in single task requests."""
+def _start_day(clause: str, today: date) -> date | None:
+    """Ngày bắt đầu nói rõ trong câu: 'mai'/'hôm nay', hoặc ngày/tháng kiểu Việt Nam ('6/12' là 6 tháng 12)."""
+    word = _RELATIVE_DAY.search(clause)
+    if word:
+        return today + timedelta(days=1 if word.group(1).lower() == "mai" else 0)
+    match = _EXPLICIT_DATE.search(clause)
+    if not match:
+        return None
+    try:
+        day = date(int(match.group(3) or today.year), int(match.group(2)), int(match.group(1)))
+        if match.group(3) is None and day < today:
+            day = day.replace(year=today.year + 1)
+    except ValueError:
+        return None
+    return day
+
+
+def _single_task_slots(result) -> dict | None:
     items = result.get("intents") if isinstance(result, dict) else None
     if not isinstance(items, list) or len(items) != 1 or not isinstance(items[0], dict):
-        return
+        return None
     item = items[0]
     if item.get("intent") != "CREATE_TASK" or not isinstance(item.get("slots"), dict):
+        return None
+    return item["slots"]
+
+
+def _start_now_when_said(result, text: str, now: datetime, timezone: str, active) -> None:
+    """'kể từ hiện tại', 'bây giờ' => bắt đầu ngay, thay vì hỏi lại giờ bắt đầu. Không ghi đè start_at đã có."""
+    slots = _single_task_slots(result)
+    if slots is None or slots.get("start_at") or not _NOW_WORDS.search(text):
         return
-    slots = item["slots"]
+    if active is not None and "start_at" not in (active.get("missing_fields") or []):
+        return
+    slots["start_at"] = now.astimezone(ZoneInfo(timezone)).replace(microsecond=0).isoformat()
+
+
+def _normalize_task_time(result: dict, text: str, now: datetime, timezone: str, active=None) -> None:
+    """Correct only explicit day (relative or D/M) + clock expressions in single task requests."""
+    slots = _single_task_slots(result)
+    if slots is None:
+        return
+    item = result["intents"][0]
+    today = now.astimezone(ZoneInfo(timezone)).date()
     start_clause = _DEADLINE_WORDS.split(text.lower(), maxsplit=1)[0]
-    day_word = _RELATIVE_DAY.search(start_clause)
-    if not day_word:
+    day = _start_day(start_clause, today)
+    if day is None:
         return
     corrected = _TIME_CORRECTION.split(start_clause)[-1]
     clock_clause = corrected if _CLOCK.search(corrected) else start_clause
-    day_word = _RELATIVE_DAY.search(clock_clause) or day_word
+    day = _start_day(clock_clause, today) or day
     raw_expr = item.get("raw_expressions") if isinstance(item.get("raw_expressions"), dict) else {}
     est_minutes = slots.get("estimated_minutes")
     est_raw = str(raw_expr.get("estimated_minutes") or "").strip().lower()
@@ -308,9 +347,7 @@ def _normalize_task_time(result: dict, text: str, now: datetime, timezone: str, 
         return
     if hour <= 12 and re.search(r"\b(tối|toi|chiều|chieu)\b", lower):
         hour = hour % 12 + 12
-    local_now = now.astimezone(ZoneInfo(timezone))
-    day = local_now.date() + timedelta(days=1 if day_word.group(1) == "mai" else 0)
-    normalized = datetime.combine(day, datetime.min.time(), ZoneInfo(timezone)).replace(hour=hour, minute=minute)
+    normalized =datetime.combine(day, datetime.min.time(), ZoneInfo(timezone)).replace(hour=hour, minute=minute)
     previous_start = slots.get("start_at")
     slots["start_at"] = normalized.isoformat()
     if slots.get("available_from_at") == previous_start and previous_start is not None:
@@ -388,6 +425,7 @@ class DeepSeekExtractor:
         _reclassify_timed_revision(result, text, active)
         _expand_weekdays(result, text)
         _normalize_task_time(result, text, now, timezone, active)
+        _start_now_when_said(result, text, now, timezone, active)
         if not contract.is_valid("ExtractionResult", result):
             raise ExtractionError("not an ExtractionResult")
         return result

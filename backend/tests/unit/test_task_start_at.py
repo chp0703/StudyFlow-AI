@@ -176,6 +176,21 @@ class TaskStartAtRequirementTests(unittest.TestCase):
             ActionProcessor.validate_task_slots(slots, now=now)
         self.assertEqual("deadline_at", caught.exception.error["field"])
 
+    def test_deadline_and_plan_period_limits_count_whole_vietnam_days(self) -> None:
+        from datetime import datetime, timezone
+        from backend.app.orchestrator.workflow_shared import Terminal
+        now = datetime(2026, 12, 5, 13, 54, tzinfo=timezone.utc)  # 20:54 ngày 05/12/2026 giờ VN
+        ok = {"start_at": "2026-12-06T08:00:00+07:00", "deadline_at": "2027-12-05T23:59:00+07:00"}
+        ActionProcessor.validate_task_slots(ok, now=now)  # ngày thứ 365 vẫn hợp lệ
+        with self.assertRaises(Terminal) as caught:
+            ActionProcessor.validate_task_slots({**ok, "deadline_at": "2027-12-06T00:01:00+07:00"}, now=now)
+        self.assertEqual("deadline_at", caught.exception.error["field"])
+
+        ActionProcessor.validate_plan_period({"end_at": "2027-03-06T00:00:00+07:00"}, now)  # hết ngày thứ 90
+        with self.assertRaises(Terminal) as caught:
+            ActionProcessor.validate_plan_period({"end_at": "2027-03-06T00:01:00+07:00"}, now)
+        self.assertEqual("generation_scope", caught.exception.error["field"])
+
     def test_chat_deadline_only_clarification_keeps_asking_start_at_until_supplied(self) -> None:
         rpc = InMemoryWorkflowRpc()
         script = {
