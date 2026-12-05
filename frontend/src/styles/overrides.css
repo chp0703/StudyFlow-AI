@@ -224,7 +224,7 @@
   }
 }
 @media (prefers-reduced-motion:reduce) {
-  *,*::before,*::after {
+  *:not(.assessment-spinner):not(.learning-spin):not(.planner-command-spinner),*::before,*::after {
     scroll-behavior: auto !important;
     transition: none !important;
     animation: none !important;

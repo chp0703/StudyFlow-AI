@@ -71,9 +71,13 @@ export default function CalendarDisplaySettings({
       </button>
       {open && (
         <Modal title="Tùy chỉnh giờ hiển thị" close={() => setOpen(false)}>
-        <div
+        <form
           id="calendar-display-panel"
-            className="calendar-display-modal-body"
+          className="calendar-display-modal-body"
+          onSubmit={(event) => {
+            event.preventDefault()
+            save()
+          }}
         >
           <div className="calendar-display-days">
               <div className="calendar-display-day">
@@ -151,11 +155,11 @@ export default function CalendarDisplaySettings({
             <button type="button" onClick={() => setOpen(false)}>
               Đóng
             </button>
-            <button type="button" className="primary" onClick={save}>
+            <button type="submit" className="primary">
               Lưu hiển thị
             </button>
           </div>
-        </div>
+        </form>
         </Modal>
       )}
     </div>

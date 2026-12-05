@@ -1178,3 +1178,16 @@
 **Ghi chú**
 - Chưa chạy `supabase db reset` + `supabase test db` toàn bộ; chưa thử giao diện bằng 2 trình duyệt.
 - Hai thiết bị sửa cùng lúc thì bản ghi sau cùng thắng; thiết bị kia nhận lại khi focus tab.
+
+## 2026-12-05 — Tinh chỉnh giao diện lịch và danh sách tài liệu học
+
+**Mục tiêu:** hoàn thiện vài điểm nhỏ về giao diện sau đợt cải thiện UI/UX.
+
+**Đã làm**
+- `CalendarDisplaySettings.tsx`: bọc modal "Tùy chỉnh giờ hiển thị" trong `<form>`, nút "Lưu hiển thị" là `type="submit"` để Enter cũng lưu.
+- `overrides.css`, `study.css`: loại các spinner (`.assessment-spinner`, `.learning-spin`, `.planner-command-spinner`) khỏi quy tắc `prefers-reduced-motion`; thu gọn danh sách tài liệu học (`.learning-material-list`, icon và khoảng đệm nhỏ hơn).
+
+**Kết quả:** nhánh `feat/improve-ui-ux`; `tsc --noEmit` pass.
+
+**Ghi chú**
+- Chưa kiểm tra bằng trình duyệt (modal lịch, danh sách tài liệu, chế độ giảm chuyển động).
