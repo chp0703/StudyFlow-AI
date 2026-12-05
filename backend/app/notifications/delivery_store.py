@@ -139,7 +139,7 @@ class PostgresReminderStore:
                 t.deadline_date::text
             from app_private.academic_tasks t
             join auth.users u on u.id = t.user_id
-            left join app_private.user_notification_states ns on ns.user_id = t.user_id
+            left join app_private.notification_states ns on ns.user_id = t.user_id
             where t.status not in ('COMPLETED', 'CANCELLED')
               and u.email_confirmed_at is not null
               and u.email is not null
