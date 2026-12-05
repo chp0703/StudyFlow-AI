@@ -371,3 +371,17 @@
 **Ghi chú**
 - Backend Daily Learning vẫn chưa triển khai `/v1/materials` và các endpoint phiên học, nên F3 live API chưa thể hoàn tất; không tạo dữ liệu hoặc trạng thái thành công giả.
 - Build vẫn cảnh báo bundle JavaScript trên 500 kB; tests in warning HMR port 24678 đang được dùng nhưng mọi assertion đạt. ShellCheck chưa chạy vì máy chưa cài công cụ.
+
+## 2026-12-05 — Register notification state RPC boundary
+
+**Mục tiêu:** Khôi phục cổng pgTAP cho PR #92 bằng cách đồng bộ inventory RPC công khai với contract Notification State đã duyệt mà không nới lỏng kiểm tra bảo mật.
+
+**Đã làm**
+- Xác minh `get_notification_state` và `put_notification_state` có đúng chữ ký contract, owner `sf_rpc_owner`, `SECURITY DEFINER`, `search_path=''`, quyền authenticated-only, FORCE RLS và cách ly theo `current_uid()`.
+- Thêm đúng hai tên RPC vào allowlist hiện có trong `supabase/tests/06_sol_rpc_boundary.sql`; không đổi migration hoặc business logic.
+- Chạy pgTAP, contract/schema migration, upgrade equivalence, HTTP integration, concurrency và frontend regression bằng Supabase/venv tạm cô lập.
+
+**Kết quả:** PR #92, nhánh `feat/improve-ui-ux`; pgTAP 812/812, integration 40/40, concurrency 9/9, contract 270 definitions/172 fixtures, generated schema và hai upgrade path đạt; frontend TypeScript, Vite build và Node tests đạt.
+
+**Ghi chú**
+- Vite vẫn cảnh báo bundle JavaScript trên 500 kB; không thay đổi bundle hoặc logic UI trong bản sửa CI này.
