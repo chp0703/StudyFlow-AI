@@ -416,3 +416,17 @@
 
 **Ghi chú**
 - Giao diện chỉ lưu preferences; chưa có provider gửi email hoặc background scheduler.
+
+
+## 2026-12-05 — Email reminder M1: contract documentation and Settings feedback
+
+**Mục tiêu:** Đồng bộ tài liệu contract và bảo đảm người dùng nhận phản hồi khi đổi tùy chọn email.
+
+**Đã làm**
+- Giữ phiên bản extension notifications `1.0.0` theo invariant trong `contracts/check_contract.py`; mô tả phần email opt-in trong `contracts/README.md`.
+- Dùng chung phản hồi lưu tùy chọn trong `SettingsModal` cho các công tắc email.
+
+**Kết quả:** Nhánh `feat/email-deadline-reminders`; commit `docs(notifications): document email reminder preferences`.
+
+**Ghi chú**
+- Chưa chạy contract checker hoặc frontend tests tại môi trường này.

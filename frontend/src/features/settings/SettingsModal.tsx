@@ -235,6 +235,17 @@ export default function SettingsModal({
     flashSaved()
   }
 
+  const setEmailPref = (
+    key: keyof NotificationPreferences["email"],
+    value: boolean,
+  ) => {
+    onUpdateNotificationPrefs({
+      ...notificationPrefs,
+      email: { ...notificationPrefs.email, [key]: value },
+    })
+    flashSaved()
+  }
+
   return (
     <dialog
       ref={dialogRef}
@@ -405,36 +416,21 @@ export default function SettingsModal({
                     description="Hoạt động độc lập với thông báo trong ứng dụng."
                     checked={notificationPrefs.email.enabled}
                     disabled={!apiEnabled || !notificationEmailVerified}
-                    onChange={(v) =>
-                      onUpdateNotificationPrefs({
-                        ...notificationPrefs,
-                        email: { ...notificationPrefs.email, enabled: v },
-                      })
-                    }
+                    onChange={(v) => setEmailPref("enabled", v)}
                   />
                   <ToggleRow
                     id="notif-email-24h"
                     label="Gửi email trước deadline 24 giờ"
                     checked={notificationPrefs.email.deadline24h}
                     disabled={!apiEnabled || !notificationEmailVerified || !notificationPrefs.email.enabled}
-                    onChange={(v) =>
-                      onUpdateNotificationPrefs({
-                        ...notificationPrefs,
-                        email: { ...notificationPrefs.email, deadline24h: v },
-                      })
-                    }
+                    onChange={(v) => setEmailPref("deadline24h", v)}
                   />
                   <ToggleRow
                     id="notif-email-1h"
                     label="Gửi email trước deadline 1 giờ"
                     checked={notificationPrefs.email.deadline1h}
                     disabled={!apiEnabled || !notificationEmailVerified || !notificationPrefs.email.enabled}
-                    onChange={(v) =>
-                      onUpdateNotificationPrefs({
-                        ...notificationPrefs,
-                        email: { ...notificationPrefs.email, deadline1h: v },
-                      })
-                    }
+                    onChange={(v) => setEmailPref("deadline1h", v)}
                   />
                 </div>
               </div>

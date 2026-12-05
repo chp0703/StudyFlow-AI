@@ -78,8 +78,8 @@ Schema v1.1 đã có mã lỗi domain; package này thêm đúng bốn mã **tra
 | `GET /v1/time-windows` | kind?, include_archived=false, page_size, cursor | `TimeWindowListResult` | Chỉ đọc; phục vụ form/calendar |
 | `GET /v1/preferences` | Không có body | `PreferencesResult` | Đọc policy đầy đủ và schedule_revision |
 | `GET /v1/plans` | view=CURRENT, version?, proposal_id?, start_at?, end_at? | `get_study_planResult` | Đọc current/history/proposal |
-| `GET /v1/notification-state` | Không có body | `NotificationStateResult` | Đọc trạng thái thông báo của chính người dùng (đã đọc, đã ẩn, hoãn, nhật ký cập nhật lịch, cài đặt); extension `notifications-openapi.yaml` |
-| `PUT /v1/notification-state` | `Idempotency-Key`, `NotificationStateData` | `NotificationStateResult` | Thay toàn bộ trạng thái (last-write-wins, kích thước bị contract giới hạn); danh sách thông báo vẫn được tính ở client |
+| `GET /v1/notification-state` | Không có body | `NotificationStateResult` | Đọc trạng thái thông báo của chính người dùng (đã đọc, đã ẩn, hoãn, nhật ký cập nhật lịch, cài đặt trong ứng dụng và tùy chọn email reminder); extension `notifications-openapi.yaml` |
+| `PUT /v1/notification-state` | `Idempotency-Key`, `NotificationStateData` | `NotificationStateResult` | Thay toàn bộ trạng thái (last-write-wins, kích thước bị contract giới hạn); tùy chọn email reminder độc lập, mặc định tắt; danh sách thông báo vẫn được tính ở client |
 
 `ActionRequest` chỉ cho phép `create_task_candidate`, `set_busy_interval`, `set_scheduling_preferences`, `generate_study_plan`. Đây là yêu cầu **chuẩn bị**, không phải API gọi raw tool tùy ý. TimeWindow/policy chỉ ghi PendingAction ở bước này; chưa gọi tool ghi chính thức. Candidate được ghi nháp; proposal được lưu riêng. `confirm_task`/`approve_study_plan`/`reject_study_plan` chỉ được routing từ quyết định đã kiểm chứng. Không công bố endpoint create/patch `AcademicTask` hoặc tạo/dời riêng `StudyBlock`; riêng `DELETE /v1/tasks/{task_id}` chỉ hủy mềm sang `CANCELLED` sau xác nhận trực tiếp từ UI để bảo toàn toàn vẹn khóa ngoại với `StudyPlan`/`StudyBlock` lịch sử.
 
