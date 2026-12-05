@@ -548,6 +548,22 @@ class HttpContractAcceptance(unittest.TestCase):
         self.assertTrue({"authorization", "idempotency-key", "content-type"} <= allowed)
         self.assertEqual(self.rpc_calls, [])
 
+    def test_cors_preflight_allows_task_patch_with_required_headers(self):
+        response = self.client.options(
+            "/v1/tasks/00000000-0000-4000-8000-000000000001",
+            headers={
+                "Origin": ALLOWED_ORIGIN,
+                "Access-Control-Request-Method": "PATCH",
+                "Access-Control-Request-Headers": "authorization,content-type,idempotency-key",
+            },
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.headers.get("Access-Control-Allow-Origin"), ALLOWED_ORIGIN)
+        self.assertIn("PATCH", response.headers["Access-Control-Allow-Methods"])
+        allowed = {part.strip().lower() for part in response.headers["Access-Control-Allow-Headers"].split(",")}
+        self.assertTrue({"authorization", "content-type", "idempotency-key"} <= allowed)
+        self.assertEqual(self.rpc_calls, [])
+
     def test_cors_exposes_response_headers(self):
         response = self.client.get("/v1/tasks", headers=self.headers(**{"Origin": ALLOWED_ORIGIN}))
         self.assertEqual(response.status_code, 200, response.text)
