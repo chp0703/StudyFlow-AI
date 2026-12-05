@@ -40,6 +40,13 @@ export function mapTask(task: ApiTask, firstBlock?: ApiBlock): Task {
 
   return {
     id: task.task_id,
+    version: task.version,
+    status: task.status,
+    startAt: task.start_at,
+    deadlineAt: task.deadline_at,
+    deadlinePrecision: task.deadline_precision,
+    deadlineDate: task.deadline_date,
+    remainingMinutes: task.remaining_minutes,
 
     title: task.title,
 

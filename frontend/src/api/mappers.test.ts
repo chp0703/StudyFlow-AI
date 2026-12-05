@@ -39,6 +39,7 @@ const at = (y: number, m: number, d: number, h = 0, min = 0) =>
 
 const task = (over: Partial<ApiTask> = {}): ApiTask => ({
   task_id: "t1",
+  version: 1,
 
   title: "Ôn OOP",
 
@@ -114,6 +115,13 @@ test("a task maps to the list shape; a scheduled one gets its first block as slo
 
   assert.deepEqual(tasks[0], {
     id: "t1",
+    version: 1,
+    status: "TODO",
+    startAt: at(2026, 11, 9, 9),
+    deadlineAt: at(2026, 11, 20),
+    deadlinePrecision: "DATE",
+    deadlineDate: "2026-11-20",
+    remainingMinutes: 120,
 
     title: "Ôn OOP",
 
