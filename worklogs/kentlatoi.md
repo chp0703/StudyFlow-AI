@@ -471,3 +471,17 @@
 - **BUG-UI-01**: Fixed `.settings-shell` (`grid-template-rows: minmax(0, 1fr)`, explicit `height`) and `.settings-content` (`overflow: hidden`) in `frontend/src/styles/settings.css` so `.settings-panel` scrolls vertically on desktop and mobile (`tsc --noEmit`, `vite build`, `200/200` frontend tests PASS).
 - **BUG-FUNC-01**: Diagnosed `GET/PUT /v1/notification-state` returning `422 INVALID_PARAMETER` on upgraded local DBs (`GetNotificationStateArguments` and `NotificationStateData` were missing from `app_private.contract_defs()`). Added forward migration `supabase/migrations/202612050005_notification_state_contract_defs.sql` and verified `GET` → `PUT` (`200 COMMITTED`) → `GET` persists `email: {'enabled': True, 'deadline_1h': False, 'deadline_24h': True}`.
 - Added forward migration `supabase/migrations/202612050006_exact_notification_contract_defs.sql` with exact `GetNotificationStateArguments`, `NotificationStateData`, `NotificationPreferences`, `NotificationScheduleUpdate`, and `NotificationSnooze` definitions from `contracts/schemas/f1.schema.json`: `supabase test db` passed `29_notification_state.sql` (`18/18`) and `30_email_delivery_tracking.sql` (`6/6`).
+
+## 2026-12-05 — M6 confirmed task contract and database lifecycle
+
+**Mục tiêu:** Bổ sung contract và RPC an toàn để sửa task đã xác nhận và chuyển trạng thái tường minh.
+
+**Đã làm**
+- Thêm `UpdateTaskArguments/Result`, OpenAPI `PATCH /v1/tasks/{task_id}`, contract service và migration contract tiến lên.
+- Thêm `app_api.update_task` với attestation, ownership/RLS, expected version, idempotency, workload preservation, terminal cancellation, schedule revision và stale proposal handling.
+- Thêm pgTAP `31_task_management.sql` và cập nhật RPC boundary allowlist.
+
+**Kết quả:** PR #97, nhánh `feat/email-deadline-reminders`; contract checker PASS, generated migration check PASS, task pgTAP 11/11 PASS, RPC boundary 80/80 PASS.
+
+**Ghi chú**
+- Clean replay trên database tạm và toàn bộ pgTAP sẽ được ghi ở M11; không dùng `supabase db reset` theo ràng buộc an toàn.
