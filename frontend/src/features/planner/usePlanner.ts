@@ -88,6 +88,13 @@ export type PlannerProps = {
   onScheduleTask?: (taskId: string) => void
 
   onStartLearning?: (blockId: string, goal: string) => void
+
+  focusTarget?:
+    | { kind: "task"; taskId: string }
+    | { kind: "session"; eventId: string; date?: string }
+    | null
+
+  onFocusConsumed?: () => void
 }
 
 export type PlannerFeedback = {
@@ -146,7 +153,10 @@ export function usePlanner(
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    if (!feedback || ["pending", "error", "clarification"].includes(feedback.kind))
+    if (
+      !feedback ||
+      ["pending", "error", "clarification"].includes(feedback.kind)
+    )
       return
     const timer = window.setTimeout(() => setFeedback(null), 4000)
     return () => window.clearTimeout(timer)

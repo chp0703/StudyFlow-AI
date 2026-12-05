@@ -8,6 +8,8 @@
 @import './layout.css';
 @import './cards.css';
 @import './overlays.css';
+@import './notifications.css';
+@import './settings.css';
 @import './overrides.css';
 /* Tính năng và trang */
 @import './assistant.css';

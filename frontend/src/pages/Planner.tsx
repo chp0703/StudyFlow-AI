@@ -105,6 +105,10 @@ export default function Planner({
   onScheduleTask,
 
   onStartLearning,
+
+  focusTarget,
+
+  onFocusConsumed,
 }: PlannerProps) {
   const [plannerNotice, setPlannerNotice] = useState("")
 
@@ -235,6 +239,8 @@ export default function Planner({
 
   const [selectedWeekEvent, setSelectedWeekEvent] = useState<Task | null>(null)
 
+  const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null)
+
   const [displayRanges, setDisplayRanges] = useState<CalendarDisplayRanges>(
     () => loadDisplayRanges(userId),
   )
@@ -285,6 +291,34 @@ export default function Planner({
   const prevWeek = useRef(0)
 
   const source = apiEnabled ? events : tasks
+
+  useEffect(() => {
+    if (!focusTarget) return
+    if (focusTarget.kind === "task") {
+      setTaskPanelOpen(true)
+      setFocusedTaskId(focusTarget.taskId)
+      onFocusConsumed?.()
+      const timer = window.setTimeout(() => setFocusedTaskId(null), 2600)
+      return () => window.clearTimeout(timer)
+    }
+    if (focusTarget.kind === "session") {
+      const targetEvent = source.find((item) => item.id === focusTarget.eventId)
+      setCalendarView("detail")
+      if (targetEvent?.date) {
+        const diffDays = Math.round(
+          (Date.parse(`${targetEvent.date}T00:00:00Z`) -
+            Date.parse(`${todayKey}T00:00:00Z`)) /
+            86_400_000,
+        )
+        const targetMondayOffset = Math.floor((diffDays + todayIndex) / 7)
+        setWeek(targetMondayOffset)
+      }
+      if (targetEvent) {
+        setSelectedWeekEvent(targetEvent)
+      }
+      onFocusConsumed?.()
+    }
+  }, [focusTarget, source, todayKey, todayIndex, onFocusConsumed])
 
   const prevTasks = useRef(source)
 
@@ -555,7 +589,10 @@ export default function Planner({
       )
 
       if (7 * 60 > minStart) {
-        container.scrollTop = Math.max(0, (7 * 60 - minStart) * pxPerMinute - 12)
+        container.scrollTop = Math.max(
+          0,
+          (7 * 60 - minStart) * pxPerMinute - 12,
+        )
       }
 
       initialScrollDone.current = true
@@ -642,17 +679,17 @@ export default function Planner({
                 onChange={(event) =>
                   chooseView(event.target.value as CalendarView)
                 }
-                >
+              >
                 {CALENDAR_VIEWS.map((view) => (
                   <option key={view} value={view}>
-                  {calendarViewLabel(view)}
+                    {calendarViewLabel(view)}
                   </option>
-              ))}
+                ))}
               </select>
               {calendarView === "month" && (
-              <span className="calendar-week-label">
+                <span className="calendar-week-label">
                   {`Tháng ${Number(month.slice(5))}/${month.slice(0, 4)}`}
-              </span>
+                </span>
               )}
               {calendarView === "month" && month !== todayKey.slice(0, 7) && (
                 <Button
@@ -660,9 +697,9 @@ export default function Planner({
                   onClick={() => {
                     setTemporaryRanges(null)
 
-                      setMonth(todayKey.slice(0, 7))
+                    setMonth(todayKey.slice(0, 7))
 
-                      setSelectedMonthDate(todayKey)
+                    setSelectedMonthDate(todayKey)
                   }}
                 >
                   Hôm nay
@@ -821,7 +858,7 @@ export default function Planner({
           )
           if (!plannerNotice && !showFeedback) return null
           const overlay = (
-          <div className="planner-notice-wrap">
+            <div className="planner-notice-wrap">
               {showFeedback && feedback && (
                 <div
                   id="planner-command-feedback"
@@ -851,18 +888,18 @@ export default function Planner({
                 </div>
               )}
               {plannerNotice && (
-            <div className="planner-notice" ref={noticeRef}>
-              <span role="status">{plannerNotice}</span>
-              <button
-                type="button"
-                className="planner-notice-close"
-                aria-label="Đóng thông báo"
-                onClick={closePlannerNotice}
-              >
-                <X size={14} aria-hidden="true" />
-              </button>
-            </div>
-        )}
+                <div className="planner-notice" ref={noticeRef}>
+                  <span role="status">{plannerNotice}</span>
+                  <button
+                    type="button"
+                    className="planner-notice-close"
+                    aria-label="Đóng thông báo"
+                    onClick={closePlannerNotice}
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
             </div>
           )
           return typeof document !== "undefined"
@@ -894,6 +931,7 @@ export default function Planner({
           revisionScheduling={revisionScheduling}
           onRetryRevisionScheduling={onRetryRevisionScheduling}
           onScheduleTask={onScheduleTask}
+          focusedTaskId={focusedTaskId}
           onDeleteTask={async (taskId) => {
             if (apiEnabled) {
               try {

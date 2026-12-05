@@ -5,7 +5,6 @@ import gsap from "gsap"
 import { useGSAP } from "@gsap/react"
 
 import {
-  Bell,
   BookOpen,
   BrainCircuit,
   CalendarDays,
@@ -17,6 +16,14 @@ import {
   Sparkles,
   X,
 } from "lucide-react"
+
+import NotificationBell from "./features/notifications/NotificationBell"
+import NotificationCenter from "./features/notifications/NotificationCenter"
+import { useNotifications } from "./features/notifications/useNotifications"
+import type { AppNotification } from "./features/notifications/types"
+import SettingsModal, {
+  type SettingsSection,
+} from "./features/settings/SettingsModal"
 
 import Button from "./components/ui/Button"
 
@@ -102,22 +109,10 @@ type ModalInfo = {
 }
 
 const infoModals: Record<string, ModalInfo> = {
-  notifications: {
-    title: "Thông báo của bạn",
-
-    text: "Chưa có thông báo mới. Các thay đổi lịch học hoặc phiên học sẽ được cập nhật tại đây khi phát sinh.",
-  },
-
   account: {
     title: "Tài khoản (Chế độ Demo)",
 
     text: "Bạn đang dùng bản xem thử cục bộ. Dữ liệu học tập chỉ lưu tạm trong phiên và chưa đồng bộ lên tài khoản.",
-  },
-
-  settings: {
-    title: "Cài đặt",
-
-    text: "Dùng phím tắt Ctrl+B (hoặc Cmd+B) để thu gọn/mở thanh điều hướng. Tùy chọn cá nhân hóa sẽ được bổ sung sau.",
   },
 
   help: {
@@ -138,13 +133,13 @@ export default function App() {
   })
 
   const [studyArea, setStudyArea] = useState<"assessment" | "learning">(() => {
-      try {
-        return localStorage.getItem("studyflow_study_area") === "learning"
-          ? "learning"
-          : "assessment"
-      } catch {
-        return "assessment"
-      }
+    try {
+      return localStorage.getItem("studyflow_study_area") === "learning"
+        ? "learning"
+        : "assessment"
+    } catch {
+      return "assessment"
+    }
   })
 
   useEffect(() => {
@@ -198,11 +193,21 @@ export default function App() {
   }, [session])
 
   const [notice, setNotice] = useState("")
+  const [noticeAction, setNoticeAction] = useState<{
+    label: string
+    onAction: () => void
+  } | null>(null)
 
   useEffect(() => {
-    if (!notice) return
+    if (!notice) {
+      setNoticeAction(null)
+      return
+    }
 
-    const timer = window.setTimeout(() => setNotice(""), 3500)
+    const timer = window.setTimeout(() => {
+      setNotice("")
+      setNoticeAction(null)
+    }, 3500)
 
     return () => window.clearTimeout(timer)
   }, [notice])
@@ -559,6 +564,161 @@ export default function App() {
     loadUserProfile(profileUserId, defaultDisplayName),
   )
 
+  const [notifOpen, setNotifOpen] = useState(false)
+  const [settingsSection, setSettingsSection] =
+    useState<SettingsSection>("general")
+  const [sidebarDefaultOpen, setSidebarDefaultOpen] = useState(() => {
+    try {
+      const saved = localStorage.getItem(
+        `studyflow_sidebar_default_v1:${profileUserId}`,
+      )
+      if (saved !== null) return saved === "true"
+      const legacy = localStorage.getItem("studyflow_sidebar_open")
+      return legacy !== null ? legacy === "true" : true
+    } catch {
+      return true
+    }
+  })
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(
+        `studyflow_sidebar_default_v1:${profileUserId}`,
+      )
+      if (saved !== null) {
+        const next = saved === "true"
+        setSidebarDefaultOpen(next)
+        setSidebarOpen(next)
+      }
+    } catch {}
+  }, [profileUserId])
+
+  const handleChangeSidebarDefault = (open: boolean) => {
+    setSidebarDefaultOpen(open)
+    setSidebarOpen(open)
+    try {
+      localStorage.setItem(
+        `studyflow_sidebar_default_v1:${profileUserId}`,
+        String(open),
+      )
+    } catch {}
+  }
+
+  const bellRef = useRef<HTMLButtonElement>(null)
+  const notifPanelId = "studyflow-notification-center"
+  const [plannerFocus, setPlannerFocus] = useState<
+    | { kind: "task"; taskId: string }
+    | { kind: "session"; eventId: string; date?: string }
+    | null
+  >(null)
+
+  const notif = useNotifications({
+    userId: profileUserId,
+    apiTasks: apiEnabled ? server.apiTasks : undefined,
+    tasks,
+    events: apiEnabled ? server.events : tasks,
+  })
+
+  useEffect(() => {
+    setNotifOpen(false)
+  }, [profileUserId])
+
+  const hydratedRevisionUserRef = useRef<string | null>(null)
+  const prevRevisionRef = useRef<number | null>(null)
+  useEffect(() => {
+    if (hydratedRevisionUserRef.current !== profileUserId) {
+      hydratedRevisionUserRef.current = profileUserId
+      prevRevisionRef.current = null
+    }
+    if (apiEnabled && server.loading) return
+    if (prevRevisionRef.current === null) {
+      prevRevisionRef.current = revision
+      return
+    }
+    if (revision > prevRevisionRef.current) {
+      prevRevisionRef.current = revision
+      notif.recordScheduleUpdate({
+        title: "Đã cập nhật lịch học",
+        subject: "Kế hoạch học tập đã được xác nhận",
+        detail: "Xem các buổi học mới trên lịch",
+      })
+    } else {
+      prevRevisionRef.current = revision
+    }
+  }, [profileUserId, revision, server.loading, notif.recordScheduleUpdate])
+
+  const handleCloseNotif = (restoreFocus = false) => {
+    setNotifOpen(false)
+    if (restoreFocus) {
+      requestAnimationFrame(() => bellRef.current?.focus())
+    }
+  }
+
+  const handleSelectNotification = (item: AppNotification) => {
+    notif.markRead(item.id)
+    if (item.target.type === "task") {
+      const targetId = item.target.taskId
+      const exists = tasks.some((t) => t.id === targetId)
+      if (!exists) {
+        setNoticeAction(null)
+        setNotice("Công việc không còn tồn tại.")
+        setNotifOpen(false)
+        return
+      }
+      setPlannerFocus({ kind: "task", taskId: targetId })
+      go("Planner")
+      setNotifOpen(false)
+      return
+    }
+    if (item.target.type === "session") {
+      const targetEventId = item.target.eventId
+      const eventSource = apiEnabled ? server.events : tasks
+      const exists = eventSource.some((e) => e.id === targetEventId)
+      if (!exists) {
+        setNoticeAction(null)
+        setNotice("Buổi học không còn tồn tại trên lịch.")
+        setNotifOpen(false)
+        return
+      }
+      setPlannerFocus({
+        kind: "session",
+        eventId: targetEventId,
+        date: item.target.date,
+      })
+      go("Planner")
+      setNotifOpen(false)
+      return
+    }
+    go("Planner")
+    setNotifOpen(false)
+  }
+
+  const handleDismissNotification = (id: string) => {
+    const undo = notif.dismiss(id)
+    setNoticeAction({
+      label: "Hoàn tác",
+      onAction: () => {
+        undo()
+        setNotice("")
+        setNoticeAction(null)
+      },
+    })
+    setNotice("Đã ẩn thông báo.")
+  }
+
+  const handleClearAllNotifications = () => {
+    const undo = notif.clearAll()
+    setNoticeAction({
+      label: "Hoàn tác",
+      onAction: () => {
+        undo()
+        setNotice("")
+        setNoticeAction(null)
+      },
+    })
+    setNotice("Đã xóa tất cả thông báo.")
+  }
+
   useEffect(() => {
     setProfile(loadUserProfile(profileUserId, defaultDisplayName))
   }, [profileUserId, defaultDisplayName])
@@ -835,14 +995,14 @@ export default function App() {
               Chế độ Demo
             </span>
           )}
-          <Button
-            className="icon-button notification"
-            aria-label="Thông báo"
-            onClick={() => setModal("notifications")}
-          >
-            <Bell aria-hidden="true" size={17} />
-            <i />
-          </Button>
+          <NotificationBell
+            ref={bellRef}
+            unreadCount={notif.unreadCount}
+            open={notifOpen}
+            pulse={notif.bellPulse}
+            panelId={notifPanelId}
+            onToggle={() => setNotifOpen((prev) => !prev)}
+          />
           <span className="top-divider" />
           <Button
             className="profile"
@@ -871,19 +1031,19 @@ export default function App() {
       >
         <div className="sidebar-top">
           <span className="sidebar-top-label">Điều hướng</span>
-            <Button
-              className="sidebar-collapse-btn"
-              aria-label="Thu gọn thanh menu"
-              title="Thu gọn menu (Ctrl+B)"
+          <Button
+            className="sidebar-collapse-btn"
+            aria-label="Thu gọn thanh menu"
+            title="Thu gọn menu (Ctrl+B)"
             onClick={() => {
               setSidebarOpen(false)
 
               requestAnimationFrame(() => revealBtnRef.current?.focus())
             }}
-            >
-              <PanelLeftClose aria-hidden="true" size={15} />
-            </Button>
-          </div>
+          >
+            <PanelLeftClose aria-hidden="true" size={15} />
+          </Button>
+        </div>
         <nav aria-label="Điều hướng chính">
           {destinations.map((n) =>
             n.name === "Study" ? (
@@ -944,21 +1104,21 @@ export default function App() {
                 </div>
               </div>
             ) : (
-            <Button
-              key={n.name}
-              className={`nav-item ${page === n.name ? "active" : ""}`}
-              data-page={n.name}
-              aria-label={n.label}
-              aria-current={page === n.name ? "page" : undefined}
-              onClick={() => go(n.name)}
-            >
-              <n.icon size={18} />
-              <span>{n.label}</span>
-              {n.name === "Planner" && proposal && (
-                <span className="nav-badge">Chờ duyệt</span>
-              )}
-              {page === n.name && <i />}
-            </Button>
+              <Button
+                key={n.name}
+                className={`nav-item ${page === n.name ? "active" : ""}`}
+                data-page={n.name}
+                aria-label={n.label}
+                aria-current={page === n.name ? "page" : undefined}
+                onClick={() => go(n.name)}
+              >
+                <n.icon size={18} />
+                <span>{n.label}</span>
+                {n.name === "Planner" && proposal && (
+                  <span className="nav-badge">Chờ duyệt</span>
+                )}
+                {page === n.name && <i />}
+              </Button>
             ),
           )}
         </nav>
@@ -966,7 +1126,10 @@ export default function App() {
           <Button
             className="nav-item"
             aria-label="Cài đặt"
-            onClick={() => setModal("settings")}
+            onClick={() => {
+              setSettingsSection("general")
+              setModal("settings")
+            }}
           >
             <Settings aria-hidden="true" size={18} />
             <span>Cài đặt</span>
@@ -1042,6 +1205,8 @@ export default function App() {
                   }
                 : undefined
             }
+            focusTarget={plannerFocus}
+            onFocusConsumed={() => setPlannerFocus(null)}
           />
         )}
         <div
@@ -1072,14 +1237,29 @@ export default function App() {
           profile={profile}
           onSave={handleSaveProfile}
           onSignOut={() => {
-              setModal("")
+            setModal("")
 
-              void signOut()
-            }}
+            void signOut()
+          }}
           onClose={() => setModal("")}
         />
       )}
-      {infoModal && modal !== "account" && (
+      {modal === "settings" && (
+        <SettingsModal
+          initialSection={settingsSection}
+          apiEnabled={apiEnabled}
+          conversationId={conversationId}
+          revision={revision}
+          schedulingPolicy={apiEnabled ? server.schedulingPolicy : undefined}
+          sidebarDefaultOpen={sidebarDefaultOpen}
+          onChangeSidebarDefault={handleChangeSidebarDefault}
+          notificationPrefs={notif.preferences}
+          onUpdateNotificationPrefs={notif.updatePreferences}
+          onReloadServer={server.reload}
+          onClose={() => setModal("")}
+        />
+      )}
+      {infoModal && modal !== "account" && modal !== "settings" && (
         <Modal title={infoModal.title} close={() => setModal("")}>
           <p>{infoModal.text}</p>
           <Button className="secondary" onClick={() => setModal("")}>
@@ -1087,13 +1267,50 @@ export default function App() {
           </Button>
         </Modal>
       )}
+      <NotificationCenter
+        open={notifOpen}
+        panelId={notifPanelId}
+        anchorRef={bellRef}
+        notifications={notif.notifications}
+        unreadCount={notif.unreadCount}
+        nowMs={notif.nowMs}
+        notificationsEnabled={notif.preferences.enabled}
+        hasClearable={notif.hasClearable}
+        loading={apiEnabled ? server.loading : false}
+        error={apiEnabled ? server.error : ""}
+        onRetry={apiEnabled ? () => void server.reload() : undefined}
+        onClose={handleCloseNotif}
+        onSelect={handleSelectNotification}
+        onToggleRead={notif.toggleRead}
+        onMarkAllRead={notif.markAllRead}
+        onClearAll={handleClearAllNotifications}
+        onOpenSettings={() => {
+          setNotifOpen(false)
+          setSettingsSection("notifications")
+          setModal("settings")
+        }}
+        onSnooze={notif.snooze}
+        onDismiss={handleDismissNotification}
+      />
       {notice && (
         <div className="toast">
           <span role="status">{notice}</span>
+          {noticeAction && (
+            <button
+              type="button"
+              className="toast-undo-btn"
+              onClick={noticeAction.onAction}
+            >
+              {noticeAction.label}
+            </button>
+          )}
           <Button
             className="icon-button"
             aria-label="Đóng thông báo"
-            onClick={() => setNotice("")}
+            onClick={() => {
+              setNotice("")
+              setNoticeAction(null)
+            }}
           >
             <X aria-hidden="true" size={14} />
           </Button>
