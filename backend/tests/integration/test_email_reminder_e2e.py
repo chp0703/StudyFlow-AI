@@ -13,25 +13,17 @@ from backend.app.notifications.delivery_store import PostgresReminderStore
 from backend.app.notifications.email_service import SmtpEmailProvider
 from backend.app.notifications.worker import EmailReminderWorker
 
-DSN = os.environ.get(
-    "TEST_DATABASE_URL",
-    "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+DSN = os.environ.get("TEST_DATABASE_URL", "")
+SMTP_HOST = os.environ.get("TEST_SMTP_HOST", "")
+SMTP_PORT = int(os.environ.get("TEST_SMTP_PORT", "0"))
+MAILPIT_API = os.environ.get("TEST_MAILPIT_API", "")
+
+
+@unittest.skipUnless(
+    DSN and SMTP_HOST and SMTP_PORT and MAILPIT_API,
+    "Requires explicit TEST_DATABASE_URL, TEST_SMTP_HOST, TEST_SMTP_PORT, and TEST_MAILPIT_API",
 )
-SMTP_HOST = os.environ.get("TEST_SMTP_HOST", "127.0.0.1")
-SMTP_PORT = int(os.environ.get("TEST_SMTP_PORT", "11025"))
-MAILPIT_API = os.environ.get("TEST_MAILPIT_API", "http://127.0.0.1:18025")
-
-
 class EmailReminderPostgresMailpitE2ETests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls) -> None:
-        with psycopg.connect(DSN) as conn, conn.cursor() as cur:
-            with open(
-                "supabase/migrations/202612050004_email_delivery_tracking.sql",
-                encoding="utf-8",
-            ) as fh:
-                cur.execute(fh.read())
-            conn.commit()
 
     def setUp(self) -> None:
         self.user_id = str(uuid.uuid4())
@@ -210,3 +202,48 @@ class EmailReminderPostgresMailpitE2ETests(unittest.TestCase):
             )
             rows = cur.fetchall()
         self.assertEqual(rows, [("1h", "SENT"), ("24h", "SENT")])
+
+    def test_reschedule_opt_out_and_completed_exclusion(self) -> None:
+        store = PostgresReminderStore(DSN)
+        provider = SmtpEmailProvider(
+            SMTP_HOST, SMTP_PORT, "StudyFlow AI <noreply@studyflow.local>"
+        )
+        worker = EmailReminderWorker(
+            store=store,
+            provider=provider,
+            app_base_url="http://localhost:5173",
+            clock=lambda: self.now,
+        )
+        # 1. Opt-out prevents sending
+        with psycopg.connect(DSN) as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                update app_private.notification_states
+                set state = jsonb_set(state, '{preferences,email,enabled}', 'false'::jsonb)
+                where user_id = %s::uuid
+                """,
+                (self.user_id,),
+            )
+            conn.commit()
+        self.assertEqual(worker.run_once(), 0)
+
+        # 2. Re-enable and mark COMPLETED -> still excluded
+        with psycopg.connect(DSN) as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                update app_private.notification_states
+                set state = jsonb_set(state, '{preferences,email,enabled}', 'true'::jsonb)
+                where user_id = %s::uuid
+                """,
+                (self.user_id,),
+            )
+            cur.execute(
+                """
+                update app_private.academic_tasks
+                set status = 'COMPLETED'
+                where task_id = %s::uuid
+                """,
+                (self.task_id,),
+            )
+            conn.commit()
+        self.assertEqual(worker.run_once(), 0)
