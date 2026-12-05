@@ -529,3 +529,16 @@
 - Sửa copy 24h thành “Deadline trong 24 giờ tới” và copy 1h mô tả chính xác cửa sổ một giờ trong cả HTML/plain text.
 
 **Kết quả:** reminder unit tests 17/17 PASS; real PostgreSQL + Mailpit lifecycle E2E 2/2 PASS.
+
+## 2026-12-05 — M11 final regression and documentation
+
+**Đã xác minh**
+- Contract checker PASS (274 definitions, 10 API paths); generated contract migration up to date.
+- Backend unit 309/309 PASS; real PostgreSQL/Mailpit integration 42/42 PASS; concurrency 9/9 PASS.
+- Frontend TypeScript PASS, tests 201/201 PASS, production build PASS (còn cảnh báo chunk >500 kB).
+- Browser smoke F1 Planner/Edit Task trên desktop/mobile, F2 Assessment và F3 Daily Learning PASS; F3 hiển thị lỗi kết nối đúng lúc backend chưa chạy, sau đó backend đã được khởi động lại cho QA.
+- PR #97 vẫn Draft; GitHub checks tại HEAD M10 đều SUCCESS (Supabase Preview SKIPPED theo cấu hình).
+
+**Giới hạn có bằng chứng**
+- Full pgTAP trên database phát triển không reset dừng ở ba test legacy do fixture singleton gặp dữ liệu tích lũy (`more than one row returned`). Không reset/xóa dữ liệu theo ràng buộc; các test tập trung mới PASS 14/14 và CI clean replay/full pgTAP PASS.
+- Clean replay cục bộ riêng không thực hiện vì không có stack Supabase tạm độc lập; bằng chứng clean replay đến từ GitHub Actions. Upgrade thật đã chạy tiến lên trên local DB hiện hữu và authenticated integration 42/42 PASS.

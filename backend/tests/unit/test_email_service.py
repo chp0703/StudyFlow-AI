@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timezone
 
 import httpx
@@ -120,6 +121,7 @@ class EmailProviderTests(unittest.TestCase):
 
     def test_smtp_connection_failure_returns_failed(self) -> None:
         provider = SmtpEmailProvider("127.0.0.1", 59999, "noreply@studyflow.local", timeout=0.5)
-        res = provider.send(self._payload())
+        with patch("backend.app.notifications.email_service.smtplib.SMTP", side_effect=ConnectionRefusedError):
+            res = provider.send(self._payload())
         self.assertEqual(res.status, "FAILED")
         self.assertEqual(res.error_code, "SMTP_ERROR")

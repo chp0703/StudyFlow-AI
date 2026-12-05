@@ -38,3 +38,9 @@ Use a dedicated, isolated Supabase instance (separate `project_id` and non-confl
 - The background worker runs inside FastAPI `lifespan` (`backend/app/main.py`) when `EMAIL_REMINDERS_ENABLED=true` and `EMAIL_DATABASE_URL` is set.
 - Deploy on an always-on container/VM (not serverless/sleeping functions) so periodic 1–5 minute checks run reliably even when the frontend is closed.
 - Set `EMAIL_PROVIDER=resend` and `RESEND_API_KEY` with a verified sending domain for production delivery.
+
+## Confirmed Task Lifecycle
+
+Reminder identity is `(user_id, task_id, threshold, canonical_deadline)`. Editing a title, description, priority or color therefore does not create a second reminder. A deadline change creates a new identity and the worker revalidates the task immediately before delivery, making an older unsent identity ineligible. `COMPLETED` and `CANCELLED` tasks are excluded; a reopened task is evaluated against the current canonical deadline and existing delivery history. Email opt-out remains authoritative.
+
+For local QA, make task changes through the Planner UI or authenticated `PATCH /v1/tasks/{task_id}` endpoint. Do not update `app_private.academic_tasks` directly outside isolated integration fixtures.

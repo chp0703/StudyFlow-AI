@@ -26,6 +26,8 @@ backend/app/api/v1/routes.py
 
 The HTTP layer verifies the user JWT and creates server-owned request context. The workflow layer prepares and reviews actions. Database mutations are performed through approved RPCs and retain PostgreSQL transaction boundaries. The scheduler is pure and does not authenticate users or persist plans.
 
+Confirmed academic tasks are managed deterministically through `PATCH /v1/tasks/{task_id}` and the attested `app_api.update_task` RPC. The request carries an expected task version, so concurrent stale updates fail instead of overwriting newer data. Scheduling-relevant edits increment `schedule_revision`, invalidate pending proposals, preserve approved study blocks, and return any blocks that now fall outside the task window for explicit user review. Cancellation remains terminal; reopening a completed task restores the full current estimate.
+
 ## Product-level module boundaries
 
 ```text
