@@ -15,6 +15,7 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   deadlineOverdue: true,
   sessionReminder: true,
   scheduleUpdates: true,
+  email: { enabled: false, deadline24h: true, deadline1h: true },
 }
 
 export function notificationPrefsStorageKey(userId: string): string {
@@ -61,6 +62,20 @@ export function loadNotificationPreferences(
         typeof parsed.scheduleUpdates === "boolean"
           ? parsed.scheduleUpdates
           : DEFAULT_NOTIFICATION_PREFERENCES.scheduleUpdates,
+      email: {
+        enabled:
+          typeof parsed.email?.enabled === "boolean"
+            ? parsed.email.enabled
+            : DEFAULT_NOTIFICATION_PREFERENCES.email.enabled,
+        deadline24h:
+          typeof parsed.email?.deadline24h === "boolean"
+            ? parsed.email.deadline24h
+            : DEFAULT_NOTIFICATION_PREFERENCES.email.deadline24h,
+        deadline1h:
+          typeof parsed.email?.deadline1h === "boolean"
+            ? parsed.email.deadline1h
+            : DEFAULT_NOTIFICATION_PREFERENCES.email.deadline1h,
+      },
     }
   } catch {
     return { ...DEFAULT_NOTIFICATION_PREFERENCES }

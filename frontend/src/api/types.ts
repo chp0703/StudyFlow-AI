@@ -747,5 +747,10 @@ export type ApiNotificationState = {
     deadline_overdue: boolean
     session_reminder: boolean
     schedule_updates: boolean
+    email: {
+      enabled: boolean
+      deadline_24h: boolean
+      deadline_1h: boolean
+    }
   }
 }

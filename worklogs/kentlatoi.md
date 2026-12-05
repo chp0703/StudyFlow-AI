@@ -401,3 +401,18 @@
 **Ghi chú**
 - Commit này chỉ lưu preferences; chưa gửi email, chưa tích hợp provider hoặc background scheduler.
 - Ponytail, RTK và Graphify chưa cài trong môi trường; môi trường không có outbound network để cài đặt. Đã đọc hướng dẫn chính thức và giữ thay đổi theo quy tắc tối giản, kiểm thử và tìm kiếm có mục tiêu.
+
+
+## 2026-12-05 — Email reminder M1: frontend preferences và Settings
+
+**Mục tiêu:** Cho người dùng cấu hình email reminder độc lập trong Settings và đồng bộ lựa chọn với Notification State API.
+
+**Đã làm**
+- Mở rộng `NotificationPreferences`, API DTO, localStorage migration và mapper đồng bộ server cho ba tùy chọn email; mặc định tắt email reminder.
+- Thêm nhóm cài đặt email deadline 24 giờ/1 giờ trong `SettingsModal`; hiển thị email tài khoản, chỉ cho bật khi API mode và email đã xác minh.
+- Bổ sung kiểm thử round-trip preferences email qua API shape.
+
+**Kết quả:** Nhánh `feat/email-deadline-reminders`; đã kiểm tra diff tĩnh và định dạng whitespace. Chưa chạy TypeScript, Node tests hoặc Vite build do môi trường không có checkout/dependencies.
+
+**Ghi chú**
+- Giao diện chỉ lưu preferences; chưa có provider gửi email hoặc background scheduler.
