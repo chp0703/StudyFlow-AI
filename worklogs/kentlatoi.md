@@ -462,3 +462,7 @@
 - **`812ad44`**: Hardened `backend/tests/integration/test_email_reminder_e2e.py` to require explicit `TEST_DATABASE_URL`, `TEST_SMTP_HOST`, `TEST_SMTP_PORT`, and `TEST_MAILPIT_API`, removed in-test migration execution, and added opt-out / `COMPLETED` task exclusion tests.
 - **`ea20617`**: Added `docs/deployment/email-reminders.md` documenting environment variables, local Mailpit verification, and always-on worker hosting requirements.
 - Verified `contracts/check_contract.py` (PASS), `generate_contract_schema_migration.py --check` (up to date), `backend/tests/unit` (`309/309` OK), frontend `tsc --noEmit`, `vite build`, and `node --test` (`200/200` OK).
+
+### Email Deadline Reminder Release Gate (P0-01, P1-01)
+- **`c266314`**: Configured `studyflow-ci-mailpit` (`axllent/mailpit:latest`) and explicit `TEST_DATABASE_URL`/`TEST_SMTP_HOST`/`TEST_SMTP_PORT`/`TEST_MAILPIT_API` in `.github/workflows/database-tests.yml` so `test_email_reminder_e2e.py` runs mandatorily in CI.
+- **`0b9ca1b`**: Added deadline rescheduling E2E verification to `backend/tests/integration/test_email_reminder_e2e.py` and clarified isolated Supabase/Mailpit setup in `docs/deployment/email-reminders.md`.
