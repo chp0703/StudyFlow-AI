@@ -699,6 +699,24 @@ class TestFollowUpGrounding(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(calls[1], ("list_learning_sessions", {"status_filter": ["ACTIVE", "SUMMARY_PENDING"], "limit": 1}))
 
+    def test_list_learning_sessions_route_parses_query(self):
+        import asyncio
+        from types import SimpleNamespace
+        from starlette.requests import Request
+        from backend.app.api.v1.routes import Api
+
+        seen = {}
+
+        async def list_sessions(ctx, status_filter, limit):
+            seen.update(status_filter=status_filter, limit=limit)
+            return "ok"
+
+        scope = {"type": "http", "method": "GET", "path": "/", "headers": [],
+                 "query_string": b"status=ACTIVE&status=SUMMARY_PENDING&limit=1"}
+        api = SimpleNamespace(_query=Api._query, learning_sessions=SimpleNamespace(list_sessions=list_sessions))
+        self.assertEqual(asyncio.run(Api.list_learning_sessions(api, Request(scope), None)), "ok")
+        self.assertEqual(seen, {"status_filter": ["ACTIVE", "SUMMARY_PENDING"], "limit": 1})
+
 
 if __name__ == "__main__":
     unittest.main()

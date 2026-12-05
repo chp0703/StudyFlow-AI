@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import contextlib
+import logging
+import threading
 from datetime import datetime, timezone
 
 import httpx
@@ -17,6 +20,16 @@ from .nlu.extractor import DeepSeekExtractor, UnavailableExtractor
 from .ingestion.service import SourceExtractor
 from .assessment.questions import DeepSeekQuestionGenerator
 from .learning.answer import DeepSeekLearningModel
+from .learning.embedding import get_embedding_model
+
+log = logging.getLogger(__name__)
+
+
+def _warm_embedding_model() -> None:
+    try:
+        get_embedding_model()
+    except Exception:  # best-effort: the first upload loads the model lazily and reports its own error
+        log.warning("Embedding model warm-up failed")
 
 
 def create_app(settings: Settings | None = None, *, rpc_transport: httpx.BaseTransport | None = None,
@@ -25,7 +38,16 @@ def create_app(settings: Settings | None = None, *, rpc_transport: httpx.BaseTra
                learning_embedder=None, learning_model=None) -> FastAPI:
     settings = settings or Settings.from_env()
     clock = clock or (lambda: datetime.now(timezone.utc))
-    app = FastAPI(title="StudyFlow F1 API", docs_url=None, redoc_url=None, openapi_url=None)
+    warm_model = learning_indexer is None and learning_embedder is None
+
+    @contextlib.asynccontextmanager
+    async def lifespan(_app):
+        # Load the CPU embedding model in the background so the first upload is not slow.
+        if warm_model:
+            threading.Thread(target=_warm_embedding_model, daemon=True).start()
+        yield
+
+    app = FastAPI(title="StudyFlow F1 API", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     if extractor is None:
         extractor = (DeepSeekExtractor(settings.deepseek_base_url, settings.deepseek_api_key, settings.deepseek_model, llm_transport)
                      if settings.deepseek_api_key else UnavailableExtractor())
