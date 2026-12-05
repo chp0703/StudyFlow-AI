@@ -448,3 +448,7 @@
 - **BUG-01 (`e1ff3a1`)**: Corrected `app_private.user_notification_states` → `app_private.notification_states` in `backend/app/notifications/delivery_store.py`.
 - **BUG-02 (`33c3e09`)**: Pinned `psycopg[binary]==3.3.9` in `backend/requirements.txt`.
 - **BUG-03 / BUG-04 / BUG-05 (`d5340fa`)**: Added pre-send `is_still_eligible` revalidation + `cancel_delivery` in `worker.py`/`delivery_store.py`, excluded already-processed/exhausted deliveries from `list_eligible_tasks` to prevent batch starvation, and added 5-minute stale `CLAIMED` recovery (`308/308` backend unit tests OK, `200/200` frontend tests OK).
+
+### Email Deadline Reminder Final Integration Gate (FIX-A–FIX-D)
+- **FIX-A (`562a310`)**: Fixed `pg_temp.prefs` dollar-quote delimiters (`$` → `$$`) in `supabase/tests/29_notification_state.sql`.
+- **FIX-B / FIX-C / FIX-D (`4e5a7df`)**: Deduplicated by reminder identity (`threshold` + `canonical_deadline`) instead of task, added `revalidate_reminder()` with fresh DB data before sending, and removed automatic stale `CLAIMED` reclamation to prevent duplicate SMTP sends (`309/309` backend unit tests OK, `200/200` frontend tests OK).
