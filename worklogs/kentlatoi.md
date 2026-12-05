@@ -430,3 +430,9 @@
 
 **Ghi chú**
 - Chưa chạy contract checker hoặc frontend tests tại môi trường này.
+
+### Email Deadline Reminder Implementation (M2–M5)
+- **M2 (`ee8ccb8`)**: Added deterministic Vietnamese HTML & plain-text email templates (`backend/app/notifications/templates.py`) and SMTP/Resend delivery providers (`backend/app/notifications/email_service.py`) with HTML escaping, `Asia/Ho_Chi_Minh` formatting, and `Idempotency-Key` support (`7/7` unit tests passed).
+- **M3 (`3402671`)**: Added server-side deadline reminder eligibility evaluator (`backend/app/notifications/scheduler.py`) and periodic background worker (`backend/app/notifications/worker.py`) handling `DATE`/`DATETIME` deadlines, coalescing 24h/1h thresholds, and excluding completed/cancelled/unverified/disabled tasks (`4/4` unit tests passed).
+- **M4 (`f948a8c`)**: Added `supabase/migrations/202612050004_email_delivery_tracking.sql` (`email_reminder_deliveries` with `reminder_key` uniqueness and RLS enabled) and `backend/app/notifications/delivery_store.py` for atomic claim, bounded retries with exponential backoff, and ambiguous response deduplication (`3/3` unit tests passed).
+- **M5**: Verified `contracts/check_contract.py` (PASS), `generate_contract_schema_migration.py --check` (up to date), `backend/tests/unit` (`306/306` OK), frontend `tsc --noEmit`, `vite build`, and `node --test` (`200/200` OK).
