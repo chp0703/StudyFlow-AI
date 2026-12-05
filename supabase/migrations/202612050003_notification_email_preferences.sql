@@ -12,6 +12,18 @@ select jsonb_set(
 )
 $fn$;
 
+-- Rebind validation to the wrapped contract function; dependencies retain the renamed function OID.
+create or replace function app_private.matches_contract(p_def text, p_value jsonb) returns boolean
+language plpgsql immutable set search_path = '' as $fn$
+begin
+    if not (app_private.contract_defs() ? p_def) then
+        return false;
+    end if;
+    return extensions.jsonb_matches_schema(
+        jsonb_build_object('$ref', '#/$defs/' || p_def, '$defs', app_private.contract_defs())::json,
+        p_value);
+end $fn$;
+
 create or replace function app_private.contract_schema_digest() returns text
 language sql immutable set search_path = '' as $fn$
 select '6168fadcb60b555e0a6e00b35c4f629b34a4b2fda7fcab24067df5b04a8e5997'
@@ -41,6 +53,7 @@ where jsonb_typeof(state -> 'preferences') = 'object'
 
 alter function app_private.contract_defs_pre_email_reminders() owner to sf_rpc_owner;
 alter function app_private.contract_defs() owner to sf_rpc_owner;
+alter function app_private.matches_contract(text, jsonb) owner to sf_rpc_owner;
 alter function app_private.contract_schema_digest() owner to sf_rpc_owner;
 alter function app_private.notification_state_default() owner to sf_rpc_owner;
 revoke all on function app_private.contract_defs_pre_email_reminders(), app_private.contract_defs(),
