@@ -436,3 +436,10 @@
 - **M3 (`3402671`)**: Added server-side deadline reminder eligibility evaluator (`backend/app/notifications/scheduler.py`) and periodic background worker (`backend/app/notifications/worker.py`) handling `DATE`/`DATETIME` deadlines, coalescing 24h/1h thresholds, and excluding completed/cancelled/unverified/disabled tasks (`4/4` unit tests passed).
 - **M4 (`f948a8c`)**: Added `supabase/migrations/202612050004_email_delivery_tracking.sql` (`email_reminder_deliveries` with `reminder_key` uniqueness and RLS enabled) and `backend/app/notifications/delivery_store.py` for atomic claim, bounded retries with exponential backoff, and ambiguous response deduplication (`3/3` unit tests passed).
 - **M5**: Verified `contracts/check_contract.py` (PASS), `generate_contract_schema_migration.py --check` (up to date), `backend/tests/unit` (`306/306` OK), frontend `tsc --noEmit`, `vite build`, and `node --test` (`200/200` OK).
+
+### Email Deadline Reminder Corrective Fixes (FIX-01–FIX-05)
+- **FIX-01 (`fd38ac7`)**: Moved `email_reminder_deliveries` to `app_private` with composite FK `(user_id, task_id)` -> `app_private.academic_tasks(user_id, task_id)`, `FORCE ROW LEVEL SECURITY`, `REVOKE ALL` from `public`/`anon`/`authenticated`, `service_role` grant, and pgTAP `supabase/tests/30_email_delivery_tracking.sql`.
+- **FIX-02 (`03b6283`)**: Implemented `PostgresReminderStore` in `backend/app/notifications/delivery_store.py` with atomic `INSERT ... ON CONFLICT DO UPDATE` claim, bounded retries, backoff, and `AMBIGUOUS` deduplication; installed `psycopg[binary]` in `.venv`.
+- **FIX-03 (`39045ad`)**: Wired `EmailReminderWorker` into FastAPI `lifespan` in `backend/app/main.py` and added `EMAIL_REMINDERS_ENABLED` (default `false`) + SMTP/Resend settings in `backend/app/core/config.py`.
+- **FIX-04 (`549f34b`)**: Aligned `DATE` deadline resolution to next-day midnight in `Asia/Ho_Chi_Minh` and updated Vietnamese template formatting.
+- **FIX-05**: Verified `contracts/check_contract.py` (PASS), `generate_contract_schema_migration.py --check` (up to date), `backend/tests/unit` (`306/306` OK), frontend `tsc --noEmit`, `vite build`, and `node --test` (`200/200` OK).
