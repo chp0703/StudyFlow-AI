@@ -452,3 +452,8 @@
 ### Email Deadline Reminder Final Integration Gate (FIX-A–FIX-D)
 - **FIX-A (`562a310`)**: Fixed `pg_temp.prefs` dollar-quote delimiters (`$` → `$$`) in `supabase/tests/29_notification_state.sql`.
 - **FIX-B / FIX-C / FIX-D (`4e5a7df`)**: Deduplicated by reminder identity (`threshold` + `canonical_deadline`) instead of task, added `revalidate_reminder()` with fresh DB data before sending, and removed automatic stale `CLAIMED` reclamation to prevent duplicate SMTP sends (`309/309` backend unit tests OK, `200/200` frontend tests OK).
+
+### Email Deadline Reminder Live Runtime Acceptance
+- Applied pending migrations (`202612050001`–`202612050004`) to local Supabase (`127.0.0.1:54322`) via `supabase migration up --local` without resetting the database.
+- Ran `supabase test db supabase/tests/30_email_delivery_tracking.sql`: **6/6 PASS** (table placement, `reminder_key` uniqueness, RLS + `FORCE ROW LEVEL SECURITY`, `anon`/`authenticated` denial, `service_role` grant).
+- Added and ran `backend/tests/integration/test_email_reminder_e2e.py` against real PostgreSQL 15.20 and live Mailpit (`axllent/mailpit` on `127.0.0.1:11025`/`18025`): **1/1 PASS** (verified 24h email arrival, worker restart with 0 duplicates, 1h email arrival with 2 concurrent workers sending exactly 1 email, and 2 `SENT` rows in `app_private.email_reminder_deliveries`).
