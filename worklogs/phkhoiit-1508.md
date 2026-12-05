@@ -1162,3 +1162,18 @@
 **Ghi chú**
 - Chưa chạy `supabase db reset` / `supabase test db` (pgTAP) và chưa thử tải lên end-to-end bằng trình duyệt: máy local chưa cài `sentence-transformers` nên bước embedding báo `INDEX_UNAVAILABLE`.
 - `contracts/LEARNING.md` vẫn ghi "5 MiB" trong khi code là 50 MiB (đã có từ trước, chưa sửa).
+
+## 2026-12-05 — Sửa lỗi khôi phục phiên học và nạp sẵn model embedding
+
+**Mục tiêu:** sửa các lỗi gặp khi chạy local sau đợt nâng trần trang: `GET /v1/learning/sessions` trả 500, tài liệu lập chỉ mục lỗi hiển thị sai nút, và lần tải tài liệu đầu tiên rất chậm.
+
+**Đã làm**
+- Backend: bỏ tham số `status=400` thừa khi gọi `_int` trong `list_learning_sessions` (`backend/app/api/v1/routes.py`); thêm test cấp route trong `test_learning_interaction.py`.
+- Backend: `backend/app/main.py` nạp sẵn model embedding CPU bằng thread nền trong `lifespan` (chỉ khi không truyền `learning_indexer`/`learning_embedder`).
+- Frontend: `SharedMaterialsPicker.tsx` hiện "Không dùng được" cho tài liệu `FAILED` thay vì "Đang xử lý".
+
+**Kết quả:** nhánh `fix/learning-sessions-and-embedding` (xếp trên `feat/learning-page-limit`); `backend/tests/unit` 289/289 pass, `acceptance_api_sol` 79/79 pass (lần chạy đầu có 1 test fail không tái hiện), `tsc --noEmit` pass, test assessment 31/31 pass; PDF thử 57 và 100 trang lập chỉ mục thành công khi đã cài `sentence-transformers`.
+
+**Ghi chú**
+- Chưa đo thời gian nạp model sau restart và chưa thử tải lên end-to-end bằng trình duyệt; chưa chạy pgTAP.
+- Tải lên trong lúc model đang nạp nền (vài chục giây sau khi khởi động) vẫn có thể chậm.

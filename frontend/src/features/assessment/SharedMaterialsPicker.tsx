@@ -124,7 +124,9 @@ export default function SharedMaterialsPicker({
                       ? "Đang chọn"
                       : ready
                         ? "Dùng tài liệu"
-                        : "Đang xử lý"}
+                        : item.status === "FAILED"
+                          ? "Không dùng được"
+                          : "Đang xử lý"}
                   </Button>
                   <Button
                     type="button"

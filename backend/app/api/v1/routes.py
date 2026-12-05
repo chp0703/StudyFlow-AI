@@ -388,7 +388,7 @@ class Api:
 
     async def list_learning_sessions(self, request: Request, ctx: Ctx):
         q = self._query(request, {"status", "limit"}, frozenset({"status"}), error_status=400)
-        limit = _int(q["limit"], "limit", status=400) if "limit" in q else 10
+        limit = _int(q["limit"], "limit") if "limit" in q else 10
         return await self.learning_sessions.list_sessions(
             ctx,
             status_filter=q.get("status", []),
