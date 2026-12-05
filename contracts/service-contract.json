@@ -627,6 +627,30 @@
           "llm_callable": false
         }
       ]
+    },
+    "notifications": {
+      "version": "1.0.0",
+      "openapi": "notifications-openapi.yaml",
+      "internal_interfaces": [
+        {
+          "rpc": "get_notification_state",
+          "arguments_schema": "GetNotificationStateArguments",
+          "data_schema": "NotificationStateData",
+          "result_schema": "NotificationStateResult",
+          "read_only": true,
+          "attestation_required": false,
+          "llm_callable": false
+        },
+        {
+          "rpc": "put_notification_state",
+          "arguments_schema": "NotificationStateData",
+          "data_schema": "NotificationStateData",
+          "result_schema": "NotificationStateResult",
+          "read_only": false,
+          "attestation_required": true,
+          "llm_callable": false
+        }
+      ]
     }
   }
 }

@@ -165,6 +165,19 @@ class Api:
                 "error": None, "warnings": []}
         return respond(body, 200, ctx.request_id, post=False)
 
+    async def get_notification_state(self, request: Request, ctx: Ctx):
+        self._query(request, set(), error_status=400)
+        return result_response(await run_in_threadpool(self.rpc, ctx, "get_notification_state", {}), ctx.request_id,
+                               schema="NotificationStateResult")
+
+    async def put_notification_state(self, request: Request, ctx: Ctx):
+        body = await self.read_json(request, invalid_object_status=400)
+        self.validated("NotificationStateData", body)
+        # The merge is idempotent, so the Idempotency-Key only travels with the request for tracing.
+        result = await run_in_threadpool(self.rpc, ctx, "put_notification_state", body,
+                                         idempotency_key=request.headers["idempotency-key"])
+        return result_response(result, ctx.request_id, schema="NotificationStateResult", write=True)
+
     async def get_plans(self, request: Request, ctx: Ctx):
         q = self._query(request, {"view", "version", "proposal_id", "start_at", "end_at"})
         args = {"view": q.get("view", "CURRENT"), "version": _int(q["version"], "version") if "version" in q else None,
@@ -421,6 +434,8 @@ class Api:
             ("GET", "/v1/tasks", self.get_tasks), ("DELETE", "/v1/tasks/{task_id}", self.delete_task),
             ("GET", "/v1/time-windows", self.get_time_windows),
             ("GET", "/v1/preferences", self.get_preferences), ("GET", "/v1/plans", self.get_plans),
+            ("GET", "/v1/notification-state", self.get_notification_state),
+            ("PUT", "/v1/notification-state", self.put_notification_state),
             ("POST", "/v1/messages", self.post_messages), ("POST", "/v1/actions", self.post_actions),
             ("GET", "/v1/conversations/{conversation_id}/pending", self.get_conversation_pending),
             ("POST", "/v1/actions/{action_id}/review", self.post_review), ("POST", "/v1/decisions", self.post_decisions),

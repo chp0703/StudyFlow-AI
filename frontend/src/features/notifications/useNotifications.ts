@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { apiEnabled } from "../../api/config"
 import type { ApiTask } from "../../api/types"
 import type { Task } from "../../types/task"
 import {
@@ -12,6 +13,8 @@ import {
   saveNotificationPreferences,
   saveNotificationState,
 } from "./notificationStorage"
+import { useNotificationSync } from "./useNotificationSync.ts"
+import type { NotificationSnapshot } from "./notificationSync.ts"
 import type {
   AppNotification,
   NotificationPersistedState,
@@ -53,6 +56,23 @@ export function useNotifications({
     setPreferencesState(loadNotificationPreferences(userId))
     setNowMs(Date.now())
   }, [userId])
+
+  // Applies a copy fetched from the server and keeps the localStorage cache in step.
+  const applySnapshot = useCallback((snapshot: NotificationSnapshot) => {
+    const { nextState } = reconcileExpiredSnoozes(snapshot.state, Date.now())
+    saveNotificationState(loadedUserRef.current, nextState)
+    saveNotificationPreferences(loadedUserRef.current, snapshot.preferences)
+    setPersisted(nextState)
+    setPreferencesState(snapshot.preferences)
+  }, [])
+
+  useNotificationSync({
+    enabled: apiEnabled,
+    userId,
+    persisted,
+    preferences,
+    apply: applySnapshot,
+  })
 
   const updatePreferences = useCallback(
     (

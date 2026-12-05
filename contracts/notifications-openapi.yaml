@@ -1,0 +1,118 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "StudyFlow Notification State",
+    "version": "1.0.0",
+    "description": "Additive extension. JWT required; stores only the caller's own read/dismissed/snoozed state and preferences. Notifications themselves are derived client-side."
+  },
+  "security": [
+    {
+      "SupabaseBearer": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "SupabaseBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "paths": {
+    "/v1/notification-state": {
+      "get": {
+        "operationId": "get_notification_state",
+        "summary": "Read the caller's notification state",
+        "responses": {
+          "200": {
+            "description": "Caller's merged notification state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/f1.schema.json#/$defs/NotificationStateResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/f1.schema.json#/$defs/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/f1.schema.json#/$defs/ErrorResult"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "put_notification_state",
+        "summary": "Replace the caller's notification state (last write wins) and return it",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/f1.schema.json#/$defs/NotificationStateData"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Caller's merged notification state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/f1.schema.json#/$defs/NotificationStateResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body does not match the contract.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/f1.schema.json#/$defs/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/f1.schema.json#/$defs/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/f1.schema.json#/$defs/ErrorResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
