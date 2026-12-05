@@ -457,3 +457,8 @@
 - Applied pending migrations (`202612050001`–`202612050004`) to local Supabase (`127.0.0.1:54322`) via `supabase migration up --local` without resetting the database.
 - Ran `supabase test db supabase/tests/30_email_delivery_tracking.sql`: **6/6 PASS** (table placement, `reminder_key` uniqueness, RLS + `FORCE ROW LEVEL SECURITY`, `anon`/`authenticated` denial, `service_role` grant).
 - Added and ran `backend/tests/integration/test_email_reminder_e2e.py` against real PostgreSQL 15.20 and live Mailpit (`axllent/mailpit` on `127.0.0.1:11025`/`18025`): **1/1 PASS** (verified 24h email arrival, worker restart with 0 duplicates, 1h email arrival with 2 concurrent workers sending exactly 1 email, and 2 `SENT` rows in `app_private.email_reminder_deliveries`).
+
+### Email Deadline Reminder Final Acceptance & Test Hardening
+- **`812ad44`**: Hardened `backend/tests/integration/test_email_reminder_e2e.py` to require explicit `TEST_DATABASE_URL`, `TEST_SMTP_HOST`, `TEST_SMTP_PORT`, and `TEST_MAILPIT_API`, removed in-test migration execution, and added opt-out / `COMPLETED` task exclusion tests.
+- **`ea20617`**: Added `docs/deployment/email-reminders.md` documenting environment variables, local Mailpit verification, and always-on worker hosting requirements.
+- Verified `contracts/check_contract.py` (PASS), `generate_contract_schema_migration.py --check` (up to date), `backend/tests/unit` (`309/309` OK), frontend `tsc --noEmit`, `vite build`, and `node --test` (`200/200` OK).
