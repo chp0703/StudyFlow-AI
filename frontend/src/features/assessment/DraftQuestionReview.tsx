@@ -1,6 +1,8 @@
 import type { ReactNode } from "react"
 import { ChevronLeft, ChevronRight, Eye, EyeOff } from "lucide-react"
 import Button from "../../components/ui/Button"
+import MathText from "../../components/ui/MathText"
+
 import { referencedSources } from "./assessmentWorkflow"
 import type { MaterialChunk, QuestionDraft } from "../../api/types"
 
@@ -40,7 +42,9 @@ export default function DraftQuestionReview({
         </span>
         <span className="assessment-status is-draft">DRAFT</span>
       </div>
-      <h3>{draft.stem}</h3>
+      <h3>
+        <MathText text={draft.stem} />
+      </h3>
       <div className="assessment-review-options">
         {draft.options.map((option) => (
           <div
@@ -52,7 +56,9 @@ export default function DraftQuestionReview({
             }
           >
             <span>{option.option_id}</span>
-            <p>{option.text}</p>
+            <p>
+              <MathText text={option.text} />
+            </p>
           </div>
         ))}
       </div>
@@ -64,7 +70,13 @@ export default function DraftQuestionReview({
               <p className="assessment-answer-reveal">
                 Đáp án đề xuất: {draft.answer_key}
               </p>
-              <p>{draft.explanation || "Chưa có giải thích."}</p>
+              <p>
+                {draft.explanation ? (
+                  <MathText text={draft.explanation} />
+                ) : (
+                  "Chưa có giải thích."
+                )}
+              </p>
             </>
           ) : (
             <p>

@@ -727,3 +727,25 @@ export type ApiTaskCandidate = {
 
   updated_at: string
 }
+
+export type ApiNotificationState = {
+  read_ids: string[]
+  dismissed_ids: string[]
+  snoozed: { id: string; until_ms: number }[]
+  schedule_updates: {
+    id: string
+    title: string
+    subject: string
+    detail: string
+    timestamp_ms: number
+  }[]
+  preferences: {
+    enabled: boolean
+    deadline_24h: boolean
+    deadline_1h: boolean
+    deadline_due: boolean
+    deadline_overdue: boolean
+    session_reminder: boolean
+    schedule_updates: boolean
+  }
+}

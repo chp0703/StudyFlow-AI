@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react"
 
-import { BrainCircuit, Sparkles } from "lucide-react"
-
 import { apiEnabled } from "../api/config"
 
 import type { ApiTask } from "../api/types"
@@ -21,6 +19,8 @@ type StudyArea = "assessment" | "learning"
 export default function Study({
   userId,
 
+  area: controlledArea,
+
   plannerBlockId,
 
   plannerGoal,
@@ -37,6 +37,8 @@ export default function Study({
 }: {
   userId: string
 
+  area?: StudyArea
+
   plannerBlockId?: string | null
 
   plannerGoal?: string
@@ -51,7 +53,7 @@ export default function Study({
 
   onAreaChange?: (area: StudyArea) => void
 }) {
-  const [area, setArea] = useState<StudyArea>(() => {
+  const [internalArea, setInternalArea] = useState<StudyArea>(() => {
     if (plannerBlockId) return "learning"
 
     try {
@@ -63,6 +65,14 @@ export default function Study({
     }
   })
 
+  const area = controlledArea ?? internalArea
+
+  const setArea = (next: StudyArea) => {
+    setInternalArea(next)
+
+    onAreaChange?.(next)
+  }
+
   const [sharedMaterialsSignal, setSharedMaterialsSignal] = useState(0)
 
   const notifySharedMaterials = () =>
@@ -72,47 +82,12 @@ export default function Study({
     if (plannerBlockId) setArea("learning")
   }, [plannerBlockId])
 
-  useEffect(() => {
-    onAreaChange?.(area)
-  }, [area, onAreaChange])
-
   return (
     <div className="study-hub">
-      <div
-        className="study-area-tabs"
-        role="tablist"
-        aria-label="Khu vực học tập"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={area === "assessment"}
-          aria-controls="study-assessment-panel"
-          id="study-assessment-tab"
-          className={area === "assessment" ? "is-active" : ""}
-          onClick={() => setArea("assessment")}
-        >
-          <BrainCircuit size={17} aria-hidden="true" />
-          Đánh giá kiến thức
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={area === "learning"}
-          aria-controls="study-learning-panel"
-          id="study-learning-tab"
-          className={area === "learning" ? "is-active" : ""}
-          onClick={() => setArea("learning")}
-        >
-          <Sparkles size={17} aria-hidden="true" />
-          Học cùng AI
-        </button>
-      </div>
       <section
         id="study-assessment-panel"
         className="study-area-panel"
-        role="tabpanel"
-        aria-labelledby="study-assessment-tab"
+        aria-label="Đánh giá kiến thức"
         hidden={area !== "assessment"}
       >
         {apiEnabled ? (
@@ -132,15 +107,14 @@ export default function Study({
           </div>
         ) : (
           <div className="study-container study-demo-assessment">
-            <DemoQuiz />
+            <DemoQuiz onSwitchToLearning={() => setArea("learning")} />
           </div>
         )}
       </section>
       <section
         id="study-learning-panel"
         className="study-area-panel"
-        role="tabpanel"
-        aria-labelledby="study-learning-tab"
+        aria-label="Học cùng AI"
         hidden={area !== "learning"}
       >
         {apiEnabled ? (

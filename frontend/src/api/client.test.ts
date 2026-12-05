@@ -186,7 +186,10 @@ test("a domain error is not retried and keeps its code", async () => {
 test("errorText keeps Vietnamese guidance for UNSUPPORTED_OPERATION", () => {
   const error = errBody("UNSUPPORTED_OPERATION").error
   assert.equal(
-    errorText(new ApiError(422, { ...error, message: "Hãy dùng màn hình học." })),
+    errorText(
+      new ApiError(422, { ...error, message: "Hãy dùng màn hình học." }),
+    ),
+
     "Hãy dùng màn hình học.",
   )
   assert.match(
@@ -450,7 +453,9 @@ test("availability POST waits for an explicit retry with the same idempotency ke
 })
 
 test("a DELETE carries an idempotency key and no body", async () => {
-  const { client, calls } = setup([json({ data: { material_id: "m-1", deleted: true } })])
+  const { client, calls } = setup([
+    json({ data: { material_id: "m-1", deleted: true } }),
+  ])
 
   await client.request("DELETE", "/v1/materials/m-1")
 

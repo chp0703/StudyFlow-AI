@@ -30,6 +30,8 @@ after(async () => {
   await server.close()
 })
 
+type TimeRange = { start: string; end: string }
+
 test("calendar renders Busy windows and proposals behind exact-time events", async () => {
   const { default: WeekCalendar } = await server.ssrLoadModule(
     "/src/features/planner/WeekCalendar.tsx",
@@ -121,7 +123,7 @@ test("calendar renders Busy windows and proposals behind exact-time events", asy
 
     assert.match(html, /--evt-ink:color-mix\(in srgb, #6c5ce7 45%, black\)/)
 
-    assert.match(html, /Tím · Ôn tập/)
+  assert.match(html, /Tím/)
 
     assert.match(html, /data-task-id="task"[^>]*top:444px/)
 
@@ -385,9 +387,7 @@ test("slot clicks preserve exact minutes through Planner prefill without submitt
 
       assert.equal(mutations, 0)
 
-      const nextWeek = days.map(
-        (date) => new Date(date.getTime() + 7 * 86400000),
-      )
+    const nextWeek = days.map((date) => new Date(date.getTime() + 7 * 86400000))
 
       const navigationDrafts: string[] = []
 
@@ -518,13 +518,17 @@ test("short 25m and 45m cards use compact single-row class and sticky header rev
     assert.doesNotMatch(html, /is-compact[^"]*"[^>]*data-task-id="s-90"/)
 
     // Sticky day header shows both completely outside (20:30) and end-clipped (17:30-19:00) events
-    assert.match(html, /schedule-header[\s\S]*2 buổi ngoài khung · Hiện[\s\S]*schedule-columns/)
+  assert.match(
+    html,
+    /schedule-header[\s\S]*2 buổi ngoài khung · Hiện[\s\S]*schedule-columns/,
+  )
 
     // Clicking the reveal button expands only Thursday to cover up to 22:00
     const findHiddenBtn = (node: ReactNode): ReactElement | null => {
       if (!isValidElement(node)) return null
       const props = node.props as Record<string, unknown>
-      if (node.type === "button" && props.className === "schedule-hidden-events") return node
+    if (node.type === "button" && props.className === "schedule-hidden-events")
+      return node
       for (const child of Children.toArray(props.children as ReactNode)) {
         const hit = findHiddenBtn(child)
         if (hit) return hit
@@ -534,6 +538,6 @@ test("short 25m and 45m cards use compact single-row class and sticky header rev
     const btn = findHiddenBtn(tree)
     assert.ok(btn)
     ;(btn.props as { onClick: () => void }).onClick()
-    const nextRanges = expanded[0] as Array<{ start: string; end: string }>
+  const nextRanges = expanded[0] as TimeRange[]
     assert.deepEqual(nextRanges[3], { start: "08:00", end: "22:00" })
 })

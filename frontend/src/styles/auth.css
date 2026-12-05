@@ -3,13 +3,13 @@
    ========================================================================== */
 
 .auth-page {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 20px;
-  padding: 32px 16px;
+  gap: 16px;
+  padding: 20px 16px;
   background:
     radial-gradient(1100px 550px at 50% -10%, rgba(89, 108, 240, 0.12) 0%, rgba(139, 92, 246, 0.05) 45%, transparent 70%),
     radial-gradient(800px 400px at 50% 110%, rgba(236, 72, 153, 0.05) 0%, transparent 60%),

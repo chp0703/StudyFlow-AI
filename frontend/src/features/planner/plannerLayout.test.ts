@@ -32,6 +32,14 @@ test("task panel owns a bounded independently scrolling list", async () => {
   assert.match(
     css,
 
-    /@container \(max-width: 1200px\)[\s\S]*\.task-panel-wrap\s*\{[^}]*height:\s*420px/s,
+    /\.main-content:has\(\.planner-page\)\s*\{[^}]*overflow:\s*hidden/s,
+  )
+
+  assert.doesNotMatch(css, /@container \(max-width: 1020px\)/)
+
+  assert.match(
+    css,
+
+    /@container \(max-width: 780px\)[\s\S]*\.task-panel-wrap\s*\{[^}]*position:\s*absolute/s,
   )
 })

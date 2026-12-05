@@ -1,6 +1,6 @@
 import { TASK_COLOR_OPTIONS } from "./clarification"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import {
   CalendarClock,
@@ -60,12 +60,22 @@ export function statusOf(task: Task, proposedIds: Set<string>): Status {
   return task.date && task.hour !== undefined ? "confirmed" : "unscheduled"
 }
 
+function priorityLabel(priority: Task["priority"]): string {
+  if (priority === 1 || priority === "Cao") return "Ưu tiên cao"
+
+  if (priority === 0.1 || priority === "Thấp") return "Ưu tiên thấp"
+
+  return "Ưu tiên vừa"
+}
+
 export default function TaskPanel({
   tasks,
 
   proposedIds,
 
   week,
+
+  monthPrefix,
 
   onClose,
 
@@ -76,12 +86,16 @@ export default function TaskPanel({
   onScheduleTask,
 
   onDeleteTask,
+
+  focusedTaskId,
 }: {
   tasks: Task[]
 
   proposedIds: Set<string>
 
   week?: string[]
+
+  monthPrefix?: string
 
   onClose?: () => void
 
@@ -93,12 +107,28 @@ export default function TaskPanel({
 
   onDeleteTask?: (taskId: string) => Promise<void> | void
 
+  focusedTaskId?: string | null
 }) {
   const [query, setQuery] = useState("")
 
   const [filter, setFilter] = useState<"all" | Status>("all")
 
   const [weekOnly, setWeekOnly] = useState(false)
+
+  const listRef = useRef<HTMLUListElement>(null)
+
+  useEffect(() => {
+    if (!focusedTaskId) return
+    setQuery("")
+    setFilter("all")
+    setWeekOnly(false)
+    requestAnimationFrame(() => {
+      const el = listRef.current?.querySelector<HTMLElement>(
+        `[data-task-id="${CSS.escape(focusedTaskId)}"]`,
+      )
+      el?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+    })
+  }, [focusedTaskId])
 
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null)
 
@@ -116,7 +146,12 @@ export default function TaskPanel({
 
           .includes(query.trim().toLocaleLowerCase("vi")) &&
         (filter === "all" || statusOf(t, proposedIds) === filter) &&
-        (!weekOnly || !week || week.includes(t.date ?? t.deadline)),
+        (!weekOnly ||
+          (week
+            ? week.includes(t.date ?? t.deadline)
+            : monthPrefix
+              ? (t.date ?? t.deadline).startsWith(monthPrefix)
+              : true)),
     )
 
     .sort((a, b) => a.deadline.localeCompare(b.deadline))
@@ -147,6 +182,8 @@ export default function TaskPanel({
             aria-hidden="true"
           />
           <input
+            id="task-panel-search"
+            name="task-search"
             className="task-panel-search"
             type="search"
             value={query}
@@ -171,18 +208,19 @@ export default function TaskPanel({
               {f.label}
             </button>
           ))}
-          {week && (
+          {(week || monthPrefix) && (
             <button
               type="button"
               className={weekOnly ? "is-active" : ""}
               aria-pressed={weekOnly}
               onClick={() => setWeekOnly((v) => !v)}
             >
-              Tuần đang xem
+              {monthPrefix ? "Tháng đang xem" : "Tuần đang xem"}
             </button>
           )}
         </div>
         <ul
+          ref={listRef}
           className="task-panel-list"
           role="region"
           aria-label="Danh sách công việc"
@@ -207,6 +245,10 @@ export default function TaskPanel({
             return (
               <li
                 key={t.id}
+                data-task-id={t.id}
+                className={
+                  focusedTaskId === t.id ? "is-notif-focused" : undefined
+                }
                 style={
                   t.color && /^#[0-9a-fA-F]{6}$/.test(t.color)
                     ? { borderLeft: `4px solid ${t.color}` }
@@ -239,7 +281,9 @@ export default function TaskPanel({
                   {colorLabel && (
                     <span className="priority-badge">{colorLabel}</span>
                   )}
-                  <span className="priority-badge">{t.priority}</span>
+                  <span className="priority-badge">
+                    {priorityLabel(t.priority)}
+                  </span>
                   <span className={`status-chip is-${status}`}>
                     <Icon aria-hidden="true" size={13} />
                     {scheduling?.status === "finding"

@@ -90,7 +90,7 @@ export function materialStatus(status: DailyMaterialStatus) {
 
 export function formatMaterialError(material: DailyLearningMaterial) {
   if (material.error_code === "INVALID_DOCUMENT")
-    return "Tài liệu không hợp lệ, bị quét ảnh hoặc vượt quá 50 trang."
+    return "Tài liệu không hợp lệ, bị quét ảnh hoặc vượt quá 100 trang hoặc 200.000 ký tự."
 
   if (material.error_code === "INDEX_TIMEOUT")
     return "Lập chỉ mục quá thời gian. Hãy tải lại tài liệu."

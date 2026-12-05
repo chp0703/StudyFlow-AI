@@ -144,10 +144,7 @@ export default function AssistantTaskClarificationForm({
           {error || externalError}
         </p>
       )}
-      <button className="button primary" type="submit" disabled={busy}>
-        {mode === "api" ? "Tiếp tục" : "Xem bản nháp"}{" "}
-        <ArrowRight size={16} aria-hidden="true" />
-      </button>
+      <div className="assistant-form-actions">
       {onCancel && (
         <button
           className="button secondary"
@@ -158,6 +155,11 @@ export default function AssistantTaskClarificationForm({
           Hủy
         </button>
       )}
+        <button className="button primary" type="submit" disabled={busy}>
+          {mode === "api" ? "Tiếp tục" : "Xem bản nháp"}{" "}
+          <ArrowRight size={16} aria-hidden="true" />
+        </button>
+      </div>
     </form>
   )
 }

@@ -1,6 +1,14 @@
 import { useState, type ReactNode, type RefObject } from "react"
 
-import { ArrowRight, Check, Eye, EyeOff, FileText, Sparkles, X } from "lucide-react"
+import {
+  ArrowRight,
+  Check,
+  Eye,
+  EyeOff,
+  FileText,
+  Sparkles,
+  X,
+} from "lucide-react"
 
 import type {
   ApprovalStatus,
@@ -62,9 +70,8 @@ export default function ChatTranscript({
 
   decide,
 }: Props) {
-  const [revealedProposalIds, setRevealedProposalIds] = useState<
-    Record<string, boolean>
-  >({})
+  const [revealedProposalIds, setRevealedProposalIds] =
+    useState<Record<string, boolean>>({})
 
   return (
     <div
@@ -171,7 +178,8 @@ export default function ChatTranscript({
                     <ArrowRight size={16} aria-hidden="true" />
                   </button>
                 )}
-                {entry.proposal && (() => {
+                {entry.proposal &&
+                  (() => {
                   const hasVerificationDetails = entry.proposal.details.some(
                     (detail) => isQuizVerificationDetail(detail.label),
                   )
@@ -210,12 +218,13 @@ export default function ChatTranscript({
                           >
                             {verificationRevealed ? (
                               <>
-                                <EyeOff size={16} aria-hidden="true" /> Ẩn đáp án
+                                  <EyeOff size={16} aria-hidden="true" /> Ẩn đáp
+                                  án
                               </>
                             ) : (
                               <>
-                                <Eye size={16} aria-hidden="true" /> Hiện đáp án
-                                để kiểm chứng
+                                  <Eye size={16} aria-hidden="true" /> Hiện đáp
+                                  án để kiểm chứng
                               </>
                             )}
                           </button>
@@ -237,9 +246,12 @@ export default function ChatTranscript({
                             className="button primary"
                             type="button"
                             disabled={
-                              thinking || Boolean(entry.proposal.approvalError)
+                                thinking ||
+                                Boolean(entry.proposal.approvalError)
+                              }
+                              onClick={() =>
+                                decide(entry.id, "demo_acknowledged")
                             }
-                            onClick={() => decide(entry.id, "demo_acknowledged")}
                           >
                             <Check size={16} aria-hidden="true" />{" "}
                             {entry.proposal.reference
@@ -258,15 +270,17 @@ export default function ChatTranscript({
                       ) : entry.proposal.status === "review_required" ? (
                         <div className="assistant-review">
                           <p role="status">
-                            Bản nháp được khôi phục sau khi tải lại. Hãy xem lại
-                            trước khi xác nhận
-                            {entry.proposal.reference ? "" : " trong bản mẫu"};
-                            chưa có thao tác nào được thực hiện.
+                              Bản nháp được khôi phục sau khi tải lại. Hãy xem
+                              lại trước khi xác nhận
+                              {entry.proposal.reference ? "" : " trong bản mẫu"}
+                              ; chưa có thao tác nào được thực hiện.
                           </p>
                           <button
                             className="button secondary"
                             type="button"
-                            onClick={() => decide(entry.id, "awaiting_approval")}
+                              onClick={() =>
+                                decide(entry.id, "awaiting_approval")
+                              }
                             disabled={thinking}
                           >
                             Xem lại bản nháp

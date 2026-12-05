@@ -370,5 +370,13 @@ class TestActualPdfIndexing(unittest.TestCase):
         self.assertIn("StudyFlow AI Lesson 1", res.f3_chunks[0]["text"])
 
 
+class TestPageCeiling(unittest.TestCase):
+    def test_learning_page_ceiling_matches_assessment(self):
+        from backend.app.assessment import materials
+        from backend.app.learning import indexing
+
+        self.assertEqual(indexing.MAX_PAGES, materials.MAX_PAGES)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -39,23 +39,23 @@ export type ClarificationFollowUpResult = {
 }
 
 export const TASK_COLOR_OPTIONS = [
-  { value: "#6C5CE7", label: "Tím · Ôn tập" },
+  { value: "#6C5CE7", label: "Tím" },
 
-  { value: "#0EA5E9", label: "Xanh dương · Học trên lớp" },
+  { value: "#0EA5E9", label: "Xanh dương" },
 
-  { value: "#10B981", label: "Xanh lá · Tự học" },
+  { value: "#10B981", label: "Xanh lá" },
 
-  { value: "#F59E0B", label: "Cam · Dự án" },
+  { value: "#F59E0B", label: "Cam" },
 
-  { value: "#EF4444", label: "Đỏ · Hạn nộp" },
+  { value: "#EF4444", label: "Đỏ" },
 
-  { value: "#EC4899", label: "Hồng · Hoạt động cá nhân" },
+  { value: "#EC4899", label: "Hồng" },
 
-  { value: "#C69214", label: "Vàng · Bài tập" },
+  { value: "#C69214", label: "Vàng" },
 
-  { value: "#0D9488", label: "Xanh ngọc · Học nhóm" },
+  { value: "#0D9488", label: "Xanh ngọc" },
 
-  { value: "#6366F1", label: "Chàm · Kiểm tra" },
+  { value: "#6366F1", label: "Chàm" },
 ] as const
 
 export const TASK_COLOR_SUFFIX = /,\s*màu\s+(#[0-9a-f]{6})\s*$/iu

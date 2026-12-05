@@ -1131,3 +1131,50 @@
 **Ghi chú**
 
 - Migration mới `202612030001_f3_list_learning_sessions.sql` chưa chạy `supabase db reset` / `supabase test db` trên máy local.
+
+## 2026-12-04 — Cải thiện UI/UX trên nhánh feat/improve-ui-ux
+
+**Mục tiêu:** hoàn thiện đợt cải thiện UI/UX (Planner, Assessment, khung ứng dụng) trên nền `main` đã có xóa công việc và khóa tài liệu khi học.
+
+**Đã làm**
+
+- Frontend: `DateInput`/`TimeInput` (gõ dd/mm/yyyy, hh:mm), `MathText` (KaTeX), modal tài khoản, menu con "Học tập" ở sidebar, Planner thiết kế lại, khôi phục nút "Làm mới" ở Assessment, thông báo lỗi Planner không còn tự biến mất; `mapTasksAndEvents` ẩn công việc `CANCELLED`.
+- Giải xung đột khi rebase lên `main`: bỏ các phần trùng (`delete_task` contract/RPC/route, sửa NLU `rưỡi`, khóa tài liệu học, test hạn mức tải lên) và giữ bản của `main`.
+
+**Kết quả:** nhánh `feat/improve-ui-ux` sau rebase lên `main`.
+
+**Ghi chú**
+
+- Chưa kiểm tra bằng trình duyệt (portal popup, điều hướng mobile, CSS).
+
+## 2026-12-05 — Nâng trần trang Học cùng AI lên 100 và sửa thư viện dùng chung ở Đánh giá
+
+**Mục tiêu:** tài liệu thưa chữ trên 50 trang (vd. 57 trang) không còn bị loại khỏi thư viện dùng chung; giới hạn thực vẫn là 200.000 ký tự và 50 MiB. Đồng thời sửa các lỗi hiển thị ở trang Đánh giá sau khi tải/xóa tài liệu.
+
+**Đã làm**
+- DB: migration `202612050001_learning_page_limit.sql` đổi `materials_learning_limits` từ `page_count <= 50` sang `<= 100`.
+- Backend: `MAX_PAGES = 100` trong `backend/app/learning/indexing.py`; thêm test `TestPageCeiling` bảo đảm khớp trần của `assessment/materials.py`.
+- Frontend: `AssessmentWorkspace.tsx` đồng bộ sang Học cùng AI khi `page_count <= 100`, xóa ô tệp/chủ đề sau khi tải xong, tự reset hộp "Tài liệu hiện tại" khi tài liệu bị xóa khỏi thư viện; `SharedMaterialsPicker.tsx` thêm nút Xóa (có hộp xác nhận) cho từng tài liệu; cập nhật chuỗi giới hạn trong `MaterialsCard.tsx`, `learningApi.ts`.
+- Docs: `contracts/LEARNING.md` ghi 100 trang.
+
+**Kết quả:** nhánh `feat/learning-page-limit`; `backend/tests/unit` 288/288 pass, `tsc --noEmit` pass, FE Node tests learning + assessment 52/52 pass; migration đã áp lên DB local bằng `supabase migration up`; PDF thử 57 và 100 trang qua kiểm tra trang, 101 trang bị từ chối.
+
+**Ghi chú**
+- Chưa chạy `supabase db reset` / `supabase test db` (pgTAP) và chưa thử tải lên end-to-end bằng trình duyệt: máy local chưa cài `sentence-transformers` nên bước embedding báo `INDEX_UNAVAILABLE`.
+- `contracts/LEARNING.md` vẫn ghi "5 MiB" trong khi code là 50 MiB (đã có từ trước, chưa sửa).
+
+## 2026-12-05 — Đồng bộ trạng thái thông báo qua backend
+
+**Mục tiêu:** trạng thái thông báo (đã đọc, đã ẩn, hoãn, nhật ký cập nhật lịch, cài đặt) chỉ nằm ở localStorage nên mất khi đổi trình duyệt/thiết bị; lưu theo tài khoản ở server để đồng bộ. Danh sách thông báo vẫn được tính ở client.
+
+**Đã làm**
+- Contract: extension mới `contracts/notifications-openapi.yaml` (`GET/PUT /v1/notification-state`), định nghĩa `NotificationStateData`/`NotificationStateResult` trong `f1.schema.json`, mục `notifications` trong `service-contract.json` và `data-contract.json`, kiểm tra trong `check_contract.py`, dòng mới trong `contracts/README.md`; sinh lại migration schema `202611260002`.
+- DB: migration `202612050002_notification_state.sql` (bảng `app_private.notification_states` có RLS, RPC `get_notification_state`/`put_notification_state`, last-write-wins, kích thước do contract giới hạn: 200 id, 20 bản ghi lịch); pgTAP `supabase/tests/29_notification_state.sql`.
+- Backend: hai route trong `backend/app/api/v1/routes.py`; test `test_notification_state_routes.py`.
+- Frontend: `getNotificationState`/`putNotificationState` (`api/endpoints.ts`, `api/types.ts`); `notificationSync.ts` (chuyển đổi, chọn bản khi đăng nhập lần đầu) + test; `useNotificationSync.ts` gắn vào `useNotifications.ts` (API mode: kéo khi đăng nhập, đẩy sau 1 giây, kéo lại khi tab được focus; demo mode vẫn chỉ dùng localStorage).
+
+**Kết quả:** nhánh `feat/notification-sync` (xếp trên `feat/improve-ui-ux`); `check_contract.py` và `generate_contract_schema_migration.py --check` pass; `backend/tests/unit` 292/292, `acceptance_api_sol` 79/79, `acceptance_sol` 38/38 pass; pgTAP file 29 chạy trực tiếp trên DB local 13/13 ok; `tsc --noEmit`, `npm run build` pass; FE Node tests 170/170 pass; gọi thật GET/PUT với backend + Supabase local (tài khoản tạm, đã xóa): 200/COMMITTED, đọc lại đúng, body sai 422, không token 401.
+
+**Ghi chú**
+- Chưa chạy `supabase db reset` + `supabase test db` toàn bộ; chưa thử giao diện bằng 2 trình duyệt.
+- Hai thiết bị sửa cùng lúc thì bản ghi sau cùng thắng; thiết bị kia nhận lại khi focus tab.

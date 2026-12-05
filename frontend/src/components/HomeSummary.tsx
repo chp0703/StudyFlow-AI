@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react"
 
-import { CalendarDays, ChevronRight, Clock3, ListTodo } from "lucide-react"
+import {
+  CalendarDays,
+  ChevronRight,
+  Clock3,
+  ListTodo,
+  Pause,
+  Play,
+} from "lucide-react"
 
 import Button from "./ui/Button"
 
@@ -9,10 +16,6 @@ import Card from "./ui/Card"
 import type { Task } from "../types/task"
 
 import { daysUntil } from "../utils/date"
-
-// Thời điểm người dùng mở ứng dụng web; đồng hồ bắt đầu đếm từ đây.
-
-const sessionStart = Date.now()
 
 const formatElapsed = (ms: number) => {
   const s = Math.floor(ms / 1000)
@@ -33,13 +36,15 @@ export default function HomeSummary({
 
   go: (page: string) => void
 }) {
-  const [now, setNow] = useState(Date.now())
+  const [running, setRunning] = useState(false)
+  const [elapsedMs, setElapsedMs] = useState(0)
 
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000)
-
+    if (!running) return
+    const startedAt = Date.now() - elapsedMs
+    const id = setInterval(() => setElapsedMs(Date.now() - startedAt), 1000)
     return () => clearInterval(id)
-  }, [])
+  }, [running])
 
   const todayTasks = tasks.filter((task) => daysUntil(task.deadline) === 0)
 
@@ -75,13 +80,15 @@ export default function HomeSummary({
     },
 
     {
-      title: "Thời gian học",
+      title: "Phiên tập trung",
 
-      value: formatElapsed(now - sessionStart),
+      value: formatElapsed(elapsedMs),
 
       color: "summary-purple",
 
       icon: Clock3,
+
+      toggle: true,
     },
   ]
 
@@ -110,6 +117,22 @@ export default function HomeSummary({
               {summary(card)}
               <ChevronRight aria-hidden="true" size={17} />
             </Button>
+          ) : card.toggle ? (
+            <div className="summary-link">
+              {summary(card)}
+              <Button
+                className="icon-button secondary"
+                aria-label={running ? "Tạm dừng đếm giờ" : "Bắt đầu đếm giờ"}
+                title={running ? "Tạm dừng" : "Bắt đầu"}
+                onClick={() => setRunning((r) => !r)}
+              >
+                {running ? (
+                  <Pause aria-hidden="true" size={15} />
+                ) : (
+                  <Play aria-hidden="true" size={15} />
+                )}
+              </Button>
+            </div>
           ) : (
             summary(card)
           )}

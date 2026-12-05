@@ -139,7 +139,12 @@ test("AttemptResultsBreakdown renders correct, wrong, explanations, and answer c
     assert.match(html, /Câu đúng \(1\)/)
     assert.match(html, /is-incorrect/)
     assert.match(html, /is-wrong/)
-    assert.match(html, /Bạn chọn: B \(Toàn số 0\) · Đáp án đúng: A \(Toàn số 1\)/)
+
+    assert.match(
+      html,
+      /Bạn chọn: B \(Toàn số 0\) · Đáp án đúng: A \(Toàn số 1\)/,
+    )
+
     assert.match(html, /Host ID bật lên 1 \(trang 14\)/)
   } finally {
     await server.close()

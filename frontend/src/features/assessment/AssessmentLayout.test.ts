@@ -37,6 +37,12 @@ test("assessment layout uses natural page scrolling and compact controls", () =>
     studyStyles,
     /\.study-assessment-container \{[^}]*overflow: auto;/,
   )
+
+  assert.match(
+    studyStyles,
+
+    /\.assessment-recommendation-form\s*\{[^}]*align-items:\s*start;/,
+  )
 })
 
 test("quiz does not render the next button on the final question", () => {

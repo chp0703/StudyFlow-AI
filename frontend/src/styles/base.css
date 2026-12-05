@@ -22,6 +22,10 @@
   [tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
   svg { flex-shrink: 0; }
   p,small,strong { overflow-wrap: anywhere; }
+  /* Thành phần nhập liệu */
+  label { display: flex; flex-direction: column; font-size: 14px; color: var(--color-ink); font-weight: 500; gap: 9px; margin-bottom: 20px; }
+  input:not(.search-wrap input):not(.history-search input):not(.task-panel-search):not(.date-input-native-proxy):not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea { width: 100%; min-height: 44px; border: 1px solid var(--color-control); border-radius: 7px; background: white; padding: 11px 12px; color: var(--color-ink); font-size: 15px; }
+  textarea { min-height: 110px; resize: vertical; line-height: 1.7; }
 }
 
 /* Nút bấm */
@@ -32,10 +36,14 @@
 .primary { background: var(--color-primary); color: white; padding: 11px 18px; }
 .primary:hover:not(:disabled) { background: var(--indigo); }
 .secondary { background: var(--color-surface); border-color: var(--color-control); }
+.button:disabled, .primary:disabled, .secondary:disabled { cursor: not-allowed; opacity: 0.55; color: #475569; background: #e2e8f0; border-color: #cbd5e1; box-shadow: none; }
 .text-button { color: var(--color-primary); text-decoration: underline; text-underline-offset: 4px; }
 .icon-button { height: 44px; width: 44px; padding: 10px; flex-shrink: 0; }
 
-/* Thành phần nhập liệu */
-label { display: flex; flex-direction: column; font-size: 14px; color: var(--color-ink); font-weight: 500; gap: 9px; margin-bottom: 20px; }
-input:not(.search-wrap input):not(.history-search input):not(.task-panel-search):not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea { width: 100%; min-height: 44px; border: 1px solid var(--color-control); border-radius: 7px; background: white; padding: 11px 12px; color: var(--color-ink); font-size: 15px; }
-textarea { min-height: 110px; resize: vertical; line-height: 1.7; }
+/* Ô nhập ngày dd/mm/yyyy + nút mở lịch */
+.date-input-field { position: relative; width: 100%; min-width: 0; }
+.date-input-field input.date-input-text { padding-right: 38px; }
+.date-input-native-proxy { position: absolute; right: 8px; top: 50%; width: 24px; height: 24px; transform: translateY(-50%); opacity: 0; pointer-events: none; border: 0; padding: 0; margin: 0; }
+.date-input-picker-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--color-ink); padding: 0; }
+.date-input-picker-btn:hover:not(:disabled) { background: rgba(99, 102, 241, 0.1); }
+.date-input-picker-btn:disabled { background: transparent; opacity: 0.45; }

@@ -26,6 +26,10 @@
   --pastel-peach: #ffeddb;
   --bg-card: rgba(255, 255, 255, 0.94);
   --bg-card-solid: #ffffff;
+  --primary-soft: color-mix(in srgb, var(--primary) 11%, #ffffff);
+  --bg-soft: #f6f7fc;
+  --bg-subtle: #f3f4fa;
+  --bg-page: transparent;
 
   --bg-ambient:
     radial-gradient(
@@ -77,6 +81,15 @@
   --color-info-text: var(--indigo);
   --color-warning-bg: #fff8f0;
   --color-warning-text: #b45309;
+  --color-warning: var(--orange);
   --color-success: var(--teal);
+  --color-success-bg: #e8f8f2;
+  --color-success-text: #176b4a;
+  --color-error-bg: #fff0f2;
+  --color-error-text: #b81d36;
+  --color-danger: #b42318;
+  --color-text: var(--text-primary);
+  --color-hover: #f0f2fc;
+  --color-surface-muted: #f6f7fb;
   --radius-card: var(--sf-radius-card);
 }

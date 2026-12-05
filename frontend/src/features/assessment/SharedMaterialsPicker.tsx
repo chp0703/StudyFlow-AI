@@ -1,6 +1,8 @@
+import { useRef, useState } from "react"
 import { BookOpen, RefreshCw } from "lucide-react"
 import Button from "../../components/ui/Button"
-import { formatBytes } from "../learning/learningApi"
+import Modal from "../../components/ui/Modal"
+import { formatBytes, learningError } from "../learning/learningApi"
 import type { DailyLearningMaterial } from "../../api/types"
 
 type Props = {
@@ -10,6 +12,7 @@ type Props = {
   busy: boolean
   onRefresh: () => void
   onSelect: (materialId: string) => void
+  onDelete: (materialId: string, idempotencyKey: string) => Promise<void>
 }
 
 /**
@@ -23,7 +26,35 @@ export default function SharedMaterialsPicker({
   busy,
   onRefresh,
   onSelect,
+  onDelete,
 }: Props) {
+  const [target, setTarget] = useState<DailyLearningMaterial | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState("")
+  const deleteKey = useRef("")
+
+  function closeDelete() {
+    setTarget(null)
+    setDeleteError("")
+    deleteKey.current = ""
+  }
+
+  async function confirmDelete() {
+    if (!target || deleting) return
+    // Same key across retries of one confirmation so a retry is idempotent.
+    deleteKey.current ||= crypto.randomUUID()
+    setDeleting(true)
+    setDeleteError("")
+    try {
+      await onDelete(target.material_id, deleteKey.current)
+      closeDelete()
+    } catch (cause) {
+      setDeleteError(learningError(cause))
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   return (
     <section
       className="assessment-shared-library"
@@ -53,8 +84,8 @@ export default function SharedMaterialsPicker({
         <p className="assessment-help">Đang tải danh sách tài liệu đã lưu…</p>
       ) : materials.length === 0 ? (
         <p className="assessment-help">
-          Chưa có tài liệu nào trong thư viện dùng chung. Hãy tải tệp mới ở
-          trên hoặc bên Học cùng AI.
+          Chưa có tài liệu nào trong thư viện dùng chung. Hãy tải tệp mới ở trên
+          hoặc bên Học cùng AI.
         </p>
       ) : (
         <ul className="assessment-shared-list">
@@ -95,11 +126,39 @@ export default function SharedMaterialsPicker({
                         ? "Dùng tài liệu"
                         : "Đang xử lý"}
                   </Button>
+                  <Button
+                    type="button"
+                    className="secondary"
+                    disabled={busy}
+                    onClick={() => setTarget(item)}
+                  >
+                    Xóa
+                  </Button>
                 </div>
               </li>
             )
           })}
         </ul>
+      )}
+      {target && (
+        <Modal title="Xoá tài liệu?" close={closeDelete}>
+          <p>
+            Bạn sắp xoá <strong>{target.filename}</strong> khỏi thư viện dùng
+            chung.
+          </p>
+          {deleteError && <p role="alert">{deleteError}</p>}
+          <Button type="button" className="secondary" onClick={closeDelete}>
+            Huỷ
+          </Button>
+          <Button
+            type="button"
+            className="danger"
+            disabled={deleting}
+            onClick={() => void confirmDelete()}
+          >
+            {deleting ? "Đang xoá…" : "Xác nhận xoá"}
+          </Button>
+        </Modal>
       )}
     </section>
   )

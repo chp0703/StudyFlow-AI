@@ -88,6 +88,13 @@ export type PlannerProps = {
   onScheduleTask?: (taskId: string) => void
 
   onStartLearning?: (blockId: string, goal: string) => void
+
+  focusTarget?:
+    | { kind: "task"; taskId: string }
+    | { kind: "session"; eventId: string; date?: string }
+    | null
+
+  onFocusConsumed?: () => void
 }
 
 export type PlannerFeedback = {
@@ -144,6 +151,16 @@ export function usePlanner(
     useState<PlannerClarification | null>(null)
 
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (
+      !feedback ||
+      ["pending", "error", "clarification"].includes(feedback.kind)
+    )
+      return
+    const timer = window.setTimeout(() => setFeedback(null), 4000)
+    return () => window.clearTimeout(timer)
+  }, [feedback])
 
   // Retrying the same message keeps its idempotency key.
 
@@ -424,8 +441,6 @@ export function usePlanner(
 
         setReply("")
 
-        setFeedback({ kind: "success", text: r.message })
-
         showPlannerNotice(r.message)
 
         onProposalDecision?.(decision, taskIds)
@@ -484,7 +499,7 @@ export function usePlanner(
 
     setReply("")
 
-    setFeedback({ kind: "success", text: "Đã lưu thay đổi vào lịch." })
+    setFeedback(null)
 
     showPlannerNotice("Đã lưu thay đổi vào lịch.")
   }
@@ -547,6 +562,8 @@ export function usePlanner(
     setReply,
 
     feedback,
+
+    dismissFeedback: () => setFeedback(null),
 
     clarification,
 

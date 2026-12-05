@@ -151,6 +151,28 @@ test("a task maps to the list shape; a scheduled one gets its first block as slo
   )
 })
 
+test("a cancelled task and its blocks are hidden", () => {
+  const { tasks, events } = mapTasksAndEvents(
+    [task(), task({ task_id: "t2", status: "CANCELLED" })],
+
+    [
+      block("b1", at(2026, 11, 10, 9), at(2026, 11, 10, 10)),
+
+      block("b2", at(2026, 11, 10, 11), at(2026, 11, 10, 12), "t2"),
+    ],
+  )
+
+  assert.deepEqual(
+    tasks.map((t) => t.id),
+    ["t1"],
+  )
+
+  assert.deepEqual(
+    events.map((e) => e.id),
+    ["b1"],
+  )
+})
+
 test("a DATETIME deadline uses the Vietnam date of the instant", () => {
   const { tasks } = mapTasksAndEvents(
     [
@@ -599,7 +621,10 @@ const windowPresentation = (
 })
 
 const windowInput = (over: Partial<ApiTimeWindow>) => {
-  const { window_id, version, archived_at, ...input } = win({ kind: "BUSY", ...over })
+  const { window_id, version, archived_at, ...input } = win({
+    kind: "BUSY",
+    ...over,
+  })
 
   void window_id
 

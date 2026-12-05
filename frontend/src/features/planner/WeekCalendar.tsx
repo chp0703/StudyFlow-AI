@@ -25,7 +25,7 @@ import { sourceRange, visibleSegments } from "./workingTime"
 
 const weekdayNames = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
 
-const pxPerMinute = 0.8
+export const pxPerMinute = 0.8
 
 const timeLabel = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`
@@ -330,6 +330,7 @@ export default function WeekCalendar({
                       <button
                         key={minute}
                         type="button"
+                        tabIndex={-1}
                         className="schedule-time-slot"
                         style={{
                           top: (minute - gridFrom) * pxPerMinute,

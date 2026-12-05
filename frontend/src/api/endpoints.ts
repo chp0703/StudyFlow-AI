@@ -26,6 +26,7 @@ import type {
   QuizAttemptSubmissionData,
   QuizResponse,
   TopicStatsData,
+  ApiNotificationState,
 } from "./types.ts"
 
 type Read<T> = { data: T }
@@ -76,6 +77,14 @@ export function createEndpoints(client: ApiClient) {
       ),
 
     listTimeWindows: () => allPages<ApiTimeWindow>("/v1/time-windows", {}),
+
+    getNotificationState: () =>
+      client.request<Read<ApiNotificationState>>("GET", "/v1/notification-state"),
+
+    putNotificationState: (state: ApiNotificationState) =>
+      client.request<Read<ApiNotificationState>>("PUT", "/v1/notification-state", {
+        body: state,
+      }),
 
     getPreferences: () =>
       client.request<Read<{
@@ -735,6 +744,30 @@ export function createEndpoints(client: ApiClient) {
           arguments: arguments_,
         },
 
+        idempotencyKey: key,
+      }),
+
+    setSchedulingPreferences: (
+      conversationId: string,
+      arguments_: {
+        policy_patch: {
+          min_block_minutes?: number
+          max_block_minutes?: number
+          allow_short_final_block?: boolean
+          max_daily_minutes?: number
+          break_minutes?: number
+        }
+        expected_schedule_revision: number
+      },
+      key?: string,
+    ) =>
+      client.request<OrchestratorReply>("POST", "/v1/actions", {
+        body: {
+          schema_version: SCHEMA,
+          conversation_id: conversationId,
+          operation: "set_scheduling_preferences",
+          arguments: arguments_,
+        },
         idempotencyKey: key,
       }),
 

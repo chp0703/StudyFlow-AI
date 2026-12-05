@@ -28,6 +28,33 @@
   --nav-ink: #24654e;
 }
 
+/* Đồng bộ màu tương tác của từng trang với màu mục tương ứng trên menu */
+.app-shell[data-page="Planner"],
+.planner-clarification-popup,
+.planner-notice-wrap {
+  --primary: #254c88;
+  --indigo: #1b3a6b;
+  --color-primary: #254c88;
+  --color-focus: #254c88;
+  --primary-soft: color-mix(in srgb, #254c88 11%, #ffffff);
+  --color-info-bg: var(--pastel-sky);
+  --color-info-text: #254c88;
+  --color-hover: #edf4ff;
+  --gradient-brand: linear-gradient(115deg, #254c88, #3b6fd4);
+}
+
+.app-shell[data-page="Study"] {
+  --primary: #24654e;
+  --indigo: #1a4d3b;
+  --color-primary: #24654e;
+  --color-focus: #24654e;
+  --primary-soft: color-mix(in srgb, #24654e 11%, #ffffff);
+  --color-info-bg: var(--pastel-mint);
+  --color-info-text: #24654e;
+  --color-hover: #eaf8f1;
+  --gradient-brand: linear-gradient(115deg, #24654e, #2f8566);
+}
+
 .home-layout .assistant-shell {
   background: var(--bg-card-solid);
 }
@@ -38,10 +65,10 @@
 
 .assistant-welcome-logo {
   display: block;
-  width: clamp(180px, 37vw, 340px);
+  width: clamp(140px, 24vw, 220px);
   max-width: 100%;
   height: auto;
-  margin: 0 auto 18px;
+  margin: 0 auto 12px;
 }
 
 @media (max-height: 560px) {
@@ -72,11 +99,13 @@
   background: linear-gradient(110deg, var(--pastel-lavender), #fff 85%);
 }
 
-.study-materials-card > .card-heading {
+.study-materials-card > .card-heading,
+.learning-materials-card > .card-heading {
   background: linear-gradient(110deg, var(--pastel-aqua), #fff 85%);
 }
 
-.study-qa-card > .card-heading {
+.study-qa-card > .card-heading,
+.learning-session-card > .card-heading {
   background: linear-gradient(110deg, var(--pastel-peach), #fff 85%);
 }
 

@@ -115,14 +115,19 @@ export function mapTasksAndEvents(
   ))
     if (!firstBlock.has(b.task_id)) firstBlock.set(b.task_id, b)
 
-  const tasks = apiTasks.map((t) => mapTask(t, firstBlock.get(t.task_id)))
+  // A cancelled task is gone for the user, and so are the blocks of old plans that still point at it.
+  const tasks = apiTasks
+    .filter((t) => t.status !== "CANCELLED")
+    .map((t) => mapTask(t, firstBlock.get(t.task_id)))
 
   const byId = new Map(tasks.map((t) => [t.id, t]))
 
   return {
     tasks,
 
-    events: blocks.map((b) => blockEvent(b, byId.get(b.task_id))),
+    events: blocks
+      .filter((b) => byId.has(b.task_id))
+      .map((b) => blockEvent(b, byId.get(b.task_id))),
   }
 }
 
@@ -588,8 +593,8 @@ function summarizeBase(
 
           value:
             typeof s.description === "string" && s.description.trim()
-              ? (presentTaskDescription(s.description)?.summary ||
-                "Đề xuất ôn tập từ kết quả đánh giá.")
+              ? presentTaskDescription(s.description)?.summary ||
+                "Đề xuất ôn tập từ kết quả đánh giá."
               : "Không có",
         },
       ],

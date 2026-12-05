@@ -17,10 +17,10 @@ writing. Materials and session endpoints use `ErrorResult`. The shared
 ## Materials and citations
 
 - Upload text PDF, plain text or Markdown as base64 JSON. Enforce 5 MiB
-  decoded, 50 pages, 200,000 extracted characters including page separators,
+  decoded, 100 pages, 200,000 extracted characters including page separators,
   and 20 F3 materials per owner. FAILED materials count toward quota until deleted. Use
   `decode_upload(..., max_bytes=5 * 1024 * 1024)` for strict decoding and
-  `read_document_pages(..., max_pages=50, max_text=200_000)` for extraction.
+  `read_document_pages(..., max_pages=100, max_text=200_000)` for extraction.
   The schema checks encoded length and alphabet. Keep extracted text and metadata
   including the SHA-256 of the original bytes.
 - Before reserving a material, return `400` for invalid base64 or a PDF

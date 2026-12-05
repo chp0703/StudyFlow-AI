@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
+
 import { AlertCircle, Eye, EyeOff, Lock, Mail } from "lucide-react"
 
 import Button from "../../components/ui/Button"
@@ -15,6 +16,12 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false)
 
   const register = mode === "register"
+
+  useEffect(() => {
+    document.title = `${
+      register ? "Tạo tài khoản" : "Đăng nhập"
+    } | StudyFlow AI`
+  }, [register])
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -99,7 +106,7 @@ export default function LoginPage() {
                 autoComplete={register ? "new-password" : "current-password"}
                 required
                 minLength={register ? 8 : undefined}
-                placeholder={register ? "Tối thiểu 8 ký tự" : "••••••••"}
+                placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
@@ -109,13 +116,12 @@ export default function LoginPage() {
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                 title={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                tabIndex={-1}
               >
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
             {register && (
-              <span className="auth-field-hint">Dùng ít nhất 8 ký tự.</span>
+              <span className="auth-field-hint">Tối thiểu 8 ký tự.</span>
             )}
           </div>
 
@@ -146,7 +152,6 @@ export default function LoginPage() {
                     showConfirmPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"
                   }
                   title={showConfirmPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                  tabIndex={-1}
                 >
                   {showConfirmPassword ? (
                     <EyeOff size={16} />

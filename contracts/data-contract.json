@@ -1434,6 +1434,17 @@
         ],
         "immutable": true
       }
+    },
+    "notifications": {
+      "version": "1.0.0",
+      "state_record": {
+        "schema": "NotificationStateData",
+        "table": "app_private.notification_states",
+        "primary_key": [
+          "user_id"
+        ],
+        "merge": "last-write-wins: the client sends its whole state document; the server stores it as sent (contract-bounded)"
+      }
     }
   }
 }

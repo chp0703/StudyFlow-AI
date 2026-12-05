@@ -16,7 +16,11 @@ export function getAssistantReply(
     }
   }
 
-  if (/^(tạo task|thêm công việc)/u.test(value)) {
+  if (
+    /^(?:tạo\s+(?:task|công việc|việc)|thêm\s+(?:task|công việc|việc))/u.test(
+      value,
+    )
+  ) {
     return {
       role: "assistant",
 
@@ -32,7 +36,7 @@ export function getAssistantReply(
     }
   }
 
-  if (/^(lập kế hoạch|tạo kế hoạch)/u.test(value)) {
+  if (/^(?:lập kế hoạch|tạo kế hoạch|lên lịch|xếp lịch)/u.test(value)) {
     return {
       role: "assistant",
 
@@ -62,7 +66,7 @@ export function getAssistantReply(
     }
   }
 
-  if (/^(điều chỉnh|đổi lịch|dời lịch)/u.test(value)) {
+  if (/^(?:điều chỉnh|đổi lịch|dời lịch|dời buổi)/u.test(value)) {
     return {
       role: "assistant",
 

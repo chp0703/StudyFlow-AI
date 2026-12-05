@@ -154,12 +154,20 @@ test("a failed call is shown with the Vietnamese text for its code", () => {
 test("quiz, revision and outcome approvals keep their own intent instead of CREATE_TASK", () => {
   const reply = example("OrchestratorReply.json") as OrchestratorReply
 
-  for (const intent of ["VERIFY_QUESTION_DRAFTS", "ACCEPT_REVISION_RECOMMENDATION", "SAVE_SESSION_OUTCOME"]) {
+  for (const intent of [
+    "VERIFY_QUESTION_DRAFTS",
+    "ACCEPT_REVISION_RECOMMENDATION",
+    "SAVE_SESSION_OUTCOME",
+  ]) {
     const data = reply.result!.data as { pending_action: { intent: string } }
 
     const other = {
       ...reply,
-      result: { ...reply.result!, data: { ...data, pending_action: { ...data.pending_action, intent } } },
+
+      result: {
+        ...reply.result!,
+        data: { ...data, pending_action: { ...data.pending_action, intent } },
+      },
     } as OrchestratorReply
 
     assert.equal(replyToMessage(other).intent, intent)
@@ -181,7 +189,10 @@ test("an approved question batch is a plain success, not a task listing", () => 
 
       outcome: "COMMITTED",
 
-      data: { items: [{ question_id: "q-1", stem: "Câu hỏi" }], source_chunks: [] },
+      data: {
+        items: [{ question_id: "q-1", stem: "Câu hỏi" }],
+        source_chunks: [],
+      },
 
       error: null,
 

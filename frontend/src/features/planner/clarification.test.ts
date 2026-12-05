@@ -325,7 +325,14 @@ test("title extraction drops the task keyword and wrapping quotes", () => {
 
 test("missing start_at on server draft never prefills regex-guessed 02:00 from bare 2h duration", () => {
   const draft = createClarificationDraft(
-    [{ field: "start_at", message: "Thời gian bắt đầu là khi nào?", choices: [] }],
+    [
+      {
+        field: "start_at",
+        message: "Thời gian bắt đầu là khi nào?",
+        choices: [],
+      },
+    ],
+
     "hoc vtp 2h mai",
     "2026-11-27",
     { title: "hoc vtp", estimated_minutes: 120 },

@@ -201,7 +201,8 @@ export function quizAttemptReviewItems(
     const options = question?.options ?? []
     const selectedOptionId = response?.selected_option_id ?? null
     const selectedOptionText = selectedOptionId
-      ? (options.find((opt) => opt.option_id === selectedOptionId)?.text ?? null)
+      ? (options.find((opt) => opt.option_id === selectedOptionId)?.text ??
+        null)
       : null
     const correctOptionId = question?.answer_key ?? null
     const correctOptionText = correctOptionId

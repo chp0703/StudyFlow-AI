@@ -6,6 +6,26 @@ import { presentTaskDescription } from "./taskPresentation"
 import { BookOpen } from "lucide-react"
 import Button from "../../components/ui/Button"
 
+function sessionMinutes(time: string, fallback: number): number {
+  const match = time.match(/(\d{2}):(\d{2})\s*[–-]\s*(\d{2}):(\d{2})/)
+
+  if (!match) return fallback
+
+  const start = Number(match[1]) * 60 + Number(match[2])
+
+  const end = Number(match[3]) * 60 + Number(match[4])
+
+  return end > start ? end - start : fallback
+}
+
+function priorityLabel(priority: Task["priority"]): string {
+  if (priority === 1 || priority === "Cao") return "Cao"
+
+  if (priority === 0.1 || priority === "Thấp") return "Thấp"
+
+  return "Trung bình"
+}
+
 export default function CalendarEventDetails({
   event,
   change,
@@ -19,6 +39,9 @@ export default function CalendarEventDetails({
 }) {
   const proposed = Boolean(change)
   const description = presentTaskDescription(event.description)
+
+  const blockMinutes = sessionMinutes(event.time, event.effort)
+
   return (
     <Modal title="Chi tiết buổi học" close={close}>
       <div className="calendar-event-detail">
@@ -34,7 +57,12 @@ export default function CalendarEventDetails({
           </div>
           <div>
             <dt>Thời lượng</dt>
-            <dd>{event.effort} phút</dd>
+            <dd>
+              {blockMinutes} phút
+              {event.effort !== blockMinutes
+                ? ` (tổng công việc: ${event.effort} phút)`
+                : ""}
+            </dd>
           </div>
           <div>
             <dt>Trạng thái</dt>
@@ -42,12 +70,12 @@ export default function CalendarEventDetails({
           </div>
           <div>
             <dt>Ưu tiên</dt>
-            <dd>{event.priority}</dd>
+            <dd>{priorityLabel(event.priority)}</dd>
           </div>
         </dl>
         {description && <p>{description.summary}</p>}
         <p className="calendar-event-contract-note">
-          Dời hoặc bỏ riêng buổi học chưa được backend hỗ trợ. Công việc gốc vẫn
+          Hiện chưa hỗ trợ dời hoặc bỏ riêng từng buổi học. Công việc gốc vẫn
           được giữ nguyên.
         </p>
         {!proposed && onStartLearning && (
