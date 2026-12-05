@@ -443,3 +443,8 @@
 - **FIX-03 (`39045ad`)**: Wired `EmailReminderWorker` into FastAPI `lifespan` in `backend/app/main.py` and added `EMAIL_REMINDERS_ENABLED` (default `false`) + SMTP/Resend settings in `backend/app/core/config.py`.
 - **FIX-04 (`549f34b`)**: Aligned `DATE` deadline resolution to next-day midnight in `Asia/Ho_Chi_Minh` and updated Vietnamese template formatting.
 - **FIX-05**: Verified `contracts/check_contract.py` (PASS), `generate_contract_schema_migration.py --check` (up to date), `backend/tests/unit` (`306/306` OK), frontend `tsc --noEmit`, `vite build`, and `node --test` (`200/200` OK).
+
+### Email Deadline Reminder Corrective Round 2 (BUG-01–BUG-05)
+- **BUG-01 (`e1ff3a1`)**: Corrected `app_private.user_notification_states` → `app_private.notification_states` in `backend/app/notifications/delivery_store.py`.
+- **BUG-02 (`33c3e09`)**: Pinned `psycopg[binary]==3.3.9` in `backend/requirements.txt`.
+- **BUG-03 / BUG-04 / BUG-05 (`d5340fa`)**: Added pre-send `is_still_eligible` revalidation + `cancel_delivery` in `worker.py`/`delivery_store.py`, excluded already-processed/exhausted deliveries from `list_eligible_tasks` to prevent batch starvation, and added 5-minute stale `CLAIMED` recovery (`308/308` backend unit tests OK, `200/200` frontend tests OK).
