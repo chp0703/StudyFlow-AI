@@ -214,7 +214,21 @@ class EmailReminderPostgresMailpitE2ETests(unittest.TestCase):
             app_base_url="http://localhost:5173",
             clock=lambda: self.now,
         )
-        # 1. Opt-out prevents sending
+        # 1. Rescheduling deadline permits a new reminder
+        new_deadline = self.now + timedelta(hours=8)
+        with psycopg.connect(DSN) as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                update app_private.academic_tasks
+                set deadline_at = %s
+                where task_id = %s::uuid
+                """,
+                (new_deadline, self.task_id),
+            )
+            conn.commit()
+        self.assertEqual(worker.run_once(), 1)
+
+        # 2. Opt-out prevents sending
         with psycopg.connect(DSN) as conn, conn.cursor() as cur:
             cur.execute(
                 """

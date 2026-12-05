@@ -16,7 +16,9 @@ EMAIL_WORKER_INTERVAL_SECONDS=120
 EMAIL_WORKER_BATCH_SIZE=50
 ```
 
-## Local Mailpit Verification
+## Isolated Local Verification
+
+Use a dedicated, isolated Supabase instance (separate `project_id` and non-conflicting ports) and an isolated Mailpit container. Never run E2E tests against your primary development or production database.
 
 1. Start an isolated Mailpit container:
    ```bash
