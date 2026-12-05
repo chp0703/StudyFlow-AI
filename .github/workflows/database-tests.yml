@@ -142,9 +142,13 @@ jobs:
         run: |
           set -euo pipefail
           supabase db reset --yes
+          docker run -d --rm --name studyflow-ci-mailpit -p 11025:1025 -p 18025:8025 axllent/mailpit:latest
           python -m pip install --disable-pip-version-check -r backend/requirements.txt -r supabase/tests_concurrency/requirements.txt
           eval "$(supabase status -o env | sed 's/^/export /')"
-          F1_LOCAL_SUPABASE_URL="$API_URL" F1_LOCAL_PUBLISHABLE_KEY="$PUBLISHABLE_KEY"           F1_LOCAL_SERVICE_KEY="$SECRET_KEY" F1_DB_TEST_DSN="$DB_URL"             python -B -m unittest discover -s backend/tests/integration -t . -v
+          F1_LOCAL_SUPABASE_URL="$API_URL" F1_LOCAL_PUBLISHABLE_KEY="$PUBLISHABLE_KEY" \
+          F1_LOCAL_SERVICE_KEY="$SECRET_KEY" F1_DB_TEST_DSN="$DB_URL" \
+          TEST_DATABASE_URL="$DB_URL" TEST_SMTP_HOST=127.0.0.1 TEST_SMTP_PORT=11025 TEST_MAILPIT_API=http://127.0.0.1:18025 \
+            python -B -m unittest discover -s backend/tests/integration -t . -v
 
       - name: Verify quiz attempt upgrade preserves persisted data and schema
         shell: bash
