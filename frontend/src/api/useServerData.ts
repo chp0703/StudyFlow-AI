@@ -31,6 +31,8 @@ export type ServerData = {
 
   revision: number
 
+  schedulingPolicy: Record<string, unknown>
+
   loading: boolean
 
   error: string
@@ -54,6 +56,8 @@ export function useServerData(enabled: boolean, userId?: string): ServerData {
     windows: [] as ApiTimeWindow[],
 
     revision: 0,
+
+    schedulingPolicy: {} as Record<string, unknown>,
   })
 
   const [loading, setLoading] = useState(enabled)
@@ -91,6 +95,8 @@ export function useServerData(enabled: boolean, userId?: string): ServerData {
         windows,
 
         revision: preferences.data.schedule_revision,
+
+        schedulingPolicy: preferences.data.scheduling_policy ?? {},
       })
 
       setError("")
@@ -111,6 +117,7 @@ export function useServerData(enabled: boolean, userId?: string): ServerData {
       availability: [],
       windows: [],
       revision: 0,
+      schedulingPolicy: {},
     })
 
     void reload()

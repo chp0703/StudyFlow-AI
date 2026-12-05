@@ -1,6 +1,6 @@
 import { TASK_COLOR_OPTIONS } from "./clarification"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import {
   CalendarClock,
@@ -86,6 +86,8 @@ export default function TaskPanel({
   onScheduleTask,
 
   onDeleteTask,
+
+  focusedTaskId,
 }: {
   tasks: Task[]
 
@@ -105,12 +107,28 @@ export default function TaskPanel({
 
   onDeleteTask?: (taskId: string) => Promise<void> | void
 
+  focusedTaskId?: string | null
 }) {
   const [query, setQuery] = useState("")
 
   const [filter, setFilter] = useState<"all" | Status>("all")
 
   const [weekOnly, setWeekOnly] = useState(false)
+
+  const listRef = useRef<HTMLUListElement>(null)
+
+  useEffect(() => {
+    if (!focusedTaskId) return
+    setQuery("")
+    setFilter("all")
+    setWeekOnly(false)
+    requestAnimationFrame(() => {
+      const el = listRef.current?.querySelector<HTMLElement>(
+        `[data-task-id="${CSS.escape(focusedTaskId)}"]`,
+      )
+      el?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+    })
+  }, [focusedTaskId])
 
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null)
 
@@ -202,6 +220,7 @@ export default function TaskPanel({
           )}
         </div>
         <ul
+          ref={listRef}
           className="task-panel-list"
           role="region"
           aria-label="Danh sách công việc"
@@ -226,6 +245,10 @@ export default function TaskPanel({
             return (
               <li
                 key={t.id}
+                data-task-id={t.id}
+                className={
+                  focusedTaskId === t.id ? "is-notif-focused" : undefined
+                }
                 style={
                   t.color && /^#[0-9a-fA-F]{6}$/.test(t.color)
                     ? { borderLeft: `4px solid ${t.color}` }
