@@ -17,6 +17,8 @@ log = logging.getLogger("studyflow.email_worker")
 class ReminderStore(Protocol):
     def list_eligible_tasks(self, *, limit: int) -> list[EligibleTaskRecord]: ...
     def claim_delivery(self, reminder: DueReminder, *, now: datetime) -> bool: ...
+    def is_still_eligible(self, reminder: DueReminder, *, now: datetime) -> bool: ...
+    def cancel_delivery(self, reminder_key: str, *, now: datetime) -> None: ...
     def record_outcome(
         self,
         reminder_key: str,
@@ -57,6 +59,9 @@ class EmailReminderWorker:
         sent_count = 0
         for reminder in due_list:
             if not self.store.claim_delivery(reminder, now=now):
+                continue
+            if not self.store.is_still_eligible(reminder, now=now):
+                self.store.cancel_delivery(reminder.reminder_key, now=now)
                 continue
             rendered = render_deadline_reminder_email(
                 task_title=reminder.task_title,

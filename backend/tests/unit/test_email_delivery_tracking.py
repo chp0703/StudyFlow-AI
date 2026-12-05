@@ -123,3 +123,48 @@ class DeliveryTrackingTests(unittest.TestCase):
         clock_now = clock_now + timedelta(minutes=10)
         worker.run_once()
         self.assertEqual(len(provider.sent_payloads), 1)
+
+    def test_batch_starvation_prevented_across_runs(self) -> None:
+        records = [make_record(task_id=f"t-{i}") for i in range(5)]
+        store = InMemoryReminderStore(records)
+        provider = FakeProvider(["SENT"] * 10)
+        worker = EmailReminderWorker(
+            store=store,
+            provider=provider,
+            app_base_url="http://localhost:5173",
+            batch_size=2,
+            clock=lambda: NOW,
+        )
+        self.assertEqual(worker.run_once(), 2)
+        self.assertEqual(worker.run_once(), 2)
+        self.assertEqual(worker.run_once(), 1)
+        self.assertEqual(worker.run_once(), 0)
+        self.assertEqual(len(provider.sent_payloads), 5)
+
+    def test_stale_claimed_record_recovered_after_5_minutes(self) -> None:
+        rec = make_record(task_id="t-stale")
+        store = InMemoryReminderStore([rec])
+        provider = FakeProvider(["SENT"])
+        # Simulate a crashed worker that left a CLAIMED record 6 minutes ago
+        from backend.app.notifications.delivery_store import DeliveryRecord
+
+        key = "u-1:t-stale:24h:DT:2026-12-05T13:00:00+00:00"
+        store.deliveries[key] = DeliveryRecord(
+            reminder_key=key,
+            user_id="u-1",
+            task_id="t-stale",
+            threshold="24h",
+            canonical_deadline="DT:2026-12-05T13:00:00+00:00",
+            status="CLAIMED",
+            attempt_count=1,
+            claimed_at=NOW - timedelta(minutes=6),
+        )
+        worker = EmailReminderWorker(
+            store=store,
+            provider=provider,
+            app_base_url="http://localhost:5173",
+            clock=lambda: NOW,
+        )
+        self.assertEqual(worker.run_once(), 1)
+        self.assertEqual(store.deliveries[key].status, "SENT")
+        self.assertEqual(store.deliveries[key].attempt_count, 2)
