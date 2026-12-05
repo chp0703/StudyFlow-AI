@@ -109,3 +109,171 @@ class InMemoryReminderStore:
                     )
                 else:
                     rec.next_retry_at = None
+
+
+class PostgresReminderStore:
+    """Persistent PostgreSQL ReminderStore using atomic INSERT ... ON CONFLICT claims."""
+
+    def __init__(self, dsn: str):
+        self.dsn = dsn
+
+    def _connect(self):
+        import psycopg
+
+        return psycopg.connect(self.dsn)
+
+    def list_eligible_tasks(self, *, limit: int) -> list[EligibleTaskRecord]:
+        sql = """
+            select
+                t.user_id::text,
+                u.email,
+                (u.email_confirmed_at is not null) as email_verified,
+                coalesce((ns.state -> 'preferences' -> 'email' ->> 'enabled')::boolean, false) as email_enabled,
+                coalesce((ns.state -> 'preferences' -> 'email' ->> 'deadline_24h')::boolean, true) as email_deadline_24h,
+                coalesce((ns.state -> 'preferences' -> 'email' ->> 'deadline_1h')::boolean, true) as email_deadline_1h,
+                t.task_id::text,
+                t.title,
+                t.status,
+                t.deadline_at,
+                t.deadline_precision,
+                t.deadline_date::text
+            from app_private.academic_tasks t
+            join auth.users u on u.id = t.user_id
+            left join app_private.user_notification_states ns on ns.user_id = t.user_id
+            where t.status not in ('COMPLETED', 'CANCELLED')
+              and u.email_confirmed_at is not null
+              and u.email is not null
+              and coalesce((ns.state -> 'preferences' -> 'email' ->> 'enabled')::boolean, false) = true
+              and t.deadline_at > now() - interval '1 hour'
+              and t.deadline_at <= now() + interval '25 hours'
+            order by t.deadline_at asc
+            limit %s
+        """
+        with self._connect() as conn, conn.cursor() as cur:
+            cur.execute(sql, (limit,))
+            rows = cur.fetchall()
+        return [
+            EligibleTaskRecord(
+                user_id=row[0],
+                email=row[1],
+                email_verified=bool(row[2]),
+                email_enabled=bool(row[3]),
+                email_deadline_24h=bool(row[4]),
+                email_deadline_1h=bool(row[5]),
+                task_id=row[6],
+                title=row[7],
+                status=row[8],
+                deadline_at=row[9],
+                deadline_precision=row[10],
+                deadline_date=row[11],
+            )
+            for row in rows
+        ]
+
+    def claim_delivery(self, reminder: DueReminder, *, now: datetime) -> bool:
+        now_utc = now.astimezone(timezone.utc)
+        sql = """
+            insert into app_private.email_reminder_deliveries (
+                reminder_key, user_id, task_id, threshold, canonical_deadline,
+                status, attempt_count, claimed_at, updated_at
+            )
+            values (%s, %s::uuid, %s::uuid, %s, %s, 'CLAIMED', 1, %s, %s)
+            on conflict (reminder_key) do update
+            set
+                status = 'CLAIMED',
+                attempt_count = app_private.email_reminder_deliveries.attempt_count + 1,
+                claimed_at = excluded.claimed_at,
+                updated_at = excluded.updated_at
+            where app_private.email_reminder_deliveries.status = 'FAILED'
+              and app_private.email_reminder_deliveries.attempt_count < %s
+              and (
+                app_private.email_reminder_deliveries.next_retry_at is null
+                or app_private.email_reminder_deliveries.next_retry_at <= excluded.claimed_at
+              )
+            returning delivery_id
+        """
+        with self._connect() as conn, conn.cursor() as cur:
+            cur.execute(
+                sql,
+                (
+                    reminder.reminder_key,
+                    reminder.user_id,
+                    reminder.task_id,
+                    reminder.threshold,
+                    reminder.canonical_deadline,
+                    now_utc,
+                    now_utc,
+                    MAX_DELIVERY_ATTEMPTS,
+                ),
+            )
+            row = cur.fetchone()
+            conn.commit()
+            return row is not None
+
+    def record_outcome(
+        self,
+        reminder_key: str,
+        result: EmailDeliveryResult,
+        *,
+        now: datetime,
+    ) -> None:
+        now_utc = now.astimezone(timezone.utc)
+        with self._connect() as conn, conn.cursor() as cur:
+            if result.status == "SENT":
+                cur.execute(
+                    """
+                    update app_private.email_reminder_deliveries
+                    set status = 'SENT',
+                        provider = %s,
+                        provider_message_id = %s,
+                        error_code = null,
+                        sent_at = %s,
+                        next_retry_at = null,
+                        updated_at = %s
+                    where reminder_key = %s
+                    """,
+                    (
+                        result.provider,
+                        result.provider_message_id,
+                        now_utc,
+                        now_utc,
+                        reminder_key,
+                    ),
+                )
+            elif result.status == "AMBIGUOUS":
+                cur.execute(
+                    """
+                    update app_private.email_reminder_deliveries
+                    set status = 'AMBIGUOUS',
+                        provider = %s,
+                        error_code = %s,
+                        next_retry_at = null,
+                        updated_at = %s
+                    where reminder_key = %s
+                    """,
+                    (result.provider, result.error_code, now_utc, reminder_key),
+                )
+            else:
+                cur.execute(
+                    """
+                    update app_private.email_reminder_deliveries
+                    set status = 'FAILED',
+                        provider = %s,
+                        error_code = %s,
+                        next_retry_at = case
+                            when attempt_count < %s then %s + (least(900, 60 * power(2, greatest(0, attempt_count - 1))) * interval '1 second')
+                            else null
+                        end,
+                        updated_at = %s
+                    where reminder_key = %s
+                    """,
+                    (
+                        result.provider,
+                        result.error_code,
+                        MAX_DELIVERY_ATTEMPTS,
+                        now_utc,
+                        now_utc,
+                        reminder_key,
+                    ),
+                )
+            conn.commit()
