@@ -485,3 +485,13 @@
 
 **Ghi chú**
 - Clean replay trên database tạm và toàn bộ pgTAP sẽ được ghi ở M11; không dùng `supabase db reset` theo ràng buộc an toàn.
+
+## 2026-12-05 — M7 authenticated academic task management API
+
+**Mục tiêu:** Cung cấp PATCH task xác định qua FastAPI, giữ JWT, attestation, idempotency và optimistic concurrency.
+
+**Đã làm**
+- Thêm `PATCH /v1/tasks/{task_id}` vào API adapter với validation, fingerprint và typed result.
+- Thêm acceptance tests cho signing, version, unknown fields và real-Supabase flow cho edit, isolation, stale version, completion và reopen.
+
+**Kết quả:** PR #97, nhánh `feat/email-deadline-reminders`; FastAPI contract 49/49 PASS, real PostgreSQL HTTP integration 1/1 PASS.
