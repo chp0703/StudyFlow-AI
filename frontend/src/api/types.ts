@@ -2,6 +2,7 @@
 
 export type ApiTask = {
   task_id: string
+  version?: number
 
   title: string
 
@@ -29,6 +30,8 @@ export type ApiTask = {
 
   status: "TODO" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED"
 }
+
+export type ApiTaskPatch = Partial<Pick<ApiTask, "title" | "description" | "start_at" | "deadline_at" | "deadline_precision" | "deadline_date" | "estimated_minutes" | "priority" | "color" | "status">>
 
 export type ApiTimeWindow = {
   window_id: string

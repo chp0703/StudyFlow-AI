@@ -495,3 +495,14 @@
 - Thêm acceptance tests cho signing, version, unknown fields và real-Supabase flow cho edit, isolation, stale version, completion và reopen.
 
 **Kết quả:** PR #97, nhánh `feat/email-deadline-reminders`; FastAPI contract 49/49 PASS, real PostgreSQL HTTP integration 1/1 PASS.
+
+## 2026-12-05 — M8 frontend task management
+
+**Mục tiêu:** Cho phép người dùng sửa và quản lý vòng đời task đã xác nhận từ Planner.
+
+**Đã làm**
+- Thêm Edit Task Modal có dữ liệu sẵn, deadline DATE/DATETIME theo múi giờ Việt Nam, validation, trạng thái lưu và giữ dữ liệu khi API lỗi.
+- Thêm lọc/nhãn TODO, IN_PROGRESS, COMPLETED và điều khiển bắt đầu, hoàn thành, mở lại; chặn gửi trạng thái lặp.
+- Gọi PATCH task thật với expected version rồi tải lại dữ liệu chuẩn từ server; giữ demo mode hoạt động.
+
+**Kết quả:** TypeScript PASS, frontend tests 201/201 PASS, production build PASS; browser smoke desktop và mobile PASS.

@@ -32,6 +32,17 @@ test("deleteTask sends an idempotent DELETE for the encoded task id", async () =
   assert.equal(calls[0].options.idempotencyKey, "idem-task-1")
 })
 
+test("updateTask sends the expected version and patch with PATCH", async () => {
+  const { endpoints, calls } = fixture()
+  await endpoints.updateTask("t/1", 4, { status: "COMPLETED" }, "idem-task-update-1")
+  assert.equal(calls[0].method, "PATCH")
+  assert.equal(calls[0].path, "/v1/tasks/t%2F1")
+  assert.deepEqual(calls[0].options, {
+    body: { expected_version: 4, patch: { status: "COMPLETED" } },
+    idempotencyKey: "idem-task-update-1",
+  })
+})
+
 test("learning material endpoints send the upload body, walk every page and delete by id", async () => {
   const { calls, endpoints } = fixture()
 
