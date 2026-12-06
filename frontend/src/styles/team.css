@@ -1,40 +1,55 @@
-/* Team & Brand Experience V2.0 — Less UI. More identity. */
+/* StudyFlow AI — HUMAN BY DESIGN (V3.0 Art-Directed Editorial System) */
 
 .team-page {
+  --team-ink: #151222;
+  --team-paper: #f7f5f0;
+  --team-lavender: #eeeaf7;
+  --team-purple: #5846aa;
+  --team-violet: #8b70be;
+  --team-hairline: color-mix(in srgb, var(--team-ink) 12%, transparent);
+
   display: flex;
   flex-direction: column;
-  gap: 80px;
+  gap: 84px;
   padding-bottom: 56px;
   min-width: 0;
 }
 
-/* SECTION A — IMMERSIVE CINEMATIC HERO */
+:root[data-theme="dark"] .team-page,
+.dark .team-page {
+  --team-paper: #1b172b;
+  --team-lavender: #251f3b;
+  --team-hairline: rgba(238, 234, 247, 0.14);
+}
+
+.team-container {
+  width: 100%;
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: 0 8px;
+}
+
+/* 01 — CINEMATIC HERO & 02 — INTEGRATED BRAND NUMBERS */
 .team-hero {
   position: relative;
   overflow: hidden;
   border-radius: 24px;
-  padding: 64px 56px;
-  background: linear-gradient(135deg, #130d26 0%, #211545 52%, #312066 100%);
+  padding: 56px 52px 36px;
+  background: linear-gradient(135deg, #151222 0%, #231947 55%, #34236b 100%);
   color: #f8f7ff;
+  min-height: 540px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
 }
 
 .team-hero-ambient {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 80% 22%, rgba(139, 92, 246, 0.34), transparent 48%),
-    radial-gradient(circle at 12% 88%, rgba(88, 70, 170, 0.32), transparent 46%);
-  pointer-events: none;
-}
-
-.team-hero-grid-overlay {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(196, 181, 253, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(196, 181, 253, 0.04) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(circle at 70% 45%, black 20%, transparent 78%);
+    radial-gradient(circle at 78% 26%, rgba(139, 112, 190, 0.34), transparent 48%),
+    radial-gradient(circle at 14% 88%, rgba(88, 70, 170, 0.28), transparent 46%);
   pointer-events: none;
 }
 
@@ -42,13 +57,13 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.92fr);
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.98fr);
   gap: 32px;
   align-items: center;
 }
 
 .team-hero-eyebrow {
-  margin: 0 0 18px;
+  margin: 0 0 16px;
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.16em;
@@ -57,10 +72,10 @@
 }
 
 .team-hero-title {
-  margin: 0 0 24px;
-  font-size: clamp(2.75rem, 5.2vw, 5rem);
+  margin: 0 0 22px;
+  font-size: clamp(2.85rem, 5.4vw, 5.25rem);
   font-weight: 700;
-  line-height: 1.06;
+  line-height: 1.05;
   letter-spacing: -0.03em;
   color: #ffffff;
   outline: none;
@@ -76,18 +91,18 @@
 }
 
 .team-hero-description {
-  margin: 0 0 32px;
-  max-width: 52ch;
-  font-size: clamp(0.98rem, 1.1vw, 1.08rem);
-  line-height: 1.68;
-  color: #ddd6fe;
+  margin: 0 0 28px;
+  max-width: 50ch;
+  font-size: clamp(0.98rem, 1.1vw, 1.06rem);
+  line-height: 1.66;
+  color: #e4dff8;
 }
 
 .team-hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 26px;
+  margin-bottom: 22px;
 }
 
 .team-btn {
@@ -123,11 +138,11 @@
 
 .team-btn-primary {
   background: #ffffff;
-  color: #211545;
+  color: #151222;
 }
 
 .team-btn-primary:hover {
-  background: #ede9fe;
+  background: #eeeaf7;
   transform: translateY(-1px);
 }
 
@@ -157,7 +172,7 @@
   font-size: 0.85rem;
   font-weight: 500;
   letter-spacing: 0.06em;
-  color: #a78bfa;
+  color: #c4b5fd;
 }
 
 .team-hero-visual {
@@ -166,13 +181,50 @@
   align-items: center;
 }
 
-.team-flow-svg {
+.team-ribbon-svg {
   width: 100%;
-  max-width: 520px;
+  max-width: 540px;
   height: auto;
 }
 
-/* SHARED EDITORIAL SECTIONS */
+/* Integrated Brand Numbers Strip */
+.team-hero-metrics {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-top: 24px;
+  border-top: 1px solid rgba(221, 214, 254, 0.18);
+}
+
+.team-hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding-right: 16px;
+}
+
+.team-hero-metric + .team-hero-metric {
+  padding-left: 24px;
+  border-left: 1px solid rgba(221, 214, 254, 0.16);
+}
+
+.team-hero-metric-val {
+  font-size: clamp(2rem, 3.2vw, 2.85rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.team-hero-metric-label {
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: #d6cff2;
+}
+
+/* SHARED EDITORIAL HEADINGS */
 .team-section {
   display: flex;
   flex-direction: column;
@@ -184,7 +236,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-width: 66ch;
+  max-width: 64ch;
 }
 
 .team-section-eyebrow {
@@ -193,14 +245,14 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--primary);
+  color: var(--team-purple);
 }
 
 .team-section-title {
   margin: 0;
-  font-size: clamp(1.85rem, 3.2vw, 2.85rem);
+  font-size: clamp(2rem, 3.4vw, 3.15rem);
   font-weight: 700;
-  line-height: 1.16;
+  line-height: 1.14;
   letter-spacing: -0.025em;
   color: var(--text-primary);
 }
@@ -208,198 +260,23 @@
 .team-section-desc {
   margin: 0;
   font-size: 1rem;
-  line-height: 1.68;
+  line-height: 1.66;
   color: var(--text-secondary);
 }
 
-/* SECTION B — EDITORIAL BRAND NUMBERS (NO CARDS) */
-.team-numbers-strip {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+/* 03 — MEET THE TEAM (WARM EDITORIAL PAPER BAND) */
+.team-editorial-band {
+  padding: 64px 40px;
+  border-radius: 24px;
+  background: var(--team-paper);
+  border: 1px solid var(--team-hairline);
 }
 
-.team-number-item {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 28px 24px;
-}
-
-.team-number-item + .team-number-item {
-  border-left: 1px solid var(--border);
-}
-
-.team-number-value {
-  font-size: clamp(2.5rem, 4.4vw, 3.75rem);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  color: var(--primary);
-  font-variant-numeric: tabular-nums;
-}
-
-.team-number-label {
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-}
-
-/* SECTION C — OUR STORY (OPEN EDITORIAL) */
-.team-story-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  gap: 48px;
-  align-items: start;
-}
-
-.team-story-lead {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.team-story-manifesto {
-  margin: 8px 0 0;
-  padding-left: 18px;
-  border-left: 2px solid var(--primary);
-  font-size: 1.08rem;
-  font-weight: 600;
-  line-height: 1.58;
-  color: var(--text-primary);
-}
-
-.team-story-narrative {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding-top: 6px;
-  font-size: 1rem;
-  line-height: 1.72;
-  color: var(--text-secondary);
-}
-
-.team-story-narrative p {
-  margin: 0;
-  max-width: 56ch;
-}
-
-.team-story-ribbon {
-  width: 100%;
-  max-width: 420px;
-  height: auto;
-  margin-top: 8px;
-}
-
-/* SECTION D — CONNECTED LEARNING JOURNEY (OPEN ROWS) */
-.team-journey-flow {
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--border);
-}
-
-.team-journey-row {
-  display: grid;
-  grid-template-columns: 140px minmax(0, 1fr) auto;
-  gap: 28px;
-  align-items: center;
-  padding: 28px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.team-journey-index {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.team-journey-num {
-  font-size: 2.25rem;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  color: var(--primary);
-  opacity: 0.85;
-}
-
-.team-journey-glyph {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--bg-soft);
-  color: var(--primary);
-}
-
-.team-journey-content {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.team-journey-step {
-  margin: 0;
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--primary);
-}
-
-.team-journey-title {
-  margin: 0;
-  font-size: 1.18rem;
-  font-weight: 650;
-  color: var(--text-primary);
-}
-
-.team-journey-desc {
-  margin: 0;
-  max-width: 54ch;
-  font-size: 0.95rem;
-  line-height: 1.6;
-  color: var(--text-secondary);
-}
-
-.team-journey-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 14px;
-  border-radius: 10px;
-  background: transparent;
-  border: 1px solid var(--border);
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  cursor: pointer;
-  transition:
-    border-color 180ms ease,
-    color 180ms ease;
-}
-
-.team-journey-cta:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-}
-
-.team-link-arrow {
-  transition: transform 180ms ease;
-}
-
-.team-journey-cta:hover .team-link-arrow,
-.team-github-link:hover .team-link-arrow {
-  transform: translate(2px, -1px);
-}
-
-/* SECTION E — MEET THE TEAM (OPEN EDITORIAL PROFILES) */
 .team-members-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 36px 28px;
+  gap: 40px 28px;
+  margin-top: 36px;
 }
 
 .team-profile {
@@ -408,9 +285,8 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 20px 18px;
-  border-top: 1px solid var(--border);
-  border-radius: 12px;
+  padding: 20px 4px 12px;
+  border-top: 1px solid var(--team-hairline);
   transition: transform 200ms ease;
 }
 
@@ -420,7 +296,7 @@
   left: 0;
   width: 0;
   height: 2px;
-  background: linear-gradient(90deg, var(--primary), var(--purple));
+  background: linear-gradient(90deg, var(--team-purple), var(--team-violet));
   transition: width 240ms ease;
 }
 
@@ -444,7 +320,7 @@
     opacity: 0;
     background: radial-gradient(
       240px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-      rgba(139, 92, 246, 0.09),
+      rgba(139, 112, 190, 0.08),
       transparent 72%
     );
     transition: opacity 200ms ease;
@@ -467,17 +343,18 @@
 
 .team-portrait {
   flex-shrink: 0;
-  width: 96px;
-  height: 96px;
-  border-radius: 18px;
+  width: 104px;
+  height: 104px;
+  border-radius: 16px;
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, var(--primary), var(--purple));
+  background: linear-gradient(135deg, var(--team-purple), var(--team-violet));
   color: #ffffff;
   font-weight: 700;
-  font-size: 1.35rem;
+  font-size: 1.4rem;
   letter-spacing: 0.04em;
+  border: 1px solid var(--team-hairline);
 }
 
 .team-portrait img {
@@ -493,9 +370,9 @@
 
 .team-profile-name {
   margin: 0 0 4px;
-  font-size: 1.15rem;
+  font-size: clamp(1.15rem, 1.35vw, 1.35rem);
   font-weight: 700;
-  line-height: 1.28;
+  line-height: 1.26;
   color: var(--text-primary);
 }
 
@@ -504,22 +381,22 @@
   font-size: 0.86rem;
   font-weight: 600;
   line-height: 1.4;
-  color: var(--primary);
+  color: var(--team-purple);
 }
 
 .team-profile-bio {
   margin: 0;
   flex: 1;
-  font-size: 0.93rem;
-  line-height: 1.64;
+  font-size: 0.94rem;
+  line-height: 1.65;
   color: var(--text-secondary);
 }
 
 .team-profile-meta {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-top: 8px;
+  gap: 8px;
+  padding-top: 6px;
 }
 
 .team-profile-skills {
@@ -543,13 +420,200 @@
 }
 
 .team-github-link:hover {
-  color: var(--primary);
+  color: var(--team-purple);
 }
 
-/* SECTION F — BRAND VALUES (EDITORIAL SPLIT) */
+.team-link-arrow {
+  transition: transform 180ms ease;
+}
+
+.team-github-link:hover .team-link-arrow,
+.team-journey-cta:hover .team-link-arrow {
+  transform: translate(2px, -1px);
+}
+
+/* 04 — OUR STORY / MANIFESTO */
+.team-story-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.team-story-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.team-manifesto-headline {
+  margin: 0;
+  font-size: clamp(1.85rem, 3vw, 2.65rem);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+}
+
+.team-manifesto-sub {
+  margin: 0;
+  padding-left: 16px;
+  border-left: 2px solid var(--team-purple);
+  font-size: 1.08rem;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--team-purple);
+}
+
+.team-story-narrative {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-size: 1rem;
+  line-height: 1.72;
+  color: var(--text-secondary);
+}
+
+.team-story-narrative p {
+  margin: 0;
+  max-width: 54ch;
+}
+
+.team-story-ribbon {
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  margin-top: 8px;
+}
+
+/* 05 — PRODUCT EXPERIENCE (SHOW, DON'T JUST TELL) */
+.team-product-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.team-product-module {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.team-product-visual {
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--team-lavender);
+  border: 1px solid var(--team-hairline);
+}
+
+.team-product-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.team-art-surface {
+  fill: var(--bg-card);
+  stroke: var(--team-hairline);
+  stroke-width: 1;
+}
+
+.team-art-line {
+  stroke: var(--team-hairline);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.team-art-line-strong {
+  stroke: var(--team-purple);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.team-art-block-primary {
+  fill: var(--team-purple);
+  opacity: 0.85;
+}
+
+.team-art-block-accent {
+  fill: var(--team-violet);
+  opacity: 0.65;
+}
+
+.team-art-block-soft {
+  fill: var(--team-lavender);
+  stroke: var(--team-hairline);
+  stroke-width: 1;
+}
+
+.team-art-ring-muted {
+  stroke: var(--team-hairline);
+  stroke-width: 6;
+}
+
+.team-art-ring-active {
+  stroke: var(--team-purple);
+  stroke-width: 6;
+}
+
+.team-art-connector {
+  stroke: var(--team-purple);
+  stroke-width: 1.75;
+  stroke-dasharray: 4 4;
+}
+
+.team-product-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.team-journey-step {
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--team-purple);
+}
+
+.team-journey-title {
+  margin: 0;
+  font-size: 1.14rem;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.team-journey-desc {
+  margin: 0;
+  font-size: 0.93rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.team-journey-cta {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 0;
+  background: transparent;
+  border: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--team-purple);
+  cursor: pointer;
+}
+
+.team-journey-cta:hover {
+  text-decoration: underline;
+}
+
+/* 06 — VALUES AND ENGINEERING */
 .team-values-layout {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
   gap: 48px;
   align-items: start;
 }
@@ -557,7 +621,7 @@
 .team-values-list {
   display: flex;
   flex-direction: column;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--team-hairline);
 }
 
 .team-value-row {
@@ -565,13 +629,13 @@
   align-items: flex-start;
   gap: 16px;
   padding: 20px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--team-hairline);
 }
 
 .team-value-icon {
   flex-shrink: 0;
   margin-top: 2px;
-  color: var(--primary);
+  color: var(--team-purple);
 }
 
 .team-value-title {
@@ -588,19 +652,19 @@
   color: var(--text-secondary);
 }
 
-/* SECTION G — TECHNOLOGY SIGNATURE STRIP */
+/* 07 — TECHNOLOGY SIGNATURE */
 .team-tech {
   gap: 14px;
   padding: 28px 0;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+  border-top: 1px solid var(--team-hairline);
+  border-bottom: 1px solid var(--team-hairline);
 }
 
 .team-tech-label {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--text-secondary);
 }
@@ -615,37 +679,49 @@
 }
 
 .team-tech-name {
-  font-size: 1.05rem;
+  font-size: 1.04rem;
   font-weight: 650;
   letter-spacing: -0.01em;
   color: var(--text-primary);
 }
 
-/* SECTION H — FINAL BRAND EXPERIENCE */
+/* 08 — CLOSING BRAND EXPERIENCE */
 .team-closing {
   position: relative;
   overflow: hidden;
   border-radius: 24px;
-  padding: 60px 52px;
-  background: linear-gradient(135deg, #17102c 0%, #271a50 60%, #3a2676 100%);
+  padding: 68px 44px;
+  background: linear-gradient(135deg, #151222 0%, #241948 60%, #35246c 100%);
   color: #ffffff;
+  text-align: center;
 }
 
 .team-closing-ambient {
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    circle at 80% 28%,
-    rgba(139, 92, 246, 0.32),
-    transparent 52%
+    circle at 50% 20%,
+    rgba(139, 112, 190, 0.3),
+    transparent 56%
   );
+  pointer-events: none;
+}
+
+.team-closing-ribbon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: auto;
   pointer-events: none;
 }
 
 .team-closing-inner {
   position: relative;
   z-index: 1;
-  max-width: 60ch;
+  max-width: 56ch;
+  margin: 0 auto;
 }
 
 .team-closing-eyebrow {
@@ -658,7 +734,7 @@
 
 .team-closing-title {
   margin: 0 0 14px;
-  font-size: clamp(2rem, 3.6vw, 3rem);
+  font-size: clamp(2.1rem, 3.8vw, 3.2rem);
   font-weight: 700;
   line-height: 1.12;
   letter-spacing: -0.025em;
@@ -667,20 +743,21 @@
 .team-closing-desc {
   margin: 0 0 8px;
   font-size: 1.04rem;
-  color: #ddd6fe;
+  color: #e4dff8;
 }
 
 .team-closing-tagline {
   margin: 0 0 28px;
   font-size: 0.88rem;
   font-weight: 500;
-  letter-spacing: 0.04em;
-  color: #a78bfa;
+  letter-spacing: 0.05em;
+  color: #c4b5fd;
 }
 
 .team-closing-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 12px;
 }
 
@@ -690,20 +767,25 @@
     gap: 64px;
   }
 
+  .team-hero {
+    min-height: auto;
+    padding: 44px 32px 28px;
+  }
+
   .team-hero-inner,
   .team-story-layout,
-  .team-values-layout {
+  .team-values-layout,
+  .team-product-grid {
     grid-template-columns: 1fr;
     gap: 32px;
   }
 
-  .team-members-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .team-editorial-band {
+    padding: 44px 28px;
   }
 
-  .team-journey-row {
-    grid-template-columns: 1fr;
-    gap: 14px;
+  .team-members-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -714,21 +796,25 @@
 
   .team-hero,
   .team-closing {
-    padding: 36px 22px;
+    padding: 32px 20px;
     border-radius: 18px;
   }
 
-  .team-numbers-strip {
+  .team-hero-metrics {
     grid-template-columns: 1fr;
+    gap: 16px;
   }
 
-  .team-number-item {
-    padding: 20px 8px;
-  }
-
-  .team-number-item + .team-number-item {
+  .team-hero-metric + .team-hero-metric {
+    padding-left: 0;
     border-left: none;
-    border-top: 1px solid var(--border);
+    padding-top: 12px;
+    border-top: 1px solid rgba(221, 214, 254, 0.16);
+  }
+
+  .team-editorial-band {
+    padding: 32px 18px;
+    border-radius: 18px;
   }
 
   .team-members-grid {
@@ -737,8 +823,8 @@
   }
 
   .team-portrait {
-    width: 76px;
-    height: 76px;
+    width: 80px;
+    height: 80px;
     border-radius: 14px;
     font-size: 1.15rem;
   }

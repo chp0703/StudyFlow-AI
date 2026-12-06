@@ -11,7 +11,6 @@ import ProductJourney from "../features/team/ProductJourney"
 import TeamHero from "../features/team/TeamHero"
 import TeamMemberCard from "../features/team/TeamMemberCard"
 import {
-  BRAND_NUMBERS,
   PROJECT_TECHNOLOGIES,
   REPOSITORY_URL,
   TEAM_MEMBERS,
@@ -59,52 +58,59 @@ export default function Team({
 
   return (
     <div ref={containerRef} className="team-page">
+      {/* 01 — CINEMATIC HERO & 02 — INTEGRATED BRAND NUMBERS */}
       <TeamHero
         onExploreTeam={() => scrollToSection(membersRef.current)}
         onExploreStory={() => scrollToSection(storyRef.current)}
       />
 
-      {/* SECTION B — EDITORIAL BRAND NUMBERS */}
+      {/* 03 — MEET THE TEAM (WARM EDITORIAL PAPER SURFACE) */}
       <section
-        className="team-section team-numbers"
-        aria-label="Những con số cốt lõi"
+        ref={membersRef}
+        id="team-members"
+        className="team-editorial-band"
+        aria-labelledby="team-members-heading"
         data-reveal-section
       >
-        <div className="team-numbers-strip">
-          {BRAND_NUMBERS.map((item) => (
-            <div key={item.label} className="team-number-item">
-              <span
-                className="team-number-value"
-                data-count-target={item.numericValue}
-              >
-                {item.value}
-              </span>
-              <span className="team-number-label">{item.label}</span>
-            </div>
-          ))}
+        <div className="team-container">
+          <div className="team-section-header">
+            <p className="team-section-eyebrow">THE PEOPLE</p>
+            <h2 id="team-members-heading" className="team-section-title">
+              Những người đứng sau
+              <br />
+              một cách học mới.
+            </h2>
+            <p className="team-section-desc">
+              Sáu cá tính, sáu thế mạnh, cùng một niềm tin vào sức mạnh của công
+              nghệ và tri thức.
+            </p>
+          </div>
+
+          <div className="team-members-grid" data-team-grid>
+            {TEAM_MEMBERS.map((member) => (
+              <TeamMemberCard key={member.id} member={member} />
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* SECTION C — OUR STORY */}
+      {/* 04 — OUR STORY / MANIFESTO */}
       <section
         ref={storyRef}
         id="team-story"
-        className="team-section team-story"
+        className="team-section team-container team-story"
         aria-labelledby="team-story-heading"
         data-reveal-section
       >
         <div className="team-story-layout">
           <div className="team-story-lead">
-            <p className="team-section-eyebrow">OUR STORY</p>
-            <h2 id="team-story-heading" className="team-section-title">
-              Từ những trăn trở của sinh viên,
-              <br />
-              đến một cách học tốt hơn.
+            <p className="team-section-eyebrow">MANIFESTO</p>
+            <h2 id="team-story-heading" className="team-manifesto-headline">
+              Công nghệ tốt không thay thế tư duy của con người.
             </h2>
-            <blockquote className="team-story-manifesto">
-              Công nghệ tốt không thay thế tư duy của con người. Công nghệ tốt
-              giúp con người đưa ra những quyết định tốt hơn.
-            </blockquote>
+            <p className="team-manifesto-sub">
+              Công nghệ tốt giúp con người đưa ra những quyết định tốt hơn.
+            </p>
           </div>
 
           <div className="team-story-narrative">
@@ -123,68 +129,50 @@ export default function Team({
 
             <svg
               className="team-story-ribbon"
-              viewBox="0 0 420 64"
+              viewBox="0 0 420 56"
               fill="none"
               aria-hidden="true"
             >
               <path
-                d="M8 46 C 92 46, 118 18, 210 18 C 302 18, 328 42, 412 22"
-                stroke="var(--primary)"
+                d="M8 40 C 96 40, 124 14, 212 14 C 300 14, 326 38, 412 18"
+                stroke="var(--team-purple)"
                 strokeWidth="1.75"
                 strokeLinecap="round"
               />
-              <circle cx="8" cy="46" r="4" fill="var(--primary)" />
-              <circle cx="210" cy="18" r="5" fill="var(--purple)" />
-              <circle cx="412" cy="22" r="4" fill="var(--teal)" />
+              <path
+                d="M8 48 C 96 48, 124 22, 212 22 C 300 22, 326 46, 412 26"
+                stroke="var(--team-violet)"
+                strokeWidth="1"
+                strokeOpacity="0.45"
+                strokeLinecap="round"
+              />
+              <circle cx="8" cy="40" r="3.5" fill="var(--team-purple)" />
+              <circle cx="212" cy="14" r="4.5" fill="var(--team-violet)" />
+              <circle cx="412" cy="18" r="3.5" fill="var(--team-purple)" />
             </svg>
           </div>
         </div>
       </section>
 
-      {/* SECTION D — CONNECTED LEARNING JOURNEY */}
-      <ProductJourney
-        onNavigatePlanner={onNavigatePlanner}
-        onNavigateStudy={onNavigateStudy}
-      />
+      {/* 05 — PRODUCT EXPERIENCE */}
+      <div className="team-container">
+        <ProductJourney
+          onNavigatePlanner={onNavigatePlanner}
+          onNavigateStudy={onNavigateStudy}
+        />
+      </div>
 
-      {/* SECTION E — MEET THE TEAM */}
+      {/* 06 — VALUES AND ENGINEERING */}
       <section
-        ref={membersRef}
-        id="team-members"
-        className="team-section team-members"
-        aria-labelledby="team-members-heading"
-        data-reveal-section
-      >
-        <div className="team-section-header">
-          <p className="team-section-eyebrow">OUR TEAM</p>
-          <h2 id="team-members-heading" className="team-section-title">
-            Những người tạo nên StudyFlow AI.
-          </h2>
-          <p className="team-section-desc">
-            Sáu thành viên với những thế mạnh khác nhau, cùng hướng đến một mục
-            tiêu chung: xây dựng trải nghiệm học tập thông minh, đáng tin cậy và
-            lấy sinh viên làm trung tâm.
-          </p>
-        </div>
-
-        <div className="team-members-grid" data-team-grid>
-          {TEAM_MEMBERS.map((member) => (
-            <TeamMemberCard key={member.id} member={member} />
-          ))}
-        </div>
-      </section>
-
-      {/* SECTION F — BRAND VALUES */}
-      <section
-        className="team-section team-values"
+        className="team-section team-container team-values"
         aria-labelledby="team-values-heading"
         data-reveal-section
       >
         <div className="team-values-layout">
           <div className="team-values-lead">
-            <p className="team-section-eyebrow">VALUES &amp; PRINCIPLES</p>
+            <p className="team-section-eyebrow">VALUES &amp; ENGINEERING</p>
             <h2 id="team-values-heading" className="team-section-title">
-              Những giá trị định hướng cách chúng tôi xây dựng sản phẩm.
+              Cách chúng tôi xây dựng StudyFlow AI.
             </h2>
           </div>
 
@@ -204,9 +192,9 @@ export default function Team({
         </div>
       </section>
 
-      {/* SECTION G — TECHNOLOGY SHOWCASE */}
+      {/* 07 — TECHNOLOGY SIGNATURE */}
       <section
-        className="team-section team-tech"
+        className="team-section team-container team-tech"
         aria-label="Nền tảng công nghệ"
         data-reveal-section
       >
@@ -222,15 +210,33 @@ export default function Team({
         </ul>
       </section>
 
-      {/* SECTION H — FINAL BRAND EXPERIENCE */}
+      {/* 08 — CLOSING BRAND EXPERIENCE */}
       <section
         className="team-closing"
         aria-labelledby="team-closing-heading"
         data-reveal-section
       >
         <div className="team-closing-ambient" aria-hidden="true" />
+        <svg
+          className="team-closing-ribbon"
+          viewBox="0 0 800 120"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M0 88 C 180 88, 240 24, 400 28 C 560 32, 620 92, 800 36"
+            stroke="rgba(196, 181, 253, 0.28)"
+            strokeWidth="1.5"
+          />
+          <path
+            d="M0 98 C 180 98, 240 34, 400 38 C 560 42, 620 102, 800 46"
+            stroke="rgba(139, 112, 190, 0.22)"
+            strokeWidth="1"
+          />
+        </svg>
+
         <div className="team-closing-inner">
-          <p className="team-closing-eyebrow">STUDYFLOW AI</p>
+          <p className="team-closing-eyebrow">HUMAN BY DESIGN</p>
           <h2 id="team-closing-heading" className="team-closing-title">
             Học thông minh hơn.
             <br />

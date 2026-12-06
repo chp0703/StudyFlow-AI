@@ -1,17 +1,18 @@
 import { ArrowDown, ArrowRight } from "lucide-react"
+import { BRAND_NUMBERS } from "./teamData"
 
 type TeamHeroProps = {
   onExploreTeam: () => void
   onExploreStory: () => void
 }
 
-const FLOW_NODES = [
-  { id: "n1", cx: 118, cy: 112, r: 6.5 },
-  { id: "n2", cx: 256, cy: 64, r: 5.5 },
-  { id: "n3", cx: 382, cy: 146, r: 7.5 },
-  { id: "n4", cx: 184, cy: 238, r: 6 },
-  { id: "n5", cx: 326, cy: 268, r: 6.5 },
-  { id: "n6", cx: 454, cy: 96, r: 6 },
+const RIBBON_NODES = [
+  { id: "n1", cx: 88, cy: 238, r: 5.5 },
+  { id: "n2", cx: 176, cy: 152, r: 6 },
+  { id: "n3", cx: 268, cy: 186, r: 5.5 },
+  { id: "n4", cx: 356, cy: 102, r: 6.5 },
+  { id: "n5", cx: 432, cy: 158, r: 5.5 },
+  { id: "n6", cx: 496, cy: 76, r: 6 },
 ]
 
 export default function TeamHero({
@@ -21,12 +22,11 @@ export default function TeamHero({
   return (
     <section className="team-hero" aria-labelledby="team-hero-heading">
       <div className="team-hero-ambient" aria-hidden="true" />
-      <div className="team-hero-grid-overlay" aria-hidden="true" />
 
       <div className="team-hero-inner">
         <div className="team-hero-copy">
           <p className="team-hero-eyebrow" data-hero-eyebrow>
-            THE PEOPLE BEHIND STUDYFLOW AI
+            HUMAN BY DESIGN — STUDYFLOW AI
           </p>
           <h1
             id="team-hero-heading"
@@ -46,9 +46,8 @@ export default function TeamHero({
             </span>
           </h1>
           <p className="team-hero-description" data-hero-stagger>
-            Chúng tôi kiến tạo một trải nghiệm học tập thông minh, nơi công nghệ
-            giúp mỗi sinh viên hiểu rõ năng lực, chủ động lập kế hoạch và làm
-            chủ hành trình tri thức của mình.
+            Được xây dựng bởi những sinh viên tin rằng công nghệ có thể giúp
+            việc học trở nên chủ động, thông minh và mang dấu ấn của mỗi người.
           </p>
           <div className="team-hero-actions" data-hero-stagger>
             <button
@@ -83,120 +82,115 @@ export default function TeamHero({
 
         <div className="team-hero-visual" aria-hidden="true" data-hero-visual>
           <svg
-            className="team-flow-svg"
-            viewBox="0 0 540 340"
+            className="team-ribbon-svg"
+            viewBox="0 0 560 320"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
             <defs>
               <linearGradient
-                id="teamFlowGradA"
-                x1="70"
-                y1="70"
-                x2="470"
-                y2="270"
+                id="ribbonFillA"
+                x1="40"
+                y1="260"
+                x2="520"
+                y2="60"
                 gradientUnits="userSpaceOnUse"
               >
-                <stop offset="0%" stopColor="#c4b5fd" stopOpacity="0.9" />
-                <stop offset="50%" stopColor="#8b5cf6" stopOpacity="0.7" />
-                <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.75" />
+                <stop offset="0%" stopColor="#8B70BE" stopOpacity="0.14" />
+                <stop offset="50%" stopColor="#A78BFA" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="#EEEAF7" stopOpacity="0.18" />
               </linearGradient>
               <linearGradient
-                id="teamFlowGradB"
-                x1="118"
-                y1="238"
-                x2="454"
-                y2="96"
+                id="ribbonStroke"
+                x1="50"
+                y1="250"
+                x2="510"
+                y2="70"
                 gradientUnits="userSpaceOnUse"
               >
-                <stop offset="0%" stopColor="#a78bfa" stopOpacity="0.45" />
-                <stop offset="100%" stopColor="#818cf8" stopOpacity="0.85" />
+                <stop offset="0%" stopColor="#A78BFA" stopOpacity="0.55" />
+                <stop offset="55%" stopColor="#DDD6FE" stopOpacity="0.9" />
+                <stop offset="100%" stopColor="#C4B5FD" stopOpacity="0.65" />
               </linearGradient>
-              <radialGradient id="teamNodeGlow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#ede9fe" stopOpacity="0.95" />
-                <stop offset="45%" stopColor="#8b5cf6" stopOpacity="0.48" />
-                <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0" />
+              <radialGradient id="ribbonNodeGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#F5F3FF" stopOpacity="0.95" />
+                <stop offset="45%" stopColor="#8B70BE" stopOpacity="0.45" />
+                <stop offset="100%" stopColor="#8B70BE" stopOpacity="0" />
               </radialGradient>
             </defs>
 
-            {/* Orbital trajectory */}
-            <ellipse
-              cx="285"
-              cy="170"
-              rx="210"
-              ry="118"
-              transform="rotate(-11 285 170)"
-              stroke="rgba(196, 181, 253, 0.16)"
+            {/* Sculptural translucent ribbon band */}
+            <path
+              data-ribbon-band
+              d="M44 252 C 118 256, 134 140, 212 146 C 288 152, 304 204, 366 120 C 414 54, 466 138, 520 66 L 520 112 C 464 182, 418 102, 368 164 C 306 242, 286 196, 212 190 C 136 184, 120 292, 44 288 Z"
+              fill="url(#ribbonFillA)"
+            />
+
+            {/* Fine parallel ribbon lines */}
+            <path
+              data-ribbon-line
+              d="M44 252 C 118 256, 134 140, 212 146 C 288 152, 304 204, 366 120 C 414 54, 466 138, 520 66"
+              stroke="url(#ribbonStroke)"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+            />
+            <path
+              data-ribbon-line
+              d="M44 264 C 119 268, 135 154, 212 160 C 287 166, 304 216, 367 134 C 415 68, 466 150, 520 80"
+              stroke="url(#ribbonStroke)"
               strokeWidth="1"
-              strokeDasharray="4 8"
-            />
-
-            {/* Primary knowledge flow curves */}
-            <path
-              className="team-flow-path"
-              data-flow-path
-              d="M118 112 C 178 60, 212 56, 256 64 C 314 76, 338 128, 382 146 C 418 160, 434 122, 454 96"
-              stroke="url(#teamFlowGradA)"
-              strokeWidth="2"
+              strokeOpacity="0.55"
               strokeLinecap="round"
             />
             <path
-              className="team-flow-path"
-              data-flow-path
-              d="M118 112 C 132 174, 154 218, 184 238 C 232 268, 276 278, 326 268 C 372 258, 376 196, 382 146"
-              stroke="url(#teamFlowGradB)"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
-            <path
-              className="team-flow-path"
-              data-flow-path
-              d="M256 64 C 236 136, 212 188, 184 238"
-              stroke="url(#teamFlowGradB)"
-              strokeWidth="1.25"
-              strokeDasharray="4 6"
-              strokeLinecap="round"
-            />
-            <path
-              className="team-flow-path"
-              data-flow-path
-              d="M326 268 C 382 238, 426 172, 454 96"
-              stroke="url(#teamFlowGradA)"
-              strokeWidth="1.25"
-              strokeDasharray="3 6"
+              data-ribbon-line
+              d="M44 276 C 120 280, 136 170, 212 176 C 286 182, 305 228, 368 148 C 416 84, 466 164, 520 96"
+              stroke="url(#ribbonStroke)"
+              strokeWidth="0.9"
+              strokeOpacity="0.35"
               strokeLinecap="round"
             />
 
-            {/* Traveling light pulse */}
-            <circle
-              className="team-flow-pulse"
-              data-flow-pulse
-              cx="118"
-              cy="112"
-              r="3.5"
-              fill="#f5f3ff"
-            />
-
-            {FLOW_NODES.map((node) => (
-              <g key={node.id} className="team-flow-node" data-flow-node>
+            {/* Six meaningful connection nodes */}
+            {RIBBON_NODES.map((node) => (
+              <g key={node.id} className="team-ribbon-node" data-ribbon-node>
                 <circle
                   cx={node.cx}
                   cy={node.cy}
-                  r={node.r * 3.6}
-                  fill="url(#teamNodeGlow)"
+                  r={node.r * 3.8}
+                  fill="url(#ribbonNodeGlow)"
                 />
                 <circle
                   cx={node.cx}
                   cy={node.cy}
                   r={node.r}
-                  fill="#ede9fe"
-                  stroke="#8b5cf6"
+                  fill="#F5F3FF"
+                  stroke="#8B70BE"
                   strokeWidth="1.5"
                 />
               </g>
             ))}
           </svg>
         </div>
+      </div>
+
+      {/* 02 — INTEGRATED BRAND NUMBERS */}
+      <div
+        className="team-hero-metrics"
+        aria-label="Những con số cốt lõi"
+        data-hero-stagger
+      >
+        {BRAND_NUMBERS.map((item) => (
+          <div key={item.label} className="team-hero-metric">
+            <span
+              className="team-hero-metric-val"
+              data-count-target={item.numericValue}
+            >
+              {item.value}
+            </span>
+            <span className="team-hero-metric-label">{item.label}</span>
+          </div>
+        ))}
       </div>
     </section>
   )

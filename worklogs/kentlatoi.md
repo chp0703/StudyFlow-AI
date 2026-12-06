@@ -447,3 +447,18 @@
 
 **Ghi chú**
 - Kiểm thử trình duyệt tự động vẫn bị chặn bởi quyền macOS (`EPERM` trên `DevToolsActivePort`); dev server đang chạy tại `http://localhost:5173/` để kiểm tra trực quan.
+
+## 2026-12-06 — Định hướng nghệ thuật V3.0: HUMAN BY DESIGN
+
+**Mục tiêu:** Tái cấu trúc hoàn toàn trang **Đội ngũ** theo hướng *Digital Editorial × Human-centered Technology × Motion Art*, đưa 6 thành viên lên vị trí trung tâm và tạo tác phẩm *The Knowledge Ribbon* đặc trưng.
+
+**Đã làm**
+- Kích hoạt và chạy `ui-ux-pro-max` (`scripts/search.py` với `--design-system`, `--domain style`, `--domain typography`, `--domain ux`, `--stack react`) để chốt hệ thống *Scroll-Triggered Storytelling* và *Editorial Grid / Magazine*.
+- Sắp xếp lại thứ tự trang theo chuẩn V3.0: Hero + Brand Numbers tích hợp → Meet the Team (trên nền giấy ấm `#F7F5F0` / dark `#1b172b`) → Manifesto / Our Story → Product Experience (`PLAN / ASSESS / LEARN` với minh họa SVG sản phẩm riêng) → Values & Engineering → Technology Signature → Closing Brand Experience.
+- Thiết kế *The Knowledge Ribbon* trong `frontend/src/features/team/TeamHero.tsx` (dải ruy-băng tím/lavender nhiều lớp, 3 đường song song, 6 điểm sáng kết nối) và tích hợp dải số liệu `06 / 03 / 01` ngay chân Hero.
+- Cập nhật `frontend/src/features/team/useTeamAnimations.ts` với choreography cho ribbon, mặt nạ chữ, chân dung thành viên, minh họa 3 tính năng và `ScrollTrigger.refresh()` khi resize.
+
+**Kết quả:** Nhánh `feat/team-brand-experience`; `npm run format`, `npx tsc --noEmit`, `npm run build` đều đạt; `node --test` đạt 208/208 test; `git diff --check` sạch.
+
+**Ghi chú**
+- Kiểm thử trình duyệt tự động vẫn bị chặn bởi quyền macOS (`EPERM` trên `DevToolsActivePort`); dev server đang chạy tại `http://localhost:5173/` để kiểm tra trực quan trước khi đánh dấu PR ready-for-review.
