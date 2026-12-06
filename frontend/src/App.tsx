@@ -14,6 +14,7 @@ import {
   PanelLeftClose,
   Settings,
   Sparkles,
+  Users,
   X,
 } from "lucide-react"
 
@@ -69,6 +70,8 @@ import {
 } from "./features/planner/revisionScheduling"
 
 import Study from "./pages/Study"
+import Team from "./pages/Team"
+import { parseSavedPage } from "./features/team/teamNavigation"
 
 import type { Proposal, TimeWindow } from "./types/planner"
 
@@ -80,6 +83,7 @@ const destinations = [
   { name: "Planner", label: "Lập kế hoạch", icon: CalendarDays },
 
   { name: "Study", label: "Học tập", icon: BookOpen },
+  { name: "Team", label: "Đội ngũ", icon: Users },
 ]
 
 type PageInfo = {
@@ -123,10 +127,10 @@ const infoModals: Record<string, ModalInfo> = {
 }
 
 export default function App() {
-  const [page, setPage] = useState(() => {
+  const [page, setPage] = useState<string>(() => {
     try {
       const saved = localStorage.getItem("studyflow_page")
-      return saved === "Planner" || saved === "Study" ? saved : "Assistant"
+      return parseSavedPage(saved)
     } catch {
       return "Assistant"
     }
@@ -456,6 +460,8 @@ export default function App() {
 
     if (page === "Assistant")
       document.querySelector<HTMLElement>("[data-assistant-heading]")?.focus()
+    else if (page === "Team")
+      document.querySelector<HTMLElement>("[data-team-heading]")?.focus()
     else mainHeadingRef.current?.focus()
 
     window.scrollTo({ top: 0, behavior: "instant" })
@@ -1163,6 +1169,16 @@ export default function App() {
             <HomeSummary tasks={tasks} go={go} />
           </aside>
         </div>
+        {page === "Team" && (
+          <Team
+            onNavigateAssistant={() => go("Assistant")}
+            onNavigatePlanner={() => go("Planner")}
+            onNavigateStudy={(area) => {
+              setStudyArea(area)
+              go("Study")
+            }}
+          />
+        )}
         {page === "Planner" && (
           <Planner
             windows={apiEnabled ? server.windows : []}
