@@ -399,3 +399,18 @@
 
 **Ghi chú**
 - Clean replay trên database tạm và toàn bộ pgTAP sẽ được xác minh lại trên nhánh Planner độc lập; không reset database phát triển hiện có.
+
+## 2026-12-06 — Tách Planner Task Management khỏi Email Reminder
+
+**Mục tiêu:** Tạo nhánh Planner độc lập từ `origin/main`, không phụ thuộc worker, migration hoặc cấu hình email.
+
+**Đã làm**
+- Chuyển chọn lọc contract, RPC, PATCH API, giao diện sửa/vòng đời task, CORS và kiểm thử Planner từ bản triển khai kết hợp.
+- Giữ migration Planner ở `202612050007`–`202612050008` để không xung đột lịch sử migration `003`–`006` đã áp dụng trên database phát triển; migration `007` chứa schema Planner-only được sinh lại từ contract hiện hành.
+- Bổ sung hồi quy riêng cho thay đổi priority: tăng `schedule_revision` và làm stale proposal đang chờ.
+- Ghi rõ biên kiến trúc của PATCH task và loại mọi code, dependency, cấu hình, test và tài liệu Email Reminder khỏi diff Planner.
+
+**Kết quả:** Nhánh `feat/academic-task-management`; contract 274 definitions/172 fixtures, generated migration, 50 API/contract tests, clean replay + upgrade hash, pgTAP 828/828, 40 integration tests, 9 concurrency tests, 202 frontend tests, TypeScript và Vite build đều đạt. Browser API mode xác minh sửa field/priority, hoàn thành, mở lại và không còn nút `Bắt đầu`.
+
+**Ghi chú**
+- Không reset database phát triển hiện có; clean replay và upgrade dùng database cô lập. Browser chưa xác nhận nút xóa cuối cùng vì thao tác phá hủy cần xác nhận riêng; delete API đã được kiểm thử hồi quy hiện có.

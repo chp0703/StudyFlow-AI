@@ -85,8 +85,15 @@ select is(pg_temp.t_call(jsonb_build_object('task_id','e7770000-0000-4000-8000-0
 select is(pg_temp.t_call(jsonb_build_object('task_id','e7770000-0000-4000-8000-000000000101','expected_version',4,
  'patch',jsonb_build_object('unsupported',true),'fingerprint',repeat('1',64)),'e7770000-0000-4000-8000-000000000001','task-update-key-0007')#>>'{error,code}',
  'INVALID_PARAMETER','unsupported fields are rejected by the contract');
+insert into app_private.plan_proposals(proposal_id,user_id,base_schedule_revision,generation_scope,payload,algorithm_version,policy_snapshot)
+values ('e7770000-0000-4000-8000-000000000202','e7770000-0000-4000-8000-000000000001',3,'{}','{}','task-update-test','{}');
+insert into task_results values ('priority',pg_temp.t_call(jsonb_build_object('task_id','e7770000-0000-4000-8000-000000000101',
+ 'expected_version',4,'patch',jsonb_build_object('priority',0.1),'fingerprint',repeat('3',64)),
+ 'e7770000-0000-4000-8000-000000000001','task-update-key-0009'));
+select is((select res#>>'{data,schedule_revision}' from task_results where label='priority'),'4','priority-only changes bump the scheduling revision');
+select is((select status from app_private.plan_proposals where proposal_id='e7770000-0000-4000-8000-000000000202'),'STALE','priority-only changes invalidate pending scheduling proposals');
 update app_private.academic_tasks set status='CANCELLED',remaining_minutes=0 where task_id='e7770000-0000-4000-8000-000000000101';
-select is(pg_temp.t_call(jsonb_build_object('task_id','e7770000-0000-4000-8000-000000000101','expected_version',4,
+select is(pg_temp.t_call(jsonb_build_object('task_id','e7770000-0000-4000-8000-000000000101','expected_version',5,
  'patch',jsonb_build_object('status','TODO'),'fingerprint',repeat('2',64)),'e7770000-0000-4000-8000-000000000001','task-update-key-0008')#>>'{error,code}',
  'UNSUPPORTED_OPERATION','cancelled tasks cannot be revived');
 

@@ -125,6 +125,7 @@ begin
     v_scheduling_changed := v_start is distinct from old_task.start_at
         or v_deadline is distinct from old_task.deadline_at
         or v_estimated is distinct from old_task.estimated_minutes
+        or v_priority is distinct from old_task.priority
         or v_status is distinct from old_task.status;
 
     update app_private.academic_tasks set
