@@ -20,7 +20,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
     isLeader: true,
     githubUrl: "https://github.com/chp0703",
     githubHandle: "chp0703",
-    bio: "Định hướng phát triển sản phẩm, xây dựng kiến trúc hệ thống và kết nối các thành phần Backend, AI và cơ sở dữ liệu. Điều phối quá trình phát triển, tích hợp và kiểm chứng chất lượng StudyFlow AI.",
+    bio: "Định hướng sản phẩm, thiết kế kiến trúc hệ thống, phát triển Backend và AI, đồng thời điều phối quá trình tích hợp của nhóm.",
     skills: ["Leadership", "Architecture", "Backend", "AI"],
     portraitPath: "/team/chau-hoa-phat.webp",
   },
@@ -31,7 +31,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
     role: "Frontend Developer · UI/UX · QA Engineer",
     githubUrl: "https://github.com/kentlatoi",
     githubHandle: "kentlatoi",
-    bio: "Phát triển và hoàn thiện trải nghiệm giao diện trên cả ba tính năng cốt lõi của StudyFlow AI. Tham gia xây dựng hệ thống thông báo, cài đặt cá nhân, quản lý công việc và giao diện nhận diện thương hiệu; đồng thời thực hiện kiểm thử chức năng, kiểm thử tích hợp và đánh giá trải nghiệm người dùng nhằm nâng cao chất lượng sản phẩm.",
+    bio: "Phát triển giao diện ba tính năng cốt lõi, thông báo, cài đặt và quản lý công việc; phụ trách UI/UX, kiểm thử chức năng và tích hợp.",
     skills: [
       "Frontend",
       "UI/UX",
@@ -48,7 +48,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
     role: "Backend & AI Engineer",
     githubUrl: "https://github.com/AIVIETNAM-AIO-TheHien",
     githubHandle: "AIVIETNAM-AIO-TheHien",
-    bio: "Phát triển các thành phần xử lý trí tuệ nhân tạo, sinh câu hỏi đánh giá, đề xuất ôn tập và lập chỉ mục tài liệu. Góp phần xây dựng nền tảng AI có căn cứ, giúp kết quả học tập gắn liền với dữ liệu và nguồn tài liệu.",
+    bio: "Phát triển Backend và AI, tập trung vào sinh câu hỏi, đánh giá kiến thức, đề xuất ôn tập và truy xuất tài liệu.",
     skills: ["Backend", "AI Integration", "RAG", "Assessment"],
     portraitPath: "/team/huynh-nguyen-the-hien.webp",
   },
@@ -59,7 +59,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
     role: "Full-stack Developer",
     githubUrl: "https://github.com/thanhhuong107",
     githubHandle: "thanhhuong107",
-    bio: "Tham gia phát triển xuyên suốt từ giao diện người dùng đến logic xử lý phía máy chủ. Kết nối các thành phần của hệ thống, hoàn thiện trải nghiệm lập kế hoạch và góp phần bảo đảm tính nhất quán trong các luồng nghiệp vụ.",
+    bio: "Phát triển Frontend và Backend, tích hợp các thành phần hệ thống và hoàn thiện các luồng nghiệp vụ học tập.",
     skills: ["Frontend", "Backend", "Integration"],
     portraitPath: "/team/nguyen-ngoc-thanh-huong.webp",
   },
@@ -70,7 +70,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
     role: "Full-stack Developer",
     githubUrl: "https://github.com/phkhoiit-1508",
     githubHandle: "phkhoiit-1508",
-    bio: "Tham gia xây dựng nền tảng giao diện, cấu trúc ứng dụng và các thành phần xử lý nghiệp vụ. Phối hợp phát triển Backend và Frontend để mang đến trải nghiệm học tập thống nhất, trực quan và ổn định.",
+    bio: "Phát triển Frontend và Backend, xây dựng cấu trúc giao diện, xử lý nghiệp vụ và tích hợp hệ thống.",
     skills: ["Frontend", "Backend", "System Integration"],
     portraitPath: "/team/pham-hung-khoi.webp",
   },
@@ -81,7 +81,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
     role: "Backend & AI Engineer",
     githubUrl: "https://github.com/dmh612",
     githubHandle: "dmh612",
-    bio: "Phát triển các luồng tiếp nhận và xử lý tài liệu, truy xuất dữ liệu học tập, tích hợp AI và kết nối giữa các tính năng. Tham gia hoàn thiện quy trình triển khai để bảo đảm ứng dụng vận hành ổn định.",
+    bio: "Phát triển Backend và AI, xử lý tài liệu, truy xuất dữ liệu học tập và hỗ trợ tích hợp, triển khai hệ thống.",
     skills: ["Backend", "AI", "Document Processing", "Deployment"],
     portraitPath: "/team/dang-minh-hung.webp",
   },
@@ -93,57 +93,22 @@ export const BRAND_NUMBERS = [
   { value: "01", numericValue: 1, label: "Tầm nhìn chung" },
 ] as const
 
-export const PRODUCT_PILLARS = [
-  {
-    step: "01 — PLAN",
-    title: "Intelligent Academic Planner",
-    description:
-      "Biến công việc, deadline và thời gian rảnh thành kế hoạch học tập có tổ chức.",
-    ctaLabel: "Mở Lập kế hoạch",
-    target: "planner" as const,
-  },
-  {
-    step: "02 — ASSESS",
-    title: "Learning Assessment & Adaptive Revision",
-    description:
-      "Đánh giá kiến thức, nhận diện điểm cần cải thiện và đề xuất hướng ôn tập phù hợp.",
-    ctaLabel: "Mở Đánh giá kiến thức",
-    target: "assessment" as const,
-  },
-  {
-    step: "03 — LEARN",
-    title: "Daily AI Learning",
-    description:
-      "Học cùng AI dựa trên tài liệu, nguồn tham chiếu và gợi ý theo từng bước.",
-    ctaLabel: "Mở Học cùng AI",
-    target: "learning" as const,
-  },
-] as const
-
 export const TEAM_VALUES = [
   {
     key: "human-centered",
-    title: "Human-centered",
-    description:
-      "Công nghệ phục vụ người học, không thay thế quyền quyết định của người học.",
+    title: "Lấy người học làm trung tâm",
   },
   {
     key: "trustworthy-ai",
-    title: "Trustworthy AI",
-    description:
-      "Ưu tiên nguồn tài liệu, khả năng kiểm chứng và sự minh bạch trong kết quả.",
+    title: "AI minh bạch, bám sát tài liệu",
   },
   {
     key: "engineering-care",
-    title: "Engineering with Care",
-    description:
-      "Chú trọng kiến trúc, chất lượng mã nguồn, tính ổn định và trải nghiệm sử dụng.",
+    title: "Kỹ thuật chỉn chu, ổn định",
   },
   {
     key: "continuous-improvement",
-    title: "Continuous Improvement",
-    description:
-      "Không ngừng học hỏi, kiểm thử và cải tiến từ phản hồi thực tế.",
+    title: "Cải tiến liên tục từ phản hồi",
   },
 ] as const
 

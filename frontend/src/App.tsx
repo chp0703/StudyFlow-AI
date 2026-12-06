@@ -83,7 +83,7 @@ const destinations = [
   { name: "Planner", label: "Lập kế hoạch", icon: CalendarDays },
 
   { name: "Study", label: "Học tập", icon: BookOpen },
-  { name: "Team", label: "Đội ngũ", icon: Users },
+  { name: "Team", label: "Giới thiệu", icon: Users },
 ]
 
 type PageInfo = {
@@ -101,8 +101,12 @@ const pageInfo: Record<string, PageInfo> = {
 
   Study: {
     title: "Học tập",
-
     description: "Tài liệu, câu hỏi và luyện tập có kiểm chứng.",
+  },
+  Team: {
+    title: "Giới thiệu",
+    description:
+      "Tìm hiểu về StudyFlow AI, đội ngũ phát triển và công nghệ của dự án.",
   },
 }
 
@@ -460,8 +464,6 @@ export default function App() {
 
     if (page === "Assistant")
       document.querySelector<HTMLElement>("[data-assistant-heading]")?.focus()
-    else if (page === "Team")
-      document.querySelector<HTMLElement>("[data-team-heading]")?.focus()
     else mainHeadingRef.current?.focus()
 
     window.scrollTo({ top: 0, behavior: "instant" })
