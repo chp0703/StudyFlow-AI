@@ -9571,10 +9571,10 @@
               "pattern": "\\S"
             },
             "operation": {
-              "const": "update_task"
+              "const": "delete_task"
             },
             "arguments": {
-              "$ref": "#/$defs/UpdateTaskArguments"
+              "$ref": "#/$defs/DeleteTaskArguments"
             },
             "execution_context": {
               "allOf": [
@@ -9631,37 +9631,6 @@
             "execution_context",
             "attestation"
           ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "contract_version": { "const": "1.0.1" },
-            "schema_version": { "const": "1.1" },
-            "request_id": { "type": "string", "minLength": 1, "pattern": "\\S" },
-            "operation": { "const": "delete_task" },
-            "arguments": { "$ref": "#/$defs/DeleteTaskArguments" },
-            "execution_context": {
-              "allOf": [
-                { "$ref": "#/$defs/ExecutionContext" },
-                { "properties": {
-                  "idempotency_key": { "type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]+$" },
-                  "approval_action": { "type": "null" }
-                } }
-              ]
-            },
-            "attestation": {
-              "type": "object",
-              "properties": {
-                "key_id": { "type": "string", "minLength": 1, "pattern": "\\S" },
-                "payload": { "type": "string", "minLength": 1, "pattern": "\\S" },
-                "signature": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
-              },
-              "required": ["key_id", "payload", "signature"],
-              "additionalProperties": false
-            }
-          },
-          "required": ["contract_version", "schema_version", "request_id", "operation", "arguments", "execution_context", "attestation"],
           "additionalProperties": false
         },
         {
@@ -16145,63 +16114,6 @@
         "block_id"
       ],
       "additionalProperties": false
-    },
-    "UpdateTaskPatch": {
-      "type": "object",
-      "properties": {
-        "title": { "type": "string", "minLength": 1, "maxLength": 500, "pattern": "\\S" },
-        "description": { "anyOf": [{ "type": "string", "maxLength": 4000 }, { "type": "null" }] },
-        "start_at": { "type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d{1,6})?(?:Z|[+-](?:[01]\\d|2[0-3]):[0-5]\\d)$" },
-        "deadline_at": { "type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d{1,6})?(?:Z|[+-](?:[01]\\d|2[0-3]):[0-5]\\d)$" },
-        "deadline_precision": { "enum": ["DATE", "DATETIME"] },
-        "deadline_date": { "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }] },
-        "estimated_minutes": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
-        "priority": { "type": "number", "enum": [0.1, 0.5, 1] },
-        "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
-        "status": { "enum": ["TODO", "IN_PROGRESS", "COMPLETED"] }
-      },
-      "minProperties": 1,
-      "additionalProperties": false
-    },
-    "UpdateTaskArguments": {
-      "type": "object",
-      "properties": {
-        "task_id": { "type": "string", "format": "uuid" },
-        "expected_version": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
-        "patch": { "$ref": "#/$defs/UpdateTaskPatch" },
-        "fingerprint": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
-      },
-      "required": ["task_id", "expected_version", "patch", "fingerprint"],
-      "additionalProperties": false
-    },
-    "UpdateTaskData": {
-      "type": "object",
-      "properties": {
-        "task": { "$ref": "#/$defs/AcademicTask" },
-        "schedule_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-        "schedule_conflicts": { "type": "array", "items": { "$ref": "#/$defs/StudyBlock" }, "minItems": 0 },
-        "replayed": { "type": "boolean" }
-      },
-      "required": ["task", "schedule_revision", "schedule_conflicts", "replayed"],
-      "additionalProperties": false
-    },
-    "UpdateTaskResult": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "schema_version": { "const": "1.1" },
-            "request_id": { "type": "string", "minLength": 1, "pattern": "\\S" },
-            "outcome": { "const": "COMMITTED" },
-            "data": { "$ref": "#/$defs/UpdateTaskData" },
-            "error": { "type": "null" },
-            "warnings": { "type": "array", "items": { "$ref": "#/$defs/Issue" }, "minItems": 0 }
-          },
-          "required": ["schema_version", "request_id", "outcome", "data", "error", "warnings"],
-          "additionalProperties": false
-        },
-        { "$ref": "#/$defs/ErrorResult" }
-      ]
     },
     "DeleteTaskArguments": {
       "type": "object",

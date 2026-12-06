@@ -433,7 +433,7 @@ def main():
     for op in service['operations']:
         assert op['arguments_schema'] in definitions and op['result_schema'] in definitions
         assert op['idempotency_required'] == (not op['read_only'])
-    assert len(service['internal_interfaces']) == 20
+    assert len(service['internal_interfaces']) == 19
     for op in service['internal_interfaces']:
         assert op['arguments_schema'] in definitions and op['data_schema'] in definitions and op['result_schema'] in definitions
         assert op['llm_callable'] is False

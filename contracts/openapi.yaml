@@ -1362,34 +1362,6 @@
       }
     },
     "/v1/tasks/{task_id}": {
-      "patch": {
-        "operationId": "update_task",
-        "tags": ["F1"],
-        "parameters": [
-          { "name": "task_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
-          { "name": "Idempotency-Key", "in": "header", "required": true, "schema": { "type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]+$" } }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": { "application/json": { "schema": {
-            "type": "object",
-            "properties": {
-              "expected_version": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
-              "patch": { "$ref": "./schemas/f1.schema.json#/$defs/UpdateTaskPatch" }
-            },
-            "required": ["expected_version", "patch"],
-            "additionalProperties": false
-          } } }
-        },
-        "responses": {
-          "200": { "description": "Update an owned confirmed task or apply an explicit allowed lifecycle transition.", "content": { "application/json": { "schema": { "$ref": "./schemas/f1.schema.json#/$defs/UpdateTaskResult" } } } },
-          "400": { "description": "Invalid header, path or JSON", "content": { "application/json": { "schema": { "$ref": "./schemas/f1.schema.json#/$defs/ErrorResult" } } } },
-          "401": { "description": "Missing/invalid access token", "content": { "application/json": { "schema": { "$ref": "./schemas/f1.schema.json#/$defs/ErrorResult" } } } },
-          "404": { "description": "Task not found or not owned", "content": { "application/json": { "schema": { "$ref": "./schemas/f1.schema.json#/$defs/ErrorResult" } } } },
-          "409": { "description": "Stale task version or scheduling conflict", "content": { "application/json": { "schema": { "$ref": "./schemas/f1.schema.json#/$defs/ErrorResult" } } } },
-          "422": { "description": "Invalid task fields or lifecycle transition", "content": { "application/json": { "schema": { "$ref": "./schemas/f1.schema.json#/$defs/ErrorResult" } } } }
-        }
-      },
       "delete": {
         "operationId": "delete_task",
         "tags": [
