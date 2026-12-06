@@ -1,5 +1,12 @@
 export type Task = {
   id: string
+  version?: number
+  status?: "TODO" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED"
+  startAt?: string
+  deadlineAt?: string
+  deadlinePrecision?: "DATE" | "DATETIME"
+  deadlineDate?: string | null
+  remainingMinutes?: number
 
   title: string
 

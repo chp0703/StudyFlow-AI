@@ -7,6 +7,8 @@ import {
   CircleCheck,
   CircleDashed,
   FilePen,
+  PenLine,
+  RotateCcw,
   Search,
   Trash2,
   X,
@@ -25,11 +27,12 @@ import Button from "../../components/ui/Button"
 import { daysUntil, formatShortDate } from "../../utils/date"
 
 import { presentTaskDescription } from "./taskPresentation"
+import EditTaskModal from "./EditTaskModal"
 
 type Status = "draft" | "confirmed" | "unscheduled"
 
 type Filter = {
-  value: "all" | Status
+  value: "all" | Status | "todo" | "in_progress" | "completed"
 
   label: string
 }
@@ -42,6 +45,9 @@ const FILTERS: Filter[] = [
   { value: "confirmed", label: "Đã xác nhận" },
 
   { value: "unscheduled", label: "Chưa xếp" },
+  { value: "todo", label: "Cần làm" },
+  { value: "in_progress", label: "Đang làm" },
+  { value: "completed", label: "Hoàn thành" },
 ]
 
 const STATUS = {
@@ -86,6 +92,7 @@ export default function TaskPanel({
   onScheduleTask,
 
   onDeleteTask,
+  onUpdateTask,
 
   focusedTaskId,
 }: {
@@ -106,12 +113,13 @@ export default function TaskPanel({
   onScheduleTask?: (taskId: string) => void
 
   onDeleteTask?: (taskId: string) => Promise<void> | void
+  onUpdateTask?: (task: Task, patch: Record<string, unknown>) => Promise<void> | void
 
   focusedTaskId?: string | null
 }) {
   const [query, setQuery] = useState("")
 
-  const [filter, setFilter] = useState<"all" | Status>("all")
+  const [filter, setFilter] = useState<Filter["value"]>("all")
 
   const [weekOnly, setWeekOnly] = useState(false)
 
@@ -135,6 +143,22 @@ export default function TaskPanel({
   const [deleting, setDeleting] = useState(false)
 
   const [deleteError, setDeleteError] = useState("")
+  const [editTarget, setEditTarget] = useState<Task | null>(null)
+  const [updatingTaskId, setUpdatingTaskId] = useState<string | null>(null)
+  const [updateError, setUpdateError] = useState("")
+
+  const updateStatus = async (task: Task, status: "TODO" | "IN_PROGRESS" | "COMPLETED") => {
+    if (!onUpdateTask || updatingTaskId) return
+    setUpdatingTaskId(task.id)
+    setUpdateError("")
+    try {
+      await onUpdateTask(task, { status })
+    } catch (error) {
+      setUpdateError(error instanceof Error ? error.message : "Không thể cập nhật trạng thái công việc.")
+    } finally {
+      setUpdatingTaskId(null)
+    }
+  }
 
   const rows = tasks
 
@@ -145,7 +169,7 @@ export default function TaskPanel({
           .toLocaleLowerCase("vi")
 
           .includes(query.trim().toLocaleLowerCase("vi")) &&
-        (filter === "all" || statusOf(t, proposedIds) === filter) &&
+        (filter === "all" || statusOf(t, proposedIds) === filter || t.status?.toLowerCase() === filter) &&
         (!weekOnly ||
           (week
             ? week.includes(t.date ?? t.deadline)
@@ -278,6 +302,17 @@ export default function TaskPanel({
                   · {t.effort} phút
                 </span>
                 <span className="task-panel-tags">
+                  {t.status && (
+                    <span className="priority-badge">
+                      {t.status === "IN_PROGRESS"
+                        ? "Đang làm"
+                        : t.status === "COMPLETED"
+                          ? "Hoàn thành"
+                          : t.status === "CANCELLED"
+                            ? "Đã hủy"
+                            : "Cần làm"}
+                    </span>
+                  )}
                   {colorLabel && (
                     <span className="priority-badge">{colorLabel}</span>
                   )}
@@ -319,6 +354,13 @@ export default function TaskPanel({
                         Tìm giờ học
                       </Button>
                     )}
+                  {onUpdateTask && t.status !== "CANCELLED" && <>
+                    <Button className="secondary task-panel-retry" onClick={() => setEditTarget(t)}><PenLine aria-hidden="true" size={13} />Sửa</Button>
+                    {t.status === "COMPLETED" ?
+                      <Button className="secondary task-panel-retry" disabled={updatingTaskId === t.id} onClick={() => void updateStatus(t, "TODO")}><RotateCcw aria-hidden="true" size={13} />Mở lại</Button> : <>
+                        <Button className="secondary task-panel-retry" disabled={updatingTaskId === t.id} onClick={() => void updateStatus(t, "COMPLETED")}><CircleCheck aria-hidden="true" size={13} />Hoàn thành</Button>
+                      </>}
+                  </>}
                   {onDeleteTask && (
                     <Button
                       className="secondary task-panel-retry"
@@ -345,6 +387,7 @@ export default function TaskPanel({
           </p>
         )}
       </div>
+      {updateError && <p className="field-error" role="alert">{updateError}</p>}
       {deleteTarget && (
         <Modal
           title="Xóa công việc?"
@@ -400,6 +443,7 @@ export default function TaskPanel({
           </div>
         </Modal>
       )}
+      {editTarget && onUpdateTask && <EditTaskModal task={editTarget} close={() => setEditTarget(null)} save={(patch) => onUpdateTask(editTarget, patch)} />}
     </Card>
   )
 }
