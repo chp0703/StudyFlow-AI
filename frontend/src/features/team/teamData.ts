@@ -93,35 +93,85 @@ export const BRAND_NUMBERS = [
   { value: "01", numericValue: 1, label: "Tầm nhìn chung" },
 ] as const
 
-export const TEAM_VALUES = [
+export const PRODUCT_PILLARS = [
   {
-    key: "human-centered",
-    title: "Lấy người học làm trung tâm",
+    step: "01 — PLAN",
+    title: "Intelligent Academic Planner",
+    description:
+      "Biến công việc, deadline và thời gian rảnh thành kế hoạch học tập có tổ chức.",
+    ctaLabel: "Mở Lập kế hoạch",
+    target: "planner" as const,
   },
   {
-    key: "trustworthy-ai",
-    title: "AI minh bạch, bám sát tài liệu",
+    step: "02 — ASSESS",
+    title: "Learning Assessment & Adaptive Revision",
+    description:
+      "Đánh giá kiến thức, nhận diện điểm cần cải thiện và đề xuất hướng ôn tập phù hợp.",
+    ctaLabel: "Mở Đánh giá kiến thức",
+    target: "assessment" as const,
   },
   {
-    key: "engineering-care",
-    title: "Kỹ thuật chỉn chu, ổn định",
-  },
-  {
-    key: "continuous-improvement",
-    title: "Cải tiến liên tục từ phản hồi",
+    step: "03 — LEARN",
+    title: "Daily AI Learning",
+    description:
+      "Học cùng AI dựa trên tài liệu, nguồn tham chiếu và gợi ý theo từng bước.",
+    ctaLabel: "Mở Học cùng AI",
+    target: "learning" as const,
   },
 ] as const
 
-export const PROJECT_TECHNOLOGIES = [
-  "React",
-  "TypeScript",
-  "Vite",
-  "GSAP",
-  "FastAPI",
-  "Supabase",
-  "PostgreSQL",
-  "DeepSeek",
-  "GitHub Actions",
+export const TEAM_VALUES = [
+  {
+    key: "human-centered",
+    title: "Human-centered",
+    description:
+      "Công nghệ phục vụ người học, không thay thế quyền quyết định của người học.",
+  },
+  {
+    key: "trustworthy-ai",
+    title: "Trustworthy AI",
+    description:
+      "Ưu tiên nguồn tài liệu, khả năng kiểm chứng và sự minh bạch trong kết quả.",
+  },
+  {
+    key: "engineering-care",
+    title: "Engineering with Care",
+    description:
+      "Chú trọng kiến trúc, chất lượng mã nguồn, tính ổn định và trải nghiệm sử dụng.",
+  },
+  {
+    key: "continuous-improvement",
+    title: "Continuous Improvement",
+    description:
+      "Không ngừng học hỏi, kiểm thử và cải tiến từ phản hồi thực tế.",
+  },
 ] as const
+
+export type TechnologyItem = {
+  name: string
+  logoFile: string
+}
+
+export const PROJECT_TECHNOLOGY_ITEMS: TechnologyItem[] = [
+  { name: "React", logoFile: "react.svg" },
+  { name: "TypeScript", logoFile: "typescript.svg" },
+  { name: "Vite", logoFile: "vite.svg" },
+  { name: "Tailwind CSS", logoFile: "tailwindcss.svg" },
+  { name: "GSAP", logoFile: "gsap.svg" },
+  { name: "Node.js", logoFile: "nodedotjs.svg" },
+  { name: "Python", logoFile: "python.svg" },
+  { name: "FastAPI", logoFile: "fastapi.svg" },
+  { name: "Supabase", logoFile: "supabase.svg" },
+  { name: "PostgreSQL", logoFile: "postgresql.svg" },
+  { name: "DeepSeek", logoFile: "deepseek.svg" },
+  { name: "PyTorch", logoFile: "pytorch.svg" },
+  { name: "Docker", logoFile: "docker.svg" },
+  { name: "Vercel", logoFile: "vercel.svg" },
+  { name: "GitHub Actions", logoFile: "github-actions.svg" },
+]
+
+export const PROJECT_TECHNOLOGIES = PROJECT_TECHNOLOGY_ITEMS.map(
+  (item) => item.name,
+)
 
 export const REPOSITORY_URL = "https://github.com/chp0703/StudyFlow-AI"

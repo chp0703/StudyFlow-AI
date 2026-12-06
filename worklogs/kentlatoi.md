@@ -501,3 +501,47 @@
 
 **Ghi chú**
 - Kiểm thử trình duyệt tự động vẫn bị chặn bởi quyền macOS (`EPERM` trên `DevToolsActivePort`); dev server đang chạy tại `http://localhost:5173/` để kiểm tra trực quan.
+
+## 2026-12-06 — Đồng bộ trang Giới thiệu theo Design System chung (V4.0)
+
+**Mục tiêu:** Chuyển trang `Team` từ landing page độc lập thành trang **Giới thiệu** tích hợp đồng bộ với 3 trang hiện có của StudyFlow AI.
+
+**Đã làm**
+- Đổi nhãn hiển thị từ `Đội ngũ` sang `Giới thiệu` trong `frontend/src/App.tsx` (giữ nguyên mã định danh nội bộ `Team` và `studyflow_page=Team`), thêm `Team` vào `pageInfo` để dùng chung `.page-heading` và `mainHeadingRef`.
+- Thêm ánh xạ màu **Warm Peach & Amber** (`--pastel-peach`, `#92400e`, `#78350f`) cho `.nav-item[data-page="Team"]` và `.app-shell[data-page="Team"]` trong `frontend/src/styles/pastel.css`.
+- Gỡ bỏ `TeamHero.tsx`, `ProductJourney.tsx`, `useTeamAnimations.ts` và phần Closing section; tái cấu trúc `frontend/src/pages/Team.tsx`, `frontend/src/features/team/TeamMemberCard.tsx` và `frontend/src/styles/team.css` bằng `Card`, `Button` và token dùng chung theo thứ tự: Thông số dự án → Đội ngũ phát triển → Về StudyFlow AI → Khám phá ứng dụng (`Trang chủ`, `Lập kế hoạch`, `Học tập` với cả 2 mục con) → Công nghệ sử dụng (dùng icon `lucide-react` theo `DESIGN.md`).
+- Rút gọn bio của 6 thành viên trong `frontend/src/features/team/teamData.ts` và giữ nguyên hệ thống nhận diện ảnh chân dung `virtual:team-portraits`.
+
+**Kết quả:** `npx tsc --noEmit`, `npm run build` và `node --test` (208/208 test) đều đạt; chưa commit/push để chờ kiểm tra trực quan tại `http://localhost:5173/`.
+
+## 2026-12-06 — Tinh chỉnh bố cục Values 2×2 và Marquee 1 hàng
+
+**Mục tiêu:** Khắc phục khoảng trống dưới tiêu đề phần Values & Engineering và chuyển Technology Marquee thành 1 hàng liên tục không có nút Tạm dừng.
+
+**Đã làm**
+- Chuyển phần **Values & Engineering** (`frontend/src/pages/Team.tsx`, `frontend/src/styles/team.css`) từ bố cục 2 cột sang lưới **2×2** cân đối dưới tiêu đề (1 cột trên mobile).
+- Cập nhật `frontend/src/features/team/TechMarquee.tsx` thành **1 hàng liên tục** chạy từ phải sang trái (`teamMarqueeLeft`), bỏ nút `Tạm dừng`, hỗ trợ tạm dừng khi hover/tap/Enter/Space và bố cục tĩnh khi bật `prefers-reduced-motion`.
+- Sử dụng icon `lucide-react` riêng cho từng công nghệ (`Atom`, `FileCode2`, `Zap`, `Sparkles`, `Server`, `Database`, `BrainCircuit`, `GitBranch`) để tuân thủ quy định `icon chỉ dùng lucide-react` trong `frontend/DESIGN.md`.
+
+**Kết quả:** `npx tsc --noEmit`, `npm run build` (345ms) và `node --test src/features/team/teamData.test.ts` (6/6) đều đạt; chưa commit/push để chờ kiểm tra trực quan tại `http://localhost:5173/`.
+
+## 2026-12-06 — Gỡ bỏ phần Closing Brand Experience trên trang Giới thiệu
+
+**Mục tiêu:** Loại bỏ hoàn toàn banner kết thúc (`Closing Brand Experience`) và đưa liên kết GitHub dự án về phần giới thiệu dự án.
+
+**Đã làm**
+- Xóa toàn bộ phần `08 — CLOSING BRAND EXPERIENCE` và import `ArrowRight` không còn dùng trong `frontend/src/pages/Team.tsx`.
+- Chuyển liên kết `Xem mã nguồn trên GitHub` (`REPOSITORY_URL`) sang phần `04 — OUR STORY / MANIFESTO`.
+
+**Kết quả:** `npx tsc --noEmit`, `npm run build` (325ms) và `node --test src/features/team/teamData.test.ts` (6/6) đều đạt; chưa commit/push để chờ kiểm tra trực quan tại `http://localhost:5173/`.
+
+## 2026-12-06 — Tích hợp 15 logo SVG công nghệ vào Technology Marquee
+
+**Mục tiêu:** Hiển thị đầy đủ 15 logo SVG thương hiệu trong `frontend/public/tech/` trên một hàng marquee liên tục, mượt và không có cảnh báo Vite.
+
+**Đã làm**
+- Cập nhật `PROJECT_TECHNOLOGY_ITEMS` trong `frontend/src/features/team/teamData.ts` với đủ 15 công nghệ theo đúng thứ tự và đường dẫn `/tech/<slug>.svg` (phục vụ qua `import.meta.env.BASE_URL`, không import từ `/public/`).
+- Cập nhật `frontend/src/features/team/TechMarquee.tsx` dùng thẻ `<img alt="" loading="lazy">` với `ResizeObserver` đo chiều rộng thực tế của một nhóm chip để tính `--marquee-distance` và `--marquee-duration` (~40 px/s).
+- Tinh chỉnh `.team-tech-chip` (`height: 46px`, `padding: 0 16px`, `border-radius: 10px`) và `.team-tech-logo` (`22px`, `object-fit: contain`) trong `frontend/src/styles/team.css`.
+
+**Kết quả:** `npx tsc --noEmit`, `npm run build` (330ms) và `node --test src/features/team/teamData.test.ts` (6/6) đều đạt; chưa commit/push để chờ kiểm tra trực quan tại `http://localhost:5173/`.

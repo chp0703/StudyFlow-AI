@@ -103,11 +103,6 @@ const pageInfo: Record<string, PageInfo> = {
     title: "Học tập",
     description: "Tài liệu, câu hỏi và luyện tập có kiểm chứng.",
   },
-  Team: {
-    title: "Giới thiệu",
-    description:
-      "Tìm hiểu về StudyFlow AI, đội ngũ phát triển và công nghệ của dự án.",
-  },
 }
 
 type ModalInfo = {
@@ -464,6 +459,8 @@ export default function App() {
 
     if (page === "Assistant")
       document.querySelector<HTMLElement>("[data-assistant-heading]")?.focus()
+    else if (page === "Team")
+      document.querySelector<HTMLElement>("[data-team-heading]")?.focus()
     else mainHeadingRef.current?.focus()
 
     window.scrollTo({ top: 0, behavior: "instant" })

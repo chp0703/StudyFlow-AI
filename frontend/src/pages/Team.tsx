@@ -1,28 +1,21 @@
+import { useRef } from "react"
 import {
-  ArrowRight,
-  BookOpen,
-  BrainCircuit,
-  CalendarDays,
   Compass,
-  Cpu,
   GitBranch,
   HeartHandshake,
-  House,
-  Layers,
   ShieldCheck,
   Sparkles,
-  Users,
 } from "lucide-react"
-import Button from "../components/ui/Button"
-import Card from "../components/ui/Card"
+import ProductJourney from "../features/team/ProductJourney"
+import TechMarquee from "../features/team/TechMarquee"
+import TeamHero from "../features/team/TeamHero"
 import TeamMemberCard from "../features/team/TeamMemberCard"
 import {
-  BRAND_NUMBERS,
-  PROJECT_TECHNOLOGIES,
   REPOSITORY_URL,
   TEAM_MEMBERS,
   TEAM_VALUES,
 } from "../features/team/teamData"
+import { useTeamAnimations } from "../features/team/useTeamAnimations"
 
 type TeamPageProps = {
   onNavigateAssistant: () => void
@@ -30,179 +23,186 @@ type TeamPageProps = {
   onNavigateStudy: (area: "assessment" | "learning") => void
 }
 
-function StatIcon({ index }: { index: number }) {
-  if (index === 0) return <Users size={18} aria-hidden="true" />
-  if (index === 1) return <Layers size={18} aria-hidden="true" />
-  return <Compass size={18} aria-hidden="true" />
-}
-
 function ValueIcon({ valueKey }: { valueKey: string }) {
   if (valueKey === "human-centered")
-    return <HeartHandshake size={16} aria-hidden="true" />
+    return <HeartHandshake size={18} aria-hidden="true" />
   if (valueKey === "trustworthy-ai")
-    return <ShieldCheck size={16} aria-hidden="true" />
+    return <ShieldCheck size={18} aria-hidden="true" />
   if (valueKey === "engineering-care")
-    return <Compass size={16} aria-hidden="true" />
-  return <Sparkles size={16} aria-hidden="true" />
+    return <Compass size={18} aria-hidden="true" />
+  return <Sparkles size={18} aria-hidden="true" />
 }
 
 export default function Team({
-  onNavigateAssistant,
   onNavigatePlanner,
   onNavigateStudy,
 }: TeamPageProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const storyRef = useRef<HTMLElement>(null)
+  const membersRef = useRef<HTMLElement>(null)
+
+  useTeamAnimations(containerRef)
+
+  const scrollToSection = (target: HTMLElement | null) => {
+    if (!target) return
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches
+    target.scrollIntoView({
+      behavior: reduced ? "auto" : "smooth",
+      block: "start",
+    })
+  }
+
   return (
-    <div className="about-page">
-      {/* 1. Compact project statistics */}
-      <section className="about-stats-grid" aria-label="Thông số dự án">
-        {BRAND_NUMBERS.map((item, idx) => (
-          <Card key={item.label} className="about-stat-card">
-            <div className="about-stat-icon">
-              <StatIcon index={idx} />
-            </div>
-            <div className="about-stat-body">
-              <span className="about-stat-value">{item.value}</span>
-              <span className="about-stat-label">{item.label}</span>
-            </div>
-          </Card>
-        ))}
-      </section>
+    <div ref={containerRef} className="team-page">
+      {/* 01 — CINEMATIC HERO & 02 — INTEGRATED BRAND NUMBERS */}
+      <TeamHero
+        onExploreTeam={() => scrollToSection(membersRef.current)}
+        onExploreStory={() => scrollToSection(storyRef.current)}
+      />
 
-      {/* 2. Development team */}
-      <section className="about-section" aria-labelledby="about-team-heading">
-        <div className="about-section-head">
-          <h2 id="about-team-heading" className="about-section-title">
-            Đội ngũ phát triển
-          </h2>
-        </div>
-        <div className="about-members-grid">
-          {TEAM_MEMBERS.map((member) => (
-            <TeamMemberCard key={member.id} member={member} />
-          ))}
-        </div>
-      </section>
-
-      {/* 3. Project story and values */}
-      <section className="about-section" aria-labelledby="about-story-heading">
-        <Card className="about-story-card">
-          <div className="card-heading">
-            <h2 id="about-story-heading" className="about-section-title">
-              Về StudyFlow AI
+      {/* 03 — MEET THE TEAM (WARM EDITORIAL PAPER SURFACE) */}
+      <section
+        ref={membersRef}
+        id="team-members"
+        className="team-editorial-band"
+        aria-labelledby="team-members-heading"
+        data-reveal-section
+      >
+        <div className="team-container">
+          <div className="team-section-header">
+            <h2 id="team-members-heading" className="team-section-title">
+              Gặp gỡ đội ngũ StudyFlow AI.
             </h2>
+            <p className="team-section-desc">
+              Từ thiết kế, kỹ thuật đến kiểm thử, mỗi thành viên mang đến một
+              thế mạnh riêng để cùng xây dựng trải nghiệm học tập tốt hơn cho
+              sinh viên.
+            </p>
           </div>
-          <p className="about-story-desc">
-            StudyFlow AI là không gian học tập thông minh được xây dựng bởi sinh
-            viên, kết nối lập kế hoạch, đánh giá kiến thức và học cùng AI trong
-            một trải nghiệm thống nhất.
-          </p>
-          <ul className="about-values-grid" aria-label="Giá trị cốt lõi">
-            {TEAM_VALUES.map((val) => (
-              <li key={val.key} className="about-value-item">
-                <span className="about-value-icon">
-                  <ValueIcon valueKey={val.key} />
-                </span>
-                <span>{val.title}</span>
-              </li>
+
+          <div className="team-members-grid" data-team-grid>
+            {TEAM_MEMBERS.map((member) => (
+              <TeamMemberCard key={member.id} member={member} />
             ))}
-          </ul>
-          <div className="about-story-actions">
+          </div>
+        </div>
+      </section>
+
+      {/* 04 — OUR STORY / MANIFESTO */}
+      <section
+        ref={storyRef}
+        id="team-story"
+        className="team-section team-container team-story"
+        aria-labelledby="team-story-heading"
+        data-reveal-section
+      >
+        <div className="team-story-layout">
+          <div className="team-story-lead">
+            <p className="team-section-eyebrow">MANIFESTO</p>
+            <h2 id="team-story-heading" className="team-manifesto-headline">
+              Công nghệ tốt không thay thế tư duy của con người.
+            </h2>
+            <p className="team-manifesto-sub">
+              Công nghệ tốt giúp con người đưa ra những quyết định tốt hơn.
+            </p>
+          </div>
+
+          <div className="team-story-narrative">
+            <p>
+              StudyFlow AI bắt đầu từ một câu hỏi đơn giản: Làm thế nào để việc
+              học trở nên có tổ chức, hiệu quả và phù hợp hơn với từng sinh
+              viên?
+            </p>
+            <p>
+              Xuất phát từ những khó khăn mà chính chúng tôi trải qua trong quá
+              trình học đại học, sáu thành viên đã cùng nhau phát triển một
+              không gian học tập thông minh, kết nối lập kế hoạch, đánh giá kiến
+              thức và học cùng trí tuệ nhân tạo trong một trải nghiệm thống
+              nhất.
+            </p>
+
             <a
               href={REPOSITORY_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-secondary about-repo-link"
+              className="team-github-link"
             >
-              <GitBranch size={15} aria-hidden="true" />
+              <GitBranch size={14} aria-hidden="true" />
               <span>Xem mã nguồn trên GitHub</span>
             </a>
+
+            <svg
+              className="team-story-ribbon"
+              viewBox="0 0 420 56"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M8 40 C 96 40, 124 14, 212 14 C 300 14, 326 38, 412 18"
+                stroke="var(--team-accent)"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+              />
+              <path
+                d="M8 48 C 96 48, 124 22, 212 22 C 300 22, 326 46, 412 26"
+                stroke="var(--team-highlight)"
+                strokeWidth="1"
+                strokeOpacity="0.55"
+                strokeLinecap="round"
+              />
+              <circle cx="8" cy="40" r="3.5" fill="var(--team-accent)" />
+              <circle cx="212" cy="14" r="4.5" fill="var(--team-highlight)" />
+              <circle cx="412" cy="18" r="3.5" fill="var(--team-accent)" />
+            </svg>
           </div>
-        </Card>
+        </div>
       </section>
 
-      {/* 4. Product navigation */}
-      <section className="about-section" aria-labelledby="about-nav-heading">
-        <div className="about-section-head">
-          <h2 id="about-nav-heading" className="about-section-title">
-            Khám phá ứng dụng
+      {/* 05 — PRODUCT EXPERIENCE */}
+      <div className="team-container">
+        <ProductJourney
+          onNavigatePlanner={onNavigatePlanner}
+          onNavigateStudy={onNavigateStudy}
+        />
+      </div>
+
+      {/* 06 — VALUES AND ENGINEERING */}
+      <section
+        className="team-section team-container team-values"
+        aria-labelledby="team-values-heading"
+        data-reveal-section
+      >
+        <div className="team-section-header">
+          <p className="team-section-eyebrow">VALUES &amp; ENGINEERING</p>
+          <h2 id="team-values-heading" className="team-section-title">
+            Cách chúng tôi xây dựng StudyFlow AI.
           </h2>
         </div>
-        <div className="about-nav-grid">
-          <Card className="about-nav-card">
-            <div className="about-nav-head">
-              <House size={18} aria-hidden="true" />
-              <h3>Trang chủ</h3>
-            </div>
-            <p>
-              Trò chuyện với trợ lý AI, xem tóm tắt công việc hôm nay và điều
-              hướng nhanh.
-            </p>
-            <Button className="btn btn-secondary" onClick={onNavigateAssistant}>
-              <span>Mở Trang chủ</span>
-              <ArrowRight size={14} aria-hidden="true" />
-            </Button>
-          </Card>
 
-          <Card className="about-nav-card">
-            <div className="about-nav-head">
-              <CalendarDays size={18} aria-hidden="true" />
-              <h3>Lập kế hoạch</h3>
-            </div>
-            <p>
-              Quản lý công việc, khung giờ bận và duyệt đề xuất lịch học theo
-              tuần hoặc tháng.
-            </p>
-            <Button className="btn btn-secondary" onClick={onNavigatePlanner}>
-              <span>Mở Lập kế hoạch</span>
-              <ArrowRight size={14} aria-hidden="true" />
-            </Button>
-          </Card>
-
-          <Card className="about-nav-card">
-            <div className="about-nav-head">
-              <BookOpen size={18} aria-hidden="true" />
-              <h3>Học tập</h3>
-            </div>
-            <p>
-              Đánh giá kiến thức từ tài liệu, nhận gợi ý ôn tập và học cùng AI
-              theo từng bước.
-            </p>
-            <div className="about-study-actions">
-              <Button
-                className="btn btn-secondary"
-                onClick={() => onNavigateStudy("assessment")}
-              >
-                <BrainCircuit size={14} aria-hidden="true" />
-                <span>Đánh giá kiến thức</span>
-              </Button>
-              <Button
-                className="btn btn-secondary"
-                onClick={() => onNavigateStudy("learning")}
-              >
-                <Sparkles size={14} aria-hidden="true" />
-                <span>Học cùng AI</span>
-              </Button>
-            </div>
-          </Card>
+        <div className="team-values-grid">
+          {TEAM_VALUES.map((val) => (
+            <article key={val.key} className="team-value-row">
+              <div className="team-value-icon">
+                <ValueIcon valueKey={val.key} />
+              </div>
+              <div className="team-value-body">
+                <h3 className="team-value-title">{val.title}</h3>
+                <p className="team-value-desc">{val.description}</p>
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 
-      {/* 5. Technology stack */}
-      <section className="about-section" aria-labelledby="about-tech-heading">
-        <Card className="about-tech-card">
-          <div className="card-heading">
-            <h2 id="about-tech-heading" className="about-section-title">
-              Công nghệ sử dụng
-            </h2>
-          </div>
-          <ul className="about-tech-chips" aria-label="Công nghệ của StudyFlow AI">
-            {PROJECT_TECHNOLOGIES.map((tech) => (
-              <li key={tech} className="about-tech-chip">
-                <Cpu size={14} aria-hidden="true" />
-                <span>{tech}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
+      {/* 07 — TECHNOLOGY SIGNATURE */}
+      <section
+        className="team-section team-container team-tech"
+        aria-label="Nền tảng công nghệ"
+        data-reveal-section
+      >
+        <TechMarquee />
       </section>
     </div>
   )
