@@ -414,3 +414,20 @@
 
 **Ghi chú**
 - Không reset database phát triển hiện có; clean replay và upgrade dùng database cô lập. Browser chưa xác nhận nút xóa cuối cùng vì thao tác phá hủy cần xác nhận riêng; delete API đã được kiểm thử hồi quy hiện có.
+
+## 2026-12-06 — Xây dựng trang Đội ngũ & Nhận diện thương hiệu StudyFlow AI
+
+**Mục tiêu:** Thiết kế và triển khai trang **Đội ngũ** (`Team`) với câu chuyện thương hiệu, thông tin 6 thành viên, hành trình sản phẩm và chuyển động GSAP tinh gọn trong ứng dụng StudyFlow AI.
+
+**Đã làm**
+- Thêm mục điều hướng `Đội ngũ` (icon `Users`) vào `frontend/src/App.tsx`, tích hợp lưu/khôi phục `studyflow_page` (`frontend/src/features/team/teamNavigation.ts`) và chuyển focus về tiêu đề chính `[data-team-heading]` khi đổi trang.
+- Xây dựng dữ liệu tĩnh chuẩn hóa cho 6 thành viên, số liệu cốt lõi (`06 / 03 / 01`), câu chuyện sản phẩm, 3 trụ cột (`PLAN / ASSESS / LEARN`), 4 giá trị và công nghệ thực tế trong `frontend/src/features/team/teamData.ts`.
+- Triển khai các thành phần giao diện: `frontend/src/pages/Team.tsx`, `frontend/src/features/team/TeamHero.tsx` (SVG *Flow of Knowledge* 6 điểm kết nối), `frontend/src/features/team/ProductJourney.tsx`, `frontend/src/features/team/TeamMemberCard.tsx` (avatar chữ cái đầu dự phòng + đường dẫn ảnh `/team/*.webp` tùy chọn, spotlight theo con trỏ trên thiết bị chuột) và `frontend/src/styles/team.css`.
+- Tích hợp GSAP + `@gsap/react` (`frontend/src/features/team/useTeamAnimations.ts`) với `gsap.matchMedia()`, `ScrollTrigger` gắn đúng `#main-content`, tạm dừng khi tab ẩn và dọn dẹp hoàn toàn khi rời trang.
+- Bổ sung 5 unit test hồi quy trong `frontend/src/features/team/teamData.test.ts`.
+
+**Kết quả:** Nhánh `feat/team-brand-experience` (Draft PR); `npx tsc --noEmit` đạt, `npm run build` đạt (299ms), `node --test` đạt 207/207 test (gồm 5 test mới cho `team`), `git diff --check` sạch.
+
+**Ghi chú**
+- Kiểm thử trình duyệt tự động (Chrome DevTools) bị chặn bởi quyền macOS (`EPERM` khi đọc `DevToolsActivePort`), nên chưa chụp được ảnh màn hình Desktop/Mobile và chưa kiểm tra trực tiếp trên trình duyệt; dev server đang chạy tại `http://localhost:5173/` để kiểm tra thủ công.
+- Chưa có ảnh chân dung thật trong `frontend/public/team/*.webp`; hiện dùng avatar chữ cái đầu dự phòng và giữ sẵn đường dẫn `/team/<slug>.webp` để bật khi có ảnh được duyệt.

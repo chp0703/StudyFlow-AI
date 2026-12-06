@@ -612,11 +612,10 @@ export default function App() {
 
   const bellRef = useRef<HTMLButtonElement>(null)
   const notifPanelId = "studyflow-notification-center"
-  const [plannerFocus, setPlannerFocus] = useState<
-    | { kind: "task"; taskId: string }
-    | { kind: "session"; eventId: string; date?: string }
-    | null
-  >(null)
+  const [plannerFocus, setPlannerFocus] = useState<{
+    kind: "task"
+    taskId: string
+  } | { kind: "session"; eventId: string; date?: string } | null>(null)
 
   const notif = useNotifications({
     userId: profileUserId,
