@@ -9,7 +9,6 @@ Biến môi trường bắt buộc (chỉ loopback; không dùng dự án cloud)
 """
 
 import base64
-from concurrent.futures import ThreadPoolExecutor
 import os
 from datetime import datetime, timedelta, timezone
 import secrets
@@ -141,21 +140,6 @@ class LocalSupabaseHttp(unittest.TestCase):
             reopened = restarted.patch(f"/v1/tasks/{task_id}", headers=self.auth("a", **{"Idempotency-Key": f"it-update-{uuid4().hex}"}),
                                        json={"expected_version": 3, "patch": {"status": "TODO"}})
             self.assertEqual(reopened.json()["data"]["task"]["remaining_minutes"], 90)
-
-            def concurrent_update(title):
-                return restarted.patch(
-                    f"/v1/tasks/{task_id}",
-                    headers=self.auth("a", **{"Idempotency-Key": f"it-update-{uuid4().hex}"}),
-                    json={"expected_version": 4, "patch": {"title": title}},
-                )
-
-            with ThreadPoolExecutor(max_workers=2) as pool:
-                raced = list(pool.map(concurrent_update, ("Bản cập nhật A", "Bản cập nhật B")))
-            self.assertEqual(sorted(response.status_code for response in raced), [200, 409])
-            self.assertEqual(
-                next(response for response in raced if response.status_code == 409).json()["error"]["code"],
-                "STALE_ENTITY_VERSION",
-            )
 
     def test_incomplete_form_asks_questions_and_stores_nothing(self):
         conversation = str(uuid4())

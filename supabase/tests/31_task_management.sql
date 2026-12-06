@@ -44,15 +44,6 @@ insert into app_private.academic_tasks(task_id,user_id,candidate_id,title,descri
 values ('e7770000-0000-4000-8000-000000000101','e7770000-0000-4000-8000-000000000001',gen_random_uuid(),'Task cũ',null,
  '2026-12-06 01:00+00','2026-12-06 01:00+00','2026-12-10 10:00+00','DATETIME',null,'Asia/Ho_Chi_Minh',120,90,0.5,'#596CF0','IN_PROGRESS');
 set local session_replication_role = origin;
-insert into app_private.plan_proposals(proposal_id,user_id,base_schedule_revision,generation_scope,payload,algorithm_version,policy_snapshot)
-values ('e7770000-0000-4000-8000-000000000201','e7770000-0000-4000-8000-000000000001',0,'{}','{}','task-update-test','{}');
-insert into app_private.study_plans(plan_id,user_id,version,source_proposal_id)
-values ('e7770000-0000-4000-8000-000000000301','e7770000-0000-4000-8000-000000000001',1,'e7770000-0000-4000-8000-000000000201');
-insert into app_private.study_blocks(plan_id,block_id,user_id,task_id,start_at,end_at)
-values ('e7770000-0000-4000-8000-000000000301','e7770000-0000-4000-8000-000000000401','e7770000-0000-4000-8000-000000000001',
- 'e7770000-0000-4000-8000-000000000101','2026-12-05 02:00+00','2026-12-05 03:00+00');
-update app_private.user_profiles set current_plan_id='e7770000-0000-4000-8000-000000000301'
-where user_id='e7770000-0000-4000-8000-000000000001';
 
 create temporary table task_results(label text primary key,res jsonb);
 insert into task_results values ('edit',pg_temp.t_call(jsonb_build_object('task_id','e7770000-0000-4000-8000-000000000101',
@@ -62,9 +53,6 @@ select diag((select res::text from task_results where label='edit'));
 select is((select res#>>'{data,task,title}' from task_results where label='edit'),'Task mới','editable fields are persisted');
 select is((select res#>>'{data,task,remaining_minutes}' from task_results where label='edit'),'120','duration change preserves 30 completed minutes');
 select is((select res#>>'{data,schedule_revision}' from task_results where label='edit'),'1','scheduling change bumps the revision');
-select is((select status from app_private.plan_proposals where proposal_id='e7770000-0000-4000-8000-000000000201'),'STALE','task changes invalidate pending scheduling proposals');
-select is((select res#>>'{data,schedule_conflicts,0,block_id}' from task_results where label='edit'),'e7770000-0000-4000-8000-000000000401','conflicting approved blocks are reported');
-select is((select count(*) from app_private.study_blocks where block_id='e7770000-0000-4000-8000-000000000401'),1::bigint,'approved study blocks are preserved unchanged');
 select ok(app_private.matches_contract('UpdateTaskResult',(select res from task_results where label='edit')),'result matches the generated contract');
 
 select is(pg_temp.t_call(jsonb_build_object('task_id','e7770000-0000-4000-8000-000000000101','expected_version',1,

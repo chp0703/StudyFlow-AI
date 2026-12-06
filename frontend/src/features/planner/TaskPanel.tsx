@@ -8,6 +8,7 @@ import {
   CircleDashed,
   FilePen,
   PenLine,
+  Play,
   RotateCcw,
   Search,
   Trash2,
@@ -358,6 +359,7 @@ export default function TaskPanel({
                     <Button className="secondary task-panel-retry" onClick={() => setEditTarget(t)}><PenLine aria-hidden="true" size={13} />Sửa</Button>
                     {t.status === "COMPLETED" ?
                       <Button className="secondary task-panel-retry" disabled={updatingTaskId === t.id} onClick={() => void updateStatus(t, "TODO")}><RotateCcw aria-hidden="true" size={13} />Mở lại</Button> : <>
+                        {t.status !== "IN_PROGRESS" && <Button className="secondary task-panel-retry" disabled={updatingTaskId === t.id} onClick={() => void updateStatus(t, "IN_PROGRESS")}><Play aria-hidden="true" size={13} />Bắt đầu</Button>}
                         <Button className="secondary task-panel-retry" disabled={updatingTaskId === t.id} onClick={() => void updateStatus(t, "COMPLETED")}><CircleCheck aria-hidden="true" size={13} />Hoàn thành</Button>
                       </>}
                   </>}
