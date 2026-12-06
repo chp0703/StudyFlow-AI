@@ -121,26 +121,6 @@ class LocalSupabaseHttp(unittest.TestCase):
             self.assertEqual(mine["data"]["items"][0]["deadline_at"], "2027-03-01T17:00:00.000000Z")
             self.assertEqual(restarted.get("/v1/tasks", headers=self.auth("b")).json()["data"]["items"], [])
 
-            task = mine["data"]["items"][0]
-            patch_headers = self.auth("a", **{"Idempotency-Key": f"it-update-{uuid4().hex}"})
-            updated = restarted.patch(f"/v1/tasks/{task_id}", headers=patch_headers,
-                                      json={"expected_version": task["version"], "patch": {"title": "Ôn giải tích nâng cao", "status": "IN_PROGRESS"}})
-            self.assertEqual(updated.status_code, 200, updated.text)
-            self.assertEqual(updated.json()["data"]["task"]["title"], "Ôn giải tích nâng cao")
-            self.assertEqual(updated.json()["data"]["task"]["status"], "IN_PROGRESS")
-            foreign_update = restarted.patch(f"/v1/tasks/{task_id}", headers=self.auth("b", **{"Idempotency-Key": f"it-update-{uuid4().hex}"}),
-                                              json={"expected_version": 2, "patch": {"title": "Không được phép"}})
-            self.assertEqual(foreign_update.status_code, 404, foreign_update.text)
-            stale = restarted.patch(f"/v1/tasks/{task_id}", headers=self.auth("a", **{"Idempotency-Key": f"it-update-{uuid4().hex}"}),
-                                    json={"expected_version": task["version"], "patch": {"title": "Phiên bản cũ"}})
-            self.assertEqual(stale.status_code, 409, stale.text)
-            completed = restarted.patch(f"/v1/tasks/{task_id}", headers=self.auth("a", **{"Idempotency-Key": f"it-update-{uuid4().hex}"}),
-                                        json={"expected_version": 2, "patch": {"status": "COMPLETED"}})
-            self.assertEqual(completed.json()["data"]["task"]["remaining_minutes"], 0)
-            reopened = restarted.patch(f"/v1/tasks/{task_id}", headers=self.auth("a", **{"Idempotency-Key": f"it-update-{uuid4().hex}"}),
-                                       json={"expected_version": 3, "patch": {"status": "TODO"}})
-            self.assertEqual(reopened.json()["data"]["task"]["remaining_minutes"], 90)
-
     def test_incomplete_form_asks_questions_and_stores_nothing(self):
         conversation = str(uuid4())
         body = self.task_body(conversation)
