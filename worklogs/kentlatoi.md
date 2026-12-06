@@ -476,3 +476,13 @@
 
 **Ghi chú**
 - Kiểm thử trình duyệt tự động vẫn bị chặn bởi quyền macOS (`EPERM` trên `DevToolsActivePort`); dev server đang chạy tại `http://localhost:5173/` để kiểm tra trực quan.
+
+## 2026-12-06 — Tinh chỉnh nội dung tiêu đề và eyebrow trang Đội ngũ
+
+**Mục tiêu:** Loại bỏ các eyebrow thừa ở Hero và phần Đội ngũ, đồng thời cập nhật tiêu đề và mô tả phần Đội ngũ theo nội dung đã duyệt.
+
+**Đã làm**
+- Gỡ bỏ `HUMAN BY DESIGN — STUDYFLOW AI` trong `frontend/src/features/team/TeamHero.tsx`, CSS `.team-hero-eyebrow` trong `frontend/src/styles/team.css` và animation `[data-hero-eyebrow]` trong `frontend/src/features/team/useTeamAnimations.ts`.
+- Gỡ bỏ eyebrow `THE PEOPLE`, cập nhật tiêu đề thành `Gặp gỡ đội ngũ StudyFlow AI.` và mô tả thành `Từ thiết kế, kỹ thuật đến kiểm thử, mỗi thành viên mang đến một thế mạnh riêng để cùng xây dựng trải nghiệm học tập tốt hơn cho sinh viên.` trong `frontend/src/pages/Team.tsx`.
+
+**Kết quả:** Nhánh `feat/team-brand-experience`; `npx tsc --noEmit`, `npm run build`, `node --test src/features/team/teamData.test.ts` (5/5) và `git diff --check` đều đạt.

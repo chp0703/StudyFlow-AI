@@ -46,11 +46,6 @@ export function useTeamAnimations(
             "-=0.6",
           )
           .from(
-            "[data-hero-eyebrow]",
-            { opacity: 0, y: 10, duration: 0.45 },
-            "-=0.55",
-          )
-          .from(
             "[data-hero-line]",
             {
               yPercent: 105,
@@ -59,7 +54,7 @@ export function useTeamAnimations(
               stagger: 0.1,
               clearProps: "transform",
             },
-            "-=0.35",
+            "-=0.45",
           )
           .from(
             "[data-hero-stagger]",

@@ -74,15 +74,13 @@ export default function Team({
       >
         <div className="team-container">
           <div className="team-section-header">
-            <p className="team-section-eyebrow">THE PEOPLE</p>
             <h2 id="team-members-heading" className="team-section-title">
-              Những người đứng sau
-              <br />
-              một cách học mới.
+              Gặp gỡ đội ngũ StudyFlow AI.
             </h2>
             <p className="team-section-desc">
-              Sáu cá tính, sáu thế mạnh, cùng một niềm tin vào sức mạnh của công
-              nghệ và tri thức.
+              Từ thiết kế, kỹ thuật đến kiểm thử, mỗi thành viên mang đến một
+              thế mạnh riêng để cùng xây dựng trải nghiệm học tập tốt hơn cho
+              sinh viên.
             </p>
           </div>
 

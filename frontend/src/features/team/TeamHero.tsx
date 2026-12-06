@@ -25,9 +25,6 @@ export default function TeamHero({
 
       <div className="team-hero-inner">
         <div className="team-hero-copy">
-          <p className="team-hero-eyebrow" data-hero-eyebrow>
-            HUMAN BY DESIGN — STUDYFLOW AI
-          </p>
           <h1
             id="team-hero-heading"
             className="team-hero-title"
