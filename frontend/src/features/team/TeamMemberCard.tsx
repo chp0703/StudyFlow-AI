@@ -1,13 +1,8 @@
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ArrowUpRight, GitBranch } from "lucide-react"
+import PORTRAIT_MANIFEST from "virtual:team-portraits"
 import type { TeamMember } from "./teamData"
-import { resolveMemberPortrait, type PortraitManifest } from "./teamPortraits"
-
-const PORTRAIT_MANIFEST = import.meta.glob("/public/team/*.webp", {
-  eager: true,
-  query: "?url",
-  import: "default",
-}) as PortraitManifest
+import { resolveMemberPortrait } from "./teamPortraits"
 
 type TeamMemberCardProps = {
   member: TeamMember
@@ -22,6 +17,10 @@ export default function TeamMemberCard({
   const [imgFailed, setImgFailed] = useState(false)
   const resolvedUrl = resolveMemberPortrait(member.id, PORTRAIT_MANIFEST)
   const showPortrait = Boolean(resolvedUrl && !imgFailed)
+
+  useEffect(() => {
+    setImgFailed(false)
+  }, [resolvedUrl])
 
   const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
     if (e.pointerType !== "mouse") return

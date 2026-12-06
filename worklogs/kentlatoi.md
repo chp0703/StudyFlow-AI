@@ -486,3 +486,18 @@
 - Gỡ bỏ eyebrow `THE PEOPLE`, cập nhật tiêu đề thành `Gặp gỡ đội ngũ StudyFlow AI.` và mô tả thành `Từ thiết kế, kỹ thuật đến kiểm thử, mỗi thành viên mang đến một thế mạnh riêng để cùng xây dựng trải nghiệm học tập tốt hơn cho sinh viên.` trong `frontend/src/pages/Team.tsx`.
 
 **Kết quả:** Nhánh `feat/team-brand-experience`; `npx tsc --noEmit`, `npm run build`, `node --test src/features/team/teamData.test.ts` (5/5) và `git diff --check` đều đạt.
+
+## 2026-12-06 — Đổi bảng màu Midnight Teal & Sửa hệ thống nhận diện ảnh chân dung
+
+**Mục tiêu:** Chuyển bảng màu riêng của trang **Đội ngũ** sang **Midnight Teal × Warm Ivory × Editorial Technology** (giữ nguyên màu tím toàn cục của ứng dụng) và xử lý triệt để cảnh báo Vite khi import ảnh trong `public/team/`.
+
+**Đã làm**
+- Chạy `ui-ux-pro-max` (`--domain color`) và thiết lập hệ token riêng trong `.team-page` (`frontend/src/styles/team.css`) cho cả Light mode (`#102A2A`, `#236B63`, `#A8D5C8`, `#F7F5EE`, `#C5A572`, `#E3EBE4`) và Dark mode (`#101E1C`, `#192D29`, `#F0F4EF`, `#B2C7BE`, `#8CC9B5`, `#C5A572`).
+- Đổi màu toàn bộ tác phẩm *The Knowledge Ribbon* và các minh họa SVG trong `frontend/src/features/team/TeamHero.tsx` và `frontend/src/pages/Team.tsx` sang Deep Emerald, Soft Mint, Warm Ivory và Champagne.
+- Thay `import.meta.glob("/public/team/*.webp")` bằng Vite plugin `teamPortraitsPlugin()` trong `frontend/vite.config.ts` (virtual module `virtual:team-portraits`, type declaration tại `frontend/src/team-portraits.d.ts`), tự động quét `public/team/*.webp`, theo dõi thêm/sửa/xóa file trong dev mode với `?v=<mtimeMs>` để tránh cache, và trả về URL `/team/<slug>.webp` sạch trong production build.
+- Cập nhật `frontend/src/features/team/TeamMemberCard.tsx` để reset trạng thái lỗi ảnh khi URL chân dung thay đổi.
+
+**Kết quả:** Nhánh `feat/team-brand-experience` (commits `7aad41a`, `fix(team): automate public portrait discovery without Vite warnings`); `npx tsc --noEmit`, `npm run build` (không còn cảnh báo `/public/`), `node --test src/features/team/teamData.test.ts` (6/6) và `git diff --check` đều đạt.
+
+**Ghi chú**
+- Kiểm thử trình duyệt tự động vẫn bị chặn bởi quyền macOS (`EPERM` trên `DevToolsActivePort`); dev server đang chạy tại `http://localhost:5173/` để kiểm tra trực quan.
