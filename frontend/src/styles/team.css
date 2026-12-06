@@ -923,16 +923,7 @@
 
 .team-marquee-track.is-left {
   animation: teamMarqueeLeft var(--marquee-duration, 38s) linear infinite;
-}
-
-.team-marquee-track.is-right {
-  animation: teamMarqueeRight 30s linear infinite;
-}
-
-.team-marquee-wrap.is-paused .team-marquee-track,
-.team-marquee-viewport:hover .team-marquee-track,
-.team-marquee-viewport:focus-within .team-marquee-track {
-  animation-play-state: paused;
+  animation-play-state: running;
 }
 
 .team-marquee-group {
@@ -985,23 +976,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .team-marquee-viewport {
-    mask-image: none;
-    -webkit-mask-image: none;
-  }
-
-  .team-marquee-track.is-left,
-  .team-marquee-track.is-right {
-    animation: none;
-    width: auto;
-    flex-wrap: wrap;
-  }
-
-  .team-marquee-group[aria-hidden="true"] {
-    display: none;
-  }
-
-  .team-marquee-group {
-    flex-wrap: wrap;
+  .team-marquee-track.is-left {
+    animation: teamMarqueeLeft var(--marquee-duration, 38s) linear infinite;
+    animation-play-state: running;
   }
 }

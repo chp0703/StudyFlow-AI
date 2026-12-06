@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef } from "react"
 import { PROJECT_TECHNOLOGY_ITEMS } from "./teamData"
 
 const BASE_URL = import.meta.env.BASE_URL.endsWith("/")
@@ -20,7 +20,6 @@ function TechChip({ name, logoFile }: { name: string; logoFile: string }) {
 }
 
 export default function TechMarquee() {
-  const [paused, setPaused] = useState(false)
   const groupRef = useRef<HTMLUListElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
 
@@ -45,27 +44,11 @@ export default function TechMarquee() {
     return () => observer.disconnect()
   }, [])
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault()
-      setPaused((p) => !p)
-    }
-  }
-
   return (
-    <div className={`team-marquee-wrap${paused ? " is-paused" : ""}`}>
+    <div className="team-marquee-wrap">
       <p className="team-tech-label">Nền tảng công nghệ sử dụng trong dự án</p>
 
-      <div
-        className="team-marquee-viewport"
-        role="region"
-        tabIndex={0}
-        aria-label={`Nền tảng công nghệ StudyFlow AI. ${
-          paused ? "Đang tạm dừng." : "Đang chạy."
-        } Nhấn Enter hoặc Space để tạm dừng hoặc tiếp tục.`}
-        onClick={() => setPaused((p) => !p)}
-        onKeyDown={handleKeyDown}
-      >
+      <div className="team-marquee-viewport">
         <div ref={trackRef} className="team-marquee-track is-left">
           <ul ref={groupRef} className="team-marquee-group">
             {PROJECT_TECHNOLOGY_ITEMS.map((tech) => (
