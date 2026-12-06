@@ -131,3 +131,19 @@
 - Bỏ bước bắt buộc thiết lập giờ rảnh trước khi tìm buổi học.
 
 **Kết quả.** PR #82. Backend 224 bài và frontend 145 bài đạt. Ba ca live xếp lịch từ giờ trống, tránh giờ bận và lập lại lịch đều đạt.
+
+## 2026-12-06 — Trang Hướng dẫn sử dụng
+
+**Mục tiêu.** Giúp người dùng mới tìm được tính năng và biết cách bắt đầu trên StudyFlow AI.
+
+**Đã làm**
+
+- Thêm mục Hướng dẫn vào menu với các bước dùng Planner, Đánh giá kiến thức và Học cùng AI.
+- Viết nội dung riêng cho chế độ demo và kết nối. Cập nhật phần tìm giờ học theo hành vi hiện tại của Planner.
+- Bổ sung bố cục co giãn, thẻ tính năng và lối tắt điều hướng.
+
+**Kết quả.** Nhánh `feat/guide-page` dựa trên `main` tại `60c214d`. 202 test frontend, TypeScript và build đạt. Lượt thử trình duyệt trước khi chuyển sang nhánh PR đã kiểm tra nút Planner bằng Enter và nút Học tập bằng chuột.
+
+**Ghi chú**
+
+- Chưa kiểm lại sau đăng nhập API hoặc trên màn hình điện thoại.
