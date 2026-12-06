@@ -234,7 +234,6 @@ export default function Team({
         </svg>
 
         <div className="team-closing-inner">
-          <p className="team-closing-eyebrow">HUMAN BY DESIGN</p>
           <h2 id="team-closing-heading" className="team-closing-title">
             Học thông minh hơn.
             <br />
