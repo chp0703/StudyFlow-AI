@@ -462,3 +462,17 @@
 
 **Ghi chú**
 - Kiểm thử trình duyệt tự động vẫn bị chặn bởi quyền macOS (`EPERM` trên `DevToolsActivePort`); dev server đang chạy tại `http://localhost:5173/` để kiểm tra trực quan trước khi đánh dấu PR ready-for-review.
+
+## 2026-12-06 — Sửa lỗi thanh điều hướng đè lên nội dung trang Đội ngũ
+
+**Mục tiêu:** Cô lập vùng cuộn của trang **Đội ngũ** vào `#main-content` để `.topbar` luôn cố định phía trên và không che khuất nội dung khi cuộn.
+
+**Đã làm**
+- Xác định nguyên nhân gốc: `.topbar` dùng `position: sticky; top: 8px; z-index: 20` trong khi `.app-shell` và `.main-content` cuộn theo `window`, khiến nội dung trang **Đội ngũ** trôi qua phía dưới `.topbar` khi cuộn.
+- Phạm vi hóa bằng `.app-shell:has(.team-page)` (`height: 100dvh; overflow: hidden; display: flex; flex-direction: column;`) và `.main-content:has(.team-page)` (`flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scroll-padding-top: 16px;`) trong `frontend/src/styles/team.css` — giữ nguyên layout của các trang khác.
+- Cập nhật `frontend/src/App.tsx` để đặt lại `mainRef.current?.scrollTo({ top: 0, behavior: "instant" })` khi chuyển trang.
+
+**Kết quả:** Nhánh `feat/team-brand-experience`; `npx tsc --noEmit`, `npm run build`, `node --test` (208/208) và `git diff --check` đều đạt.
+
+**Ghi chú**
+- Kiểm thử trình duyệt tự động vẫn bị chặn bởi quyền macOS (`EPERM` trên `DevToolsActivePort`); dev server đang chạy tại `http://localhost:5173/` để kiểm tra trực quan.

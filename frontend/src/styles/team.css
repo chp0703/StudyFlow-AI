@@ -1,5 +1,23 @@
 /* StudyFlow AI — HUMAN BY DESIGN (V3.0 Art-Directed Editorial System) */
 
+/* Isolate Team page scrolling inside #main-content so .topbar never overlaps content */
+.app-shell:has(.team-page) {
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.main-content:has(.team-page) {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-top: 16px;
+  padding-bottom: 32px;
+  scroll-padding-top: 16px;
+}
+
 .team-page {
   --team-ink: #151222;
   --team-paper: #f7f5f0;

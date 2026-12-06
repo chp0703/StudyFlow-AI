@@ -465,6 +465,7 @@ export default function App() {
     else mainHeadingRef.current?.focus()
 
     window.scrollTo({ top: 0, behavior: "instant" })
+    mainRef.current?.scrollTo({ top: 0, behavior: "instant" })
   }, [page])
 
   const go = (p: string) => {
