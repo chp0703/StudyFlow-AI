@@ -46,7 +46,7 @@ const DAY_RE =
 
 const DATE_RE = /(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?/u
 
-const TIME_RE = /(\d{1,2})(?::([0-5]\d)|\s*(?:h|giờ))/u
+const TIME_RE = /(\d{1,2})(?::([0-5]\d)|\s*(?:h|giờ|g(?!\p{L})))/u
 
 type Parsed = {
   date?: string
