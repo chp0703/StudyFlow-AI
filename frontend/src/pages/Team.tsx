@@ -133,20 +133,20 @@ export default function Team({
             >
               <path
                 d="M8 40 C 96 40, 124 14, 212 14 C 300 14, 326 38, 412 18"
-                stroke="var(--team-purple)"
+                stroke="var(--team-accent)"
                 strokeWidth="1.75"
                 strokeLinecap="round"
               />
               <path
                 d="M8 48 C 96 48, 124 22, 212 22 C 300 22, 326 46, 412 26"
-                stroke="var(--team-violet)"
+                stroke="var(--team-highlight)"
                 strokeWidth="1"
-                strokeOpacity="0.45"
+                strokeOpacity="0.55"
                 strokeLinecap="round"
               />
-              <circle cx="8" cy="40" r="3.5" fill="var(--team-purple)" />
-              <circle cx="212" cy="14" r="4.5" fill="var(--team-violet)" />
-              <circle cx="412" cy="18" r="3.5" fill="var(--team-purple)" />
+              <circle cx="8" cy="40" r="3.5" fill="var(--team-accent)" />
+              <circle cx="212" cy="14" r="4.5" fill="var(--team-highlight)" />
+              <circle cx="412" cy="18" r="3.5" fill="var(--team-accent)" />
             </svg>
           </div>
         </div>
@@ -223,12 +223,12 @@ export default function Team({
         >
           <path
             d="M0 88 C 180 88, 240 24, 400 28 C 560 32, 620 92, 800 36"
-            stroke="rgba(196, 181, 253, 0.28)"
+            stroke="rgba(168, 213, 200, 0.28)"
             strokeWidth="1.5"
           />
           <path
             d="M0 98 C 180 98, 240 34, 400 38 C 560 42, 620 102, 800 46"
-            stroke="rgba(139, 112, 190, 0.22)"
+            stroke="rgba(197, 165, 114, 0.24)"
             strokeWidth="1"
           />
         </svg>

@@ -93,9 +93,9 @@ export default function TeamHero({
                 y2="60"
                 gradientUnits="userSpaceOnUse"
               >
-                <stop offset="0%" stopColor="#8B70BE" stopOpacity="0.14" />
-                <stop offset="50%" stopColor="#A78BFA" stopOpacity="0.28" />
-                <stop offset="100%" stopColor="#EEEAF7" stopOpacity="0.18" />
+                <stop offset="0%" stopColor="#236B63" stopOpacity="0.22" />
+                <stop offset="50%" stopColor="#A8D5C8" stopOpacity="0.26" />
+                <stop offset="100%" stopColor="#F7F5EE" stopOpacity="0.16" />
               </linearGradient>
               <linearGradient
                 id="ribbonStroke"
@@ -105,14 +105,14 @@ export default function TeamHero({
                 y2="70"
                 gradientUnits="userSpaceOnUse"
               >
-                <stop offset="0%" stopColor="#A78BFA" stopOpacity="0.55" />
-                <stop offset="55%" stopColor="#DDD6FE" stopOpacity="0.9" />
-                <stop offset="100%" stopColor="#C4B5FD" stopOpacity="0.65" />
+                <stop offset="0%" stopColor="#A8D5C8" stopOpacity="0.55" />
+                <stop offset="55%" stopColor="#F7F5EE" stopOpacity="0.88" />
+                <stop offset="100%" stopColor="#C5A572" stopOpacity="0.65" />
               </linearGradient>
               <radialGradient id="ribbonNodeGlow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#F5F3FF" stopOpacity="0.95" />
-                <stop offset="45%" stopColor="#8B70BE" stopOpacity="0.45" />
-                <stop offset="100%" stopColor="#8B70BE" stopOpacity="0" />
+                <stop offset="0%" stopColor="#F7F5EE" stopOpacity="0.95" />
+                <stop offset="45%" stopColor="#A8D5C8" stopOpacity="0.45" />
+                <stop offset="100%" stopColor="#236B63" stopOpacity="0" />
               </radialGradient>
             </defs>
 
@@ -161,8 +161,8 @@ export default function TeamHero({
                   cx={node.cx}
                   cy={node.cy}
                   r={node.r}
-                  fill="#F5F3FF"
-                  stroke="#8B70BE"
+                  fill="#F7F5EE"
+                  stroke="#236B63"
                   strokeWidth="1.5"
                 />
               </g>
