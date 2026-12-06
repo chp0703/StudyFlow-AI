@@ -472,73 +472,18 @@
 - **BUG-FUNC-01**: Diagnosed `GET/PUT /v1/notification-state` returning `422 INVALID_PARAMETER` on upgraded local DBs (`GetNotificationStateArguments` and `NotificationStateData` were missing from `app_private.contract_defs()`). Added forward migration `supabase/migrations/202612050005_notification_state_contract_defs.sql` and verified `GET` → `PUT` (`200 COMMITTED`) → `GET` persists `email: {'enabled': True, 'deadline_1h': False, 'deadline_24h': True}`.
 - Added forward migration `supabase/migrations/202612050006_exact_notification_contract_defs.sql` with exact `GetNotificationStateArguments`, `NotificationStateData`, `NotificationPreferences`, `NotificationScheduleUpdate`, and `NotificationSnooze` definitions from `contracts/schemas/f1.schema.json`: `supabase test db` passed `29_notification_state.sql` (`18/18`) and `30_email_delivery_tracking.sql` (`6/6`).
 
-## 2026-12-05 — M6 confirmed task contract and database lifecycle
+## 2026-12-06 — Khôi phục PR #97 về phạm vi Email Reminder
 
-**Mục tiêu:** Bổ sung contract và RPC an toàn để sửa task đã xác nhận và chuyển trạng thái tường minh.
+**Mục tiêu:** Tách toàn bộ Planner Task Management sang PR riêng và giữ PR #97 chỉ chứa Email Deadline Reminder.
 
 **Đã làm**
-- Thêm `UpdateTaskArguments/Result`, OpenAPI `PATCH /v1/tasks/{task_id}`, contract service và migration contract tiến lên.
-- Thêm `app_api.update_task` với attestation, ownership/RLS, expected version, idempotency, workload preservation, terminal cancellation, schedule revision và stale proposal handling.
-- Thêm pgTAP `31_task_management.sql` và cập nhật RPC boundary allowlist.
+- Tạo các corrective revert thông thường cho contract/RPC/PATCH API/UI/CORS/test Planner; không viết lại lịch sử hoặc force-push.
+- Giữ email preferences, Settings scroll, SMTP/Resend, worker, PostgreSQL delivery tracking, dedup/retry/eligibility, Mailpit CI, copy 24h/1h và tài liệu triển khai.
+- Giữ kiểm thử email theo thay đổi deadline/trạng thái bằng fixture database cô lập, nhưng gỡ mọi tài liệu giả định `PATCH /v1/tasks/{task_id}` có trong PR này.
+- Ghi rõ production email tiếp tục tắt mặc định và hoãn triển khai vì chưa duyệt ngân sách.
 
-**Kết quả:** PR #97, nhánh `feat/email-deadline-reminders`; contract checker PASS, generated migration check PASS, task pgTAP 11/11 PASS, RPC boundary 80/80 PASS.
+**Kết quả:** Contract 270 definitions/172 fixtures, generated migration, 309 backend unit tests, clean replay, pgTAP 823/823, PostgreSQL + Mailpit E2E 2/2, 200 frontend tests, TypeScript và Vite build đều đạt. Effective diff không còn contract/RPC/PATCH/UI/test Planner.
 
 **Ghi chú**
-- Clean replay trên database tạm và toàn bộ pgTAP sẽ được ghi ở M11; không dùng `supabase db reset` theo ràng buộc an toàn.
-
-## 2026-12-05 — M7 authenticated academic task management API
-
-**Mục tiêu:** Cung cấp PATCH task xác định qua FastAPI, giữ JWT, attestation, idempotency và optimistic concurrency.
-
-**Đã làm**
-- Thêm `PATCH /v1/tasks/{task_id}` vào API adapter với validation, fingerprint và typed result.
-- Thêm acceptance tests cho signing, version, unknown fields và real-Supabase flow cho edit, isolation, stale version, completion và reopen.
-
-**Kết quả:** PR #97, nhánh `feat/email-deadline-reminders`; FastAPI contract 49/49 PASS, real PostgreSQL HTTP integration 1/1 PASS.
-
-## 2026-12-05 — M8 frontend task management
-
-**Mục tiêu:** Cho phép người dùng sửa và quản lý vòng đời task đã xác nhận từ Planner.
-
-**Đã làm**
-- Thêm Edit Task Modal có dữ liệu sẵn, deadline DATE/DATETIME theo múi giờ Việt Nam, validation, trạng thái lưu và giữ dữ liệu khi API lỗi.
-- Thêm lọc/nhãn TODO, IN_PROGRESS, COMPLETED và điều khiển bắt đầu, hoàn thành, mở lại; chặn gửi trạng thái lặp.
-- Gọi PATCH task thật với expected version rồi tải lại dữ liệu chuẩn từ server; giữ demo mode hoạt động.
-
-**Kết quả:** TypeScript PASS, frontend tests 201/201 PASS, production build PASS; browser smoke desktop và mobile PASS.
-
-## 2026-12-05 — M9 scheduling consistency during task updates
-
-**Mục tiêu:** Giữ lịch đã duyệt nguyên vẹn và phát hiện xung đột khi task thay đổi.
-
-**Đã làm**
-- Chứng minh thay đổi liên quan lịch làm tăng schedule revision và chuyển proposal đang chờ sang STALE.
-- Chứng minh block đã duyệt không bị di chuyển/xóa và được trả về trong `schedule_conflicts` khi nằm ngoài cửa sổ task mới.
-- Thêm race test qua API thật: hai bản cập nhật cùng version chỉ một bản commit, bản còn lại nhận `STALE_ENTITY_VERSION`.
-
-**Kết quả:** task-management pgTAP 14/14 PASS; authenticated real-PostgreSQL concurrency scenario 1/1 PASS.
-
-## 2026-12-05 — M10 email reminders across task lifecycle changes
-
-**Mục tiêu:** Giữ reminder identity/dedup đúng khi task được sửa và chuyển trạng thái.
-
-**Đã làm**
-- Xác minh sửa title/description/priority/color không tạo email mới nếu deadline không đổi.
-- Xác minh đổi deadline tạo đúng một reminder mới; opt-out, COMPLETED và CANCELLED không gửi.
-- Xác minh task mở lại theo canonical deadline hiện tại chỉ gửi một lần; restart và hai worker đồng thời không gửi trùng.
-- Sửa copy 24h thành “Deadline trong 24 giờ tới” và copy 1h mô tả chính xác cửa sổ một giờ trong cả HTML/plain text.
-
-**Kết quả:** reminder unit tests 17/17 PASS; real PostgreSQL + Mailpit lifecycle E2E 2/2 PASS.
-
-## 2026-12-05 — M11 final regression and documentation
-
-**Đã xác minh**
-- Contract checker PASS (274 definitions, 10 API paths); generated contract migration up to date.
-- Backend unit 309/309 PASS; real PostgreSQL/Mailpit integration 42/42 PASS; concurrency 9/9 PASS.
-- Frontend TypeScript PASS, tests 201/201 PASS, production build PASS (còn cảnh báo chunk >500 kB).
-- Browser smoke F1 Planner/Edit Task trên desktop/mobile, F2 Assessment và F3 Daily Learning PASS; F3 hiển thị lỗi kết nối đúng lúc backend chưa chạy, sau đó backend đã được khởi động lại cho QA.
-- PR #97 vẫn Draft; GitHub checks tại HEAD M10 đều SUCCESS (Supabase Preview SKIPPED theo cấu hình).
-
-**Giới hạn có bằng chứng**
-- Full pgTAP trên database phát triển không reset dừng ở ba test legacy do fixture singleton gặp dữ liệu tích lũy (`more than one row returned`). Không reset/xóa dữ liệu theo ràng buộc; các test tập trung mới PASS 14/14 và CI clean replay/full pgTAP PASS.
-- Clean replay cục bộ riêng không thực hiện vì không có stack Supabase tạm độc lập; bằng chứng clean replay đến từ GitHub Actions. Upgrade thật đã chạy tiến lên trên local DB hiện hữu và authenticated integration 42/42 PASS.
+- Khi Planner merge trước, email branch phải hợp nhất schema rồi sinh forward contract migration mới sau `202612050008`; không sửa migration đã áp dụng và không để migration email cũ ghi đè định nghĩa Planner mới.
+- Clean replay ban đầu phát hiện `contract_defs()` trong migration `005` có owner/grant mặc định không an toàn; đã sửa owner `sf_rpc_owner`, revoke PUBLIC/client execute và xác minh lại full pgTAP đạt.

@@ -39,8 +39,10 @@ Use a dedicated, isolated Supabase instance (separate `project_id` and non-confl
 - Deploy on an always-on container/VM (not serverless/sleeping functions) so periodic 1–5 minute checks run reliably even when the frontend is closed.
 - Set `EMAIL_PROVIDER=resend` and `RESEND_API_KEY` with a verified sending domain for production delivery.
 
-## Confirmed Task Lifecycle
+## Task Lifecycle Eligibility
 
-Reminder identity is `(user_id, task_id, threshold, canonical_deadline)`. Editing a title, description, priority or color therefore does not create a second reminder. A deadline change creates a new identity and the worker revalidates the task immediately before delivery, making an older unsent identity ineligible. `COMPLETED` and `CANCELLED` tasks are excluded; a reopened task is evaluated against the current canonical deadline and existing delivery history. Email opt-out remains authoritative.
+Reminder identity is `(user_id, task_id, threshold, canonical_deadline)`. A changed deadline creates a new identity, while the worker revalidates current task data immediately before delivery. `COMPLETED` and `CANCELLED` tasks are excluded, and email opt-out remains authoritative. Lifecycle integration tests update isolated database fixtures directly; this PR does not require a task-editing HTTP endpoint.
 
-For local QA, make task changes through the Planner UI or authenticated `PATCH /v1/tasks/{task_id}` endpoint. Do not update `app_private.academic_tasks` directly outside isolated integration fixtures.
+## Future Planner Merge Compatibility
+
+The Planner Task Management branch uses later migration identifiers `202612050007`–`202612050008` and can merge before this email branch. Before rebasing or merging this branch after Planner, reconcile `contracts/schemas/f1.schema.json` so it contains both Planner task-management definitions and email notification preferences, then generate a new forward contract migration with an identifier later than `202612050008`. Do not reuse or edit an applied migration, and do not let email migrations `005`–`006` replace the newer combined contract bundle. Verify both a clean replay and upgrade paths from each already-applied feature set.

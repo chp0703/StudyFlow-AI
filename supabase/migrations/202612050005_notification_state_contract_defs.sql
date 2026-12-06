@@ -138,3 +138,6 @@ select app_private.contract_defs_pre_notif_state_fix() || $json${
   }
 }$json$::jsonb
 $fn$;
+
+alter function app_private.contract_defs() owner to sf_rpc_owner;
+revoke all on function app_private.contract_defs() from public, anon, authenticated;
