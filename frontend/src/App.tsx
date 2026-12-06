@@ -6,6 +6,7 @@ import { useGSAP } from "@gsap/react"
 
 import {
   BookOpen,
+  CircleHelp,
   BrainCircuit,
   CalendarDays,
   ChevronDown,
@@ -69,6 +70,7 @@ import {
 } from "./features/planner/revisionScheduling"
 
 import Study from "./pages/Study"
+import Guide from "./pages/Guide"
 
 import type { Proposal, TimeWindow } from "./types/planner"
 
@@ -80,6 +82,7 @@ const destinations = [
   { name: "Planner", label: "Lập kế hoạch", icon: CalendarDays },
 
   { name: "Study", label: "Học tập", icon: BookOpen },
+  { name: "Guide", label: "Hướng dẫn", icon: CircleHelp },
 ]
 
 type PageInfo = {
@@ -99,6 +102,10 @@ const pageInfo: Record<string, PageInfo> = {
     title: "Học tập",
 
     description: "Tài liệu, câu hỏi và luyện tập có kiểm chứng.",
+  },
+  Guide: {
+    title: "Hướng dẫn sử dụng",
+    description: "Cách lập kế hoạch, đánh giá kiến thức và học cùng AI.",
   },
 }
 
@@ -1163,6 +1170,13 @@ export default function App() {
             <HomeSummary tasks={tasks} go={go} />
           </aside>
         </div>
+        {page === "Guide" && (
+          <Guide
+            connected={apiEnabled}
+            onOpenPlanner={() => go("Planner")}
+            onOpenStudy={() => go("Study")}
+          />
+        )}
         {page === "Planner" && (
           <Planner
             windows={apiEnabled ? server.windows : []}
