@@ -6,12 +6,12 @@ type TeamHeroProps = {
 }
 
 const FLOW_NODES = [
-  { id: "n1", cx: 110, cy: 95, r: 6 },
-  { id: "n2", cx: 235, cy: 62, r: 5 },
-  { id: "n3", cx: 345, cy: 132, r: 7 },
-  { id: "n4", cx: 175, cy: 205, r: 5.5 },
-  { id: "n5", cx: 295, cy: 238, r: 6 },
-  { id: "n6", cx: 410, cy: 84, r: 5.5 },
+  { id: "n1", cx: 118, cy: 112, r: 6.5 },
+  { id: "n2", cx: 256, cy: 64, r: 5.5 },
+  { id: "n3", cx: 382, cy: 146, r: 7.5 },
+  { id: "n4", cx: 184, cy: 238, r: 6 },
+  { id: "n5", cx: 326, cy: 268, r: 6.5 },
+  { id: "n6", cx: 454, cy: 96, r: 6 },
 ]
 
 export default function TeamHero({
@@ -21,6 +21,8 @@ export default function TeamHero({
   return (
     <section className="team-hero" aria-labelledby="team-hero-heading">
       <div className="team-hero-ambient" aria-hidden="true" />
+      <div className="team-hero-grid-overlay" aria-hidden="true" />
+
       <div className="team-hero-inner">
         <div className="team-hero-copy">
           <p className="team-hero-eyebrow" data-hero-eyebrow>
@@ -44,9 +46,9 @@ export default function TeamHero({
             </span>
           </h1>
           <p className="team-hero-description" data-hero-stagger>
-            Chúng tôi không chỉ xây dựng một ứng dụng học tập. Chúng tôi đang
-            kiến tạo một trải nghiệm giúp mỗi sinh viên học tập có định hướng,
-            hiểu rõ năng lực của mình và chủ động làm chủ hành trình tri thức.
+            Chúng tôi kiến tạo một trải nghiệm học tập thông minh, nơi công nghệ
+            giúp mỗi sinh viên hiểu rõ năng lực, chủ động lập kế hoạch và làm
+            chủ hành trình tri thức của mình.
           </p>
           <div className="team-hero-actions" data-hero-stagger>
             <button
@@ -55,7 +57,11 @@ export default function TeamHero({
               onClick={onExploreTeam}
             >
               <span>Khám phá đội ngũ</span>
-              <ArrowDown size={16} aria-hidden="true" />
+              <ArrowDown
+                size={16}
+                className="team-btn-icon"
+                aria-hidden="true"
+              />
             </button>
             <button
               type="button"
@@ -63,7 +69,11 @@ export default function TeamHero({
               onClick={onExploreStory}
             >
               <span>Tìm hiểu StudyFlow AI</span>
-              <ArrowRight size={16} aria-hidden="true" />
+              <ArrowRight
+                size={16}
+                className="team-btn-icon"
+                aria-hidden="true"
+              />
             </button>
           </div>
           <p className="team-hero-tagline" data-hero-stagger>
@@ -74,61 +84,74 @@ export default function TeamHero({
         <div className="team-hero-visual" aria-hidden="true" data-hero-visual>
           <svg
             className="team-flow-svg"
-            viewBox="0 0 480 300"
+            viewBox="0 0 540 340"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
             <defs>
               <linearGradient
                 id="teamFlowGradA"
-                x1="60"
-                y1="60"
-                x2="420"
-                y2="240"
+                x1="70"
+                y1="70"
+                x2="470"
+                y2="270"
                 gradientUnits="userSpaceOnUse"
               >
-                <stop offset="0%" stopColor="#a78bfa" stopOpacity="0.85" />
-                <stop offset="50%" stopColor="#8b5cf6" stopOpacity="0.6" />
-                <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.7" />
+                <stop offset="0%" stopColor="#c4b5fd" stopOpacity="0.9" />
+                <stop offset="50%" stopColor="#8b5cf6" stopOpacity="0.7" />
+                <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.75" />
               </linearGradient>
               <linearGradient
                 id="teamFlowGradB"
-                x1="110"
-                y1="210"
-                x2="410"
-                y2="84"
+                x1="118"
+                y1="238"
+                x2="454"
+                y2="96"
                 gradientUnits="userSpaceOnUse"
               >
-                <stop offset="0%" stopColor="#c4b5fd" stopOpacity="0.45" />
-                <stop offset="100%" stopColor="#818cf8" stopOpacity="0.8" />
+                <stop offset="0%" stopColor="#a78bfa" stopOpacity="0.45" />
+                <stop offset="100%" stopColor="#818cf8" stopOpacity="0.85" />
               </linearGradient>
               <radialGradient id="teamNodeGlow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#ddd6fe" stopOpacity="0.95" />
-                <stop offset="45%" stopColor="#8b5cf6" stopOpacity="0.45" />
+                <stop offset="0%" stopColor="#ede9fe" stopOpacity="0.95" />
+                <stop offset="45%" stopColor="#8b5cf6" stopOpacity="0.48" />
                 <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0" />
               </radialGradient>
             </defs>
 
+            {/* Orbital trajectory */}
+            <ellipse
+              cx="285"
+              cy="170"
+              rx="210"
+              ry="118"
+              transform="rotate(-11 285 170)"
+              stroke="rgba(196, 181, 253, 0.16)"
+              strokeWidth="1"
+              strokeDasharray="4 8"
+            />
+
+            {/* Primary knowledge flow curves */}
             <path
               className="team-flow-path"
               data-flow-path
-              d="M110 95 C 165 55, 195 55, 235 62 C 285 72, 305 118, 345 132 C 378 144, 392 108, 410 84"
+              d="M118 112 C 178 60, 212 56, 256 64 C 314 76, 338 128, 382 146 C 418 160, 434 122, 454 96"
               stroke="url(#teamFlowGradA)"
-              strokeWidth="1.75"
+              strokeWidth="2"
               strokeLinecap="round"
             />
             <path
               className="team-flow-path"
               data-flow-path
-              d="M110 95 C 122 150, 145 186, 175 205 C 218 232, 255 245, 295 238 C 335 230, 340 176, 345 132"
+              d="M118 112 C 132 174, 154 218, 184 238 C 232 268, 276 278, 326 268 C 372 258, 376 196, 382 146"
               stroke="url(#teamFlowGradB)"
-              strokeWidth="1.5"
+              strokeWidth="1.6"
               strokeLinecap="round"
             />
             <path
               className="team-flow-path"
               data-flow-path
-              d="M235 62 C 218 122, 198 164, 175 205"
+              d="M256 64 C 236 136, 212 188, 184 238"
               stroke="url(#teamFlowGradB)"
               strokeWidth="1.25"
               strokeDasharray="4 6"
@@ -137,11 +160,21 @@ export default function TeamHero({
             <path
               className="team-flow-path"
               data-flow-path
-              d="M295 238 C 345 212, 385 152, 410 84"
+              d="M326 268 C 382 238, 426 172, 454 96"
               stroke="url(#teamFlowGradA)"
               strokeWidth="1.25"
               strokeDasharray="3 6"
               strokeLinecap="round"
+            />
+
+            {/* Traveling light pulse */}
+            <circle
+              className="team-flow-pulse"
+              data-flow-pulse
+              cx="118"
+              cy="112"
+              r="3.5"
+              fill="#f5f3ff"
             />
 
             {FLOW_NODES.map((node) => (
@@ -149,7 +182,7 @@ export default function TeamHero({
                 <circle
                   cx={node.cx}
                   cy={node.cy}
-                  r={node.r * 3.4}
+                  r={node.r * 3.6}
                   fill="url(#teamNodeGlow)"
                 />
                 <circle

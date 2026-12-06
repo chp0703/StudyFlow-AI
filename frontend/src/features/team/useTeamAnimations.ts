@@ -5,7 +5,9 @@ import type { RefObject } from "react"
 
 gsap.registerPlugin(ScrollTrigger)
 
-export function useTeamAnimations(containerRef: RefObject<HTMLDivElement | null>) {
+export function useTeamAnimations(
+  containerRef: RefObject<HTMLDivElement | null>,
+) {
   useGSAP(
     () => {
       const container = containerRef.current
@@ -19,7 +21,7 @@ export function useTeamAnimations(containerRef: RefObject<HTMLDivElement | null>
           : window
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        // MOTION A — HERO INTRO
+        // A. Cinematic hero entrance
         const heroTl = gsap.timeline({
           defaults: { ease: "power3.out", duration: 0.7 },
         })
@@ -59,7 +61,7 @@ export function useTeamAnimations(containerRef: RefObject<HTMLDivElement | null>
             "-=0.35",
           )
 
-        // MOTION B — FLOW OF KNOWLEDGE (finite subtle node pulse, paused when tab hidden)
+        // B. Signature flow animation (finite node drift + traveling light pulse, paused when tab hidden)
         const nodeTween = gsap.to("[data-flow-node]", {
           y: -4,
           duration: 2.8,
@@ -68,35 +70,68 @@ export function useTeamAnimations(containerRef: RefObject<HTMLDivElement | null>
           clearProps: "transform",
         })
 
+        const pulseTween = gsap.to("[data-flow-pulse]", {
+          x: 336,
+          y: -16,
+          opacity: 0.25,
+          duration: 3.2,
+          ease: "sine.inOut",
+          repeat: 2,
+          yoyo: true,
+          clearProps: "transform,opacity",
+        })
+
         const handleVisibility = () => {
-          if (document.visibilityState === "hidden") nodeTween.pause()
-          else nodeTween.resume()
+          if (document.visibilityState === "hidden") {
+            nodeTween.pause()
+            pulseTween.pause()
+          } else {
+            nodeTween.resume()
+            pulseTween.resume()
+          }
         }
         document.addEventListener("visibilitychange", handleVisibility)
 
-        // MOTION C — SCROLL REVEAL
-        gsap.utils.toArray<HTMLElement>("[data-reveal-section]").forEach((sec) => {
-          gsap.from(sec, {
+        // C. Editorial scroll choreography
+        gsap.utils
+          .toArray<HTMLElement>("[data-reveal-section]")
+          .forEach((sec) => {
+            gsap.from(sec, {
+              opacity: 0,
+              y: 22,
+              duration: 0.6,
+              ease: "power2.out",
+              clearProps: "transform,opacity",
+              scrollTrigger: {
+                trigger: sec,
+                scroller,
+                start: "top 86%",
+                once: true,
+              },
+            })
+          })
+
+        // D. Team portrait-mask reveal + identity stagger
+        const teamGrid = container.querySelector("[data-team-grid]")
+        if (teamGrid) {
+          gsap.from("[data-team-portrait]", {
+            scale: 0.9,
             opacity: 0,
-            y: 22,
-            duration: 0.6,
+            duration: 0.5,
+            stagger: 0.07,
             ease: "power2.out",
             clearProps: "transform,opacity",
             scrollTrigger: {
-              trigger: sec,
+              trigger: teamGrid,
               scroller,
-              start: "top 86%",
+              start: "top 85%",
               once: true,
             },
           })
-        })
 
-        // MOTION D — TEAM CARD STAGGER
-        const teamGrid = container.querySelector("[data-team-grid]")
-        if (teamGrid) {
           gsap.from("[data-team-card]", {
             opacity: 0,
-            y: 20,
+            y: 18,
             duration: 0.55,
             stagger: 0.07,
             ease: "power2.out",
@@ -110,26 +145,7 @@ export function useTeamAnimations(containerRef: RefObject<HTMLDivElement | null>
           })
         }
 
-        // MOTION F — PRODUCT CONNECTIONS
-        const journeyLine = container.querySelector("[data-journey-line]")
-        if (journeyLine) {
-          gsap.from(journeyLine, {
-            opacity: 0,
-            scaleX: 0.2,
-            transformOrigin: "left center",
-            duration: 0.7,
-            ease: "power2.out",
-            clearProps: "transform,opacity",
-            scrollTrigger: {
-              trigger: journeyLine,
-              scroller,
-              start: "top 88%",
-              once: true,
-            },
-          })
-        }
-
-        // MOTION H — NUMBER REVEAL (06 / 03 / 01)
+        // E. Editorial number reveal (06 / 03 / 01)
         gsap.utils.toArray<HTMLElement>("[data-count-target]").forEach((el) => {
           const target = Number(el.dataset.countTarget || 0)
           const counter = { val: 0 }

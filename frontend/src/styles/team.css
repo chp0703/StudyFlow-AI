@@ -1,30 +1,40 @@
-/* Team & Brand Experience — Editorial SaaS × Premium EdTech */
+/* Team & Brand Experience V2.0 — Less UI. More identity. */
 
 .team-page {
   display: flex;
   flex-direction: column;
-  gap: 56px;
-  padding-bottom: 48px;
+  gap: 80px;
+  padding-bottom: 56px;
   min-width: 0;
 }
 
-/* SECTION A — CINEMATIC HERO */
+/* SECTION A — IMMERSIVE CINEMATIC HERO */
 .team-hero {
   position: relative;
   overflow: hidden;
-  border-radius: 20px;
-  padding: 56px 48px;
-  background: linear-gradient(135deg, #16102b 0%, #24184b 52%, #312066 100%);
+  border-radius: 24px;
+  padding: 64px 56px;
+  background: linear-gradient(135deg, #130d26 0%, #211545 52%, #312066 100%);
   color: #f8f7ff;
-  border: 1px solid rgba(167, 139, 250, 0.22);
 }
 
 .team-hero-ambient {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 82% 24%, rgba(139, 92, 246, 0.28), transparent 46%),
-    radial-gradient(circle at 14% 86%, rgba(88, 70, 170, 0.3), transparent 44%);
+    radial-gradient(circle at 80% 22%, rgba(139, 92, 246, 0.34), transparent 48%),
+    radial-gradient(circle at 12% 88%, rgba(88, 70, 170, 0.32), transparent 46%);
+  pointer-events: none;
+}
+
+.team-hero-grid-overlay {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(196, 181, 253, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(196, 181, 253, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(circle at 70% 45%, black 20%, transparent 78%);
   pointer-events: none;
 }
 
@@ -32,26 +42,26 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.85fr);
-  gap: 40px;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.92fr);
+  gap: 32px;
   align-items: center;
 }
 
 .team-hero-eyebrow {
-  margin: 0 0 14px;
+  margin: 0 0 18px;
   font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: #c4b5fd;
 }
 
 .team-hero-title {
-  margin: 0 0 20px;
-  font-size: clamp(2.1rem, 4.2vw, 3.35rem);
+  margin: 0 0 24px;
+  font-size: clamp(2.75rem, 5.2vw, 5rem);
   font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.025em;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
   color: #ffffff;
   outline: none;
 }
@@ -66,10 +76,10 @@
 }
 
 .team-hero-description {
-  margin: 0 0 28px;
-  max-width: 56ch;
-  font-size: 1.03rem;
-  line-height: 1.65;
+  margin: 0 0 32px;
+  max-width: 52ch;
+  font-size: clamp(0.98rem, 1.1vw, 1.08rem);
+  line-height: 1.68;
   color: #ddd6fe;
 }
 
@@ -77,7 +87,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 24px;
+  margin-bottom: 26px;
 }
 
 .team-btn {
@@ -85,7 +95,7 @@
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  padding: 10px 18px;
+  padding: 10px 20px;
   border-radius: 10px;
   font-size: 0.92rem;
   font-weight: 600;
@@ -93,9 +103,9 @@
   text-decoration: none;
   border: 1px solid transparent;
   transition:
-    transform 160ms ease,
-    background-color 160ms ease,
-    border-color 160ms ease;
+    transform 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease;
 }
 
 .team-btn:focus-visible {
@@ -103,9 +113,17 @@
   outline-offset: 2px;
 }
 
+.team-btn-icon {
+  transition: transform 180ms ease;
+}
+
+.team-btn:hover .team-btn-icon {
+  transform: translateX(2px);
+}
+
 .team-btn-primary {
   background: #ffffff;
-  color: #24184b;
+  color: #211545;
 }
 
 .team-btn-primary:hover {
@@ -120,7 +138,7 @@
 }
 
 .team-btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.15);
   transform: translateY(-1px);
 }
 
@@ -131,14 +149,14 @@
 }
 
 .team-btn-ghost:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .team-hero-tagline {
   margin: 0;
   font-size: 0.85rem;
   font-weight: 500;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   color: #a78bfa;
 }
 
@@ -150,72 +168,74 @@
 
 .team-flow-svg {
   width: 100%;
-  max-width: 440px;
+  max-width: 520px;
   height: auto;
 }
 
-/* SHARED SECTIONS */
+/* SHARED EDITORIAL SECTIONS */
 .team-section {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 32px;
   min-width: 0;
 }
 
 .team-section-header {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-width: 68ch;
+  gap: 12px;
+  max-width: 66ch;
 }
 
 .team-section-eyebrow {
   margin: 0;
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--primary);
 }
 
 .team-section-title {
   margin: 0;
-  font-size: clamp(1.5rem, 2.5vw, 2.05rem);
+  font-size: clamp(1.85rem, 3.2vw, 2.85rem);
   font-weight: 700;
-  line-height: 1.24;
-  letter-spacing: -0.02em;
+  line-height: 1.16;
+  letter-spacing: -0.025em;
   color: var(--text-primary);
 }
 
 .team-section-desc {
   margin: 0;
-  font-size: 0.98rem;
-  line-height: 1.65;
+  font-size: 1rem;
+  line-height: 1.68;
   color: var(--text-secondary);
 }
 
-/* SECTION B — BRAND NUMBERS */
-.team-numbers-grid {
+/* SECTION B — EDITORIAL BRAND NUMBERS (NO CARDS) */
+.team-numbers-strip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 
 .team-number-item {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 24px;
-  border-radius: 16px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
+  gap: 8px;
+  padding: 28px 24px;
+}
+
+.team-number-item + .team-number-item {
+  border-left: 1px solid var(--border);
 }
 
 .team-number-value {
-  font-size: clamp(2rem, 3.2vw, 2.65rem);
+  font-size: clamp(2.5rem, 4.4vw, 3.75rem);
   font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.04em;
   color: var(--primary);
   font-variant-numeric: tabular-nums;
 }
@@ -226,261 +246,297 @@
   color: var(--text-secondary);
 }
 
-/* SECTION C — OUR STORY */
-.team-story-grid {
+/* SECTION C — OUR STORY (OPEN EDITORIAL) */
+.team-story-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
-  gap: 36px;
-  align-items: center;
-  padding: 36px;
-  border-radius: 20px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 48px;
+  align-items: start;
 }
 
-.team-story-copy {
+.team-story-lead {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-}
-
-.team-story-body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  font-size: 0.98rem;
-  line-height: 1.7;
-  color: var(--text-secondary);
-}
-
-.team-story-body p {
-  margin: 0;
-}
-
-.team-story-visual {
-  display: flex;
-  justify-content: center;
-}
-
-.team-story-svg {
-  width: 100%;
-  max-width: 340px;
-  height: auto;
-}
-
-.team-story-frame {
-  fill: var(--bg-soft);
-  stroke: var(--border);
-  stroke-width: 1.5;
-}
-
-/* SECTION D — PRODUCT JOURNEY */
-.team-journey-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.team-journey-connector {
-  width: 100%;
-  height: 24px;
-  color: var(--primary);
-  opacity: 0.55;
-}
-
-.team-journey-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
 }
 
-.team-journey-card {
+.team-story-manifesto {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  border-left: 2px solid var(--primary);
+  font-size: 1.08rem;
+  font-weight: 600;
+  line-height: 1.58;
+  color: var(--text-primary);
+}
+
+.team-story-narrative {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 24px;
-  border-radius: 16px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
+  gap: 16px;
+  padding-top: 6px;
+  font-size: 1rem;
+  line-height: 1.72;
+  color: var(--text-secondary);
+}
+
+.team-story-narrative p {
+  margin: 0;
+  max-width: 56ch;
+}
+
+.team-story-ribbon {
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  margin-top: 8px;
+}
+
+/* SECTION D — CONNECTED LEARNING JOURNEY (OPEN ROWS) */
+.team-journey-flow {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+}
+
+.team-journey-row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) auto;
+  gap: 28px;
+  align-items: center;
+  padding: 28px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.team-journey-index {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.team-journey-num {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--primary);
+  opacity: 0.85;
+}
+
+.team-journey-glyph {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--bg-soft);
+  color: var(--primary);
+}
+
+.team-journey-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
 .team-journey-step {
   margin: 0;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   color: var(--primary);
 }
 
 .team-journey-title {
   margin: 0;
-  font-size: 1.08rem;
+  font-size: 1.18rem;
   font-weight: 650;
   color: var(--text-primary);
 }
 
 .team-journey-desc {
   margin: 0;
-  flex: 1;
-  font-size: 0.93rem;
+  max-width: 54ch;
+  font-size: 0.95rem;
   line-height: 1.6;
   color: var(--text-secondary);
 }
 
 .team-journey-cta {
-  align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-  padding: 8px 0;
-  background: none;
-  border: none;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: transparent;
+  border: 1px solid var(--border);
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--primary);
+  color: var(--text-primary);
   cursor: pointer;
+  transition:
+    border-color 180ms ease,
+    color 180ms ease;
 }
 
 .team-journey-cta:hover {
-  text-decoration: underline;
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
-/* SECTION E — MEET THE TEAM */
+.team-link-arrow {
+  transition: transform 180ms ease;
+}
+
+.team-journey-cta:hover .team-link-arrow,
+.team-github-link:hover .team-link-arrow {
+  transform: translate(2px, -1px);
+}
+
+/* SECTION E — MEET THE TEAM (OPEN EDITORIAL PROFILES) */
 .team-members-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  gap: 36px 28px;
 }
 
-.team-member-card {
+.team-profile {
   position: relative;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 24px;
-  border-radius: 18px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  transition:
-    transform 180ms ease,
-    border-color 180ms ease;
+  padding: 20px 18px;
+  border-top: 1px solid var(--border);
+  border-radius: 12px;
+  transition: transform 200ms ease;
 }
 
-.team-member-card.is-leader {
-  border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
+.team-profile-accent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--primary), var(--purple));
+  transition: width 240ms ease;
+}
+
+.team-profile.is-leader .team-profile-accent {
+  width: 48px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .team-member-card:hover {
+  .team-profile:hover {
     transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
   }
 
-  .team-member-spotlight {
+  .team-profile:hover .team-profile-accent {
+    width: 100%;
+  }
+
+  .team-profile-spotlight {
     position: absolute;
     inset: 0;
     pointer-events: none;
     opacity: 0;
     background: radial-gradient(
-      260px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-      rgba(139, 92, 246, 0.1),
-      transparent 70%
+      240px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+      rgba(139, 92, 246, 0.09),
+      transparent 72%
     );
     transition: opacity 200ms ease;
   }
 
-  .team-member-card:hover .team-member-spotlight {
+  .team-profile:hover .team-profile-spotlight {
     opacity: 1;
+  }
+
+  .team-profile:hover .team-portrait img {
+    transform: scale(1.04);
   }
 }
 
-.team-member-header {
+.team-profile-top {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 
-.team-avatar {
+.team-portrait {
   flex-shrink: 0;
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
+  width: 96px;
+  height: 96px;
+  border-radius: 18px;
   overflow: hidden;
   display: grid;
   place-items: center;
   background: linear-gradient(135deg, var(--primary), var(--purple));
   color: #ffffff;
   font-weight: 700;
-  font-size: 1rem;
-  letter-spacing: 0.03em;
+  font-size: 1.35rem;
+  letter-spacing: 0.04em;
 }
 
-.team-avatar img {
+.team-portrait img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 260ms ease;
 }
 
-.team-member-identity {
+.team-profile-identity {
   min-width: 0;
 }
 
-.team-member-name {
-  margin: 0 0 3px;
-  font-size: 1.05rem;
-  font-weight: 650;
-  line-height: 1.3;
+.team-profile-name {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.28;
   color: var(--text-primary);
 }
 
-.team-member-role {
+.team-profile-role {
   margin: 0;
-  font-size: 0.84rem;
-  font-weight: 500;
+  font-size: 0.86rem;
+  font-weight: 600;
   line-height: 1.4;
   color: var(--primary);
 }
 
-.team-member-bio {
+.team-profile-bio {
   margin: 0;
   flex: 1;
-  font-size: 0.91rem;
-  line-height: 1.62;
+  font-size: 0.93rem;
+  line-height: 1.64;
   color: var(--text-secondary);
 }
 
-.team-member-skills {
+.team-profile-meta {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.team-profile-skills {
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.team-skill-tag {
-  padding: 4px 10px;
-  border-radius: 8px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 500;
-  background: var(--bg-soft);
+  line-height: 1.5;
   color: var(--text-secondary);
-  border: 1px solid var(--border);
-}
-
-.team-member-footer {
-  padding-top: 4px;
-  border-top: 1px solid var(--border);
 }
 
 .team-github-link {
+  align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 36px;
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   font-weight: 600;
   color: var(--text-primary);
   text-decoration: none;
@@ -490,22 +546,36 @@
   color: var(--primary);
 }
 
-/* SECTION F — VALUES & CREDIBILITY */
-.team-values-grid {
+/* SECTION F — BRAND VALUES (EDITORIAL SPLIT) */
+.team-values-layout {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 48px;
+  align-items: start;
 }
 
-.team-value-card {
-  padding: 24px;
-  border-radius: 16px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
+.team-values-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+}
+
+.team-value-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.team-value-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--primary);
 }
 
 .team-value-title {
-  margin: 0 0 8px;
+  margin: 0 0 4px;
   font-size: 1.05rem;
   font-weight: 650;
   color: var(--text-primary);
@@ -518,60 +588,56 @@
   color: var(--text-secondary);
 }
 
-.team-tech-block {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 22px 24px;
-  border-radius: 16px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
+/* SECTION G — TECHNOLOGY SIGNATURE STRIP */
+.team-tech {
+  gap: 14px;
+  padding: 28px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 
 .team-tech-label {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--text-secondary);
 }
 
-.team-tech-list {
+.team-tech-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px 28px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.team-tech-item {
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 0.84rem;
-  font-weight: 600;
-  background: var(--bg-soft);
+.team-tech-name {
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
   color: var(--text-primary);
-  border: 1px solid var(--border);
 }
 
-/* SECTION G — CLOSING BRAND SECTION */
+/* SECTION H — FINAL BRAND EXPERIENCE */
 .team-closing {
   position: relative;
   overflow: hidden;
-  border-radius: 20px;
-  padding: 52px 44px;
-  background: linear-gradient(135deg, #1a1233 0%, #2a1d54 60%, #3b2778 100%);
+  border-radius: 24px;
+  padding: 60px 52px;
+  background: linear-gradient(135deg, #17102c 0%, #271a50 60%, #3a2676 100%);
   color: #ffffff;
-  border: 1px solid rgba(167, 139, 250, 0.22);
 }
 
 .team-closing-ambient {
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    circle at 78% 30%,
-    rgba(139, 92, 246, 0.3),
-    transparent 50%
+    circle at 80% 28%,
+    rgba(139, 92, 246, 0.32),
+    transparent 52%
   );
   pointer-events: none;
 }
@@ -582,24 +648,33 @@
   max-width: 60ch;
 }
 
+.team-closing-eyebrow {
+  margin: 0 0 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #c4b5fd;
+}
+
 .team-closing-title {
   margin: 0 0 14px;
-  font-size: clamp(1.75rem, 3vw, 2.45rem);
+  font-size: clamp(2rem, 3.6vw, 3rem);
   font-weight: 700;
-  line-height: 1.18;
-  letter-spacing: -0.02em;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
 }
 
 .team-closing-desc {
   margin: 0 0 8px;
-  font-size: 1.02rem;
+  font-size: 1.04rem;
   color: #ddd6fe;
 }
 
 .team-closing-tagline {
-  margin: 0 0 24px;
+  margin: 0 0 28px;
   font-size: 0.88rem;
   font-weight: 500;
+  letter-spacing: 0.04em;
   color: #a78bfa;
 }
 
@@ -611,54 +686,78 @@
 
 /* RESPONSIVE */
 @media (max-width: 1023px) {
+  .team-page {
+    gap: 64px;
+  }
+
   .team-hero-inner,
-  .team-story-grid {
+  .team-story-layout,
+  .team-values-layout {
     grid-template-columns: 1fr;
+    gap: 32px;
   }
 
   .team-members-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .team-journey-grid {
+  .team-journey-row {
     grid-template-columns: 1fr;
-  }
-
-  .team-journey-connector {
-    display: none;
+    gap: 14px;
   }
 }
 
 @media (max-width: 639px) {
   .team-page {
-    gap: 40px;
+    gap: 48px;
   }
 
   .team-hero,
   .team-closing {
-    padding: 32px 22px;
-    border-radius: 16px;
+    padding: 36px 22px;
+    border-radius: 18px;
   }
 
-  .team-story-grid {
-    padding: 24px 20px;
-  }
-
-  .team-numbers-grid,
-  .team-members-grid,
-  .team-values-grid {
+  .team-numbers-strip {
     grid-template-columns: 1fr;
+  }
+
+  .team-number-item {
+    padding: 20px 8px;
+  }
+
+  .team-number-item + .team-number-item {
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .team-members-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .team-portrait {
+    width: 76px;
+    height: 76px;
+    border-radius: 14px;
+    font-size: 1.15rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .team-btn,
-  .team-member-card,
-  .team-member-spotlight {
+  .team-btn-icon,
+  .team-link-arrow,
+  .team-profile,
+  .team-profile-accent,
+  .team-profile-spotlight,
+  .team-portrait img {
     transition: none;
   }
 
-  .team-member-card:hover {
+  .team-profile:hover,
+  .team-btn:hover .team-btn-icon,
+  .team-profile:hover .team-portrait img {
     transform: none;
   }
 }

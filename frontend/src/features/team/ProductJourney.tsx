@@ -1,9 +1,20 @@
-import { ArrowRight } from "lucide-react"
+import { ArrowRight, BookOpen, BrainCircuit, CalendarDays } from "lucide-react"
 import { PRODUCT_PILLARS } from "./teamData"
 
 type ProductJourneyProps = {
   onNavigatePlanner: () => void
   onNavigateStudy: (area: "assessment" | "learning") => void
+}
+
+function PillarIcon({
+  target,
+}: {
+  target: "planner" | "assessment" | "learning"
+}) {
+  if (target === "planner") return <CalendarDays size={20} aria-hidden="true" />
+  if (target === "assessment")
+    return <BrainCircuit size={20} aria-hidden="true" />
+  return <BookOpen size={20} aria-hidden="true" />
 }
 
 export default function ProductJourney({
@@ -22,48 +33,47 @@ export default function ProductJourney({
       data-reveal-section
     >
       <div className="team-section-header">
-        <p className="team-section-eyebrow">PRODUCT JOURNEY</p>
+        <p className="team-section-eyebrow">CONNECTED LEARNING JOURNEY</p>
         <h2 id="team-journey-heading" className="team-section-title">
           Ba tính năng. Một hành trình học tập.
         </h2>
       </div>
 
-      <div className="team-journey-wrap">
-        <svg
-          className="team-journey-connector"
-          viewBox="0 0 900 24"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            data-journey-line
-            d="M 150 12 L 450 12 L 750 12"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeDasharray="6 6"
-          />
-          <circle data-journey-dot cx="150" cy="12" r="4" fill="currentColor" />
-          <circle data-journey-dot cx="450" cy="12" r="4" fill="currentColor" />
-          <circle data-journey-dot cx="750" cy="12" r="4" fill="currentColor" />
-        </svg>
+      <div className="team-journey-flow">
+        {PRODUCT_PILLARS.map((pillar, index) => (
+          <article
+            key={pillar.step}
+            className={`team-journey-row team-journey-${pillar.target}`}
+          >
+            <div className="team-journey-index" aria-hidden="true">
+              <span className="team-journey-num">0{index + 1}</span>
+              <span className="team-journey-glyph">
+                <PillarIcon target={pillar.target} />
+              </span>
+            </div>
 
-        <div className="team-journey-grid">
-          {PRODUCT_PILLARS.map((pillar) => (
-            <article key={pillar.step} className="team-journey-card">
+            <div className="team-journey-content">
               <p className="team-journey-step">{pillar.step}</p>
               <h3 className="team-journey-title">{pillar.title}</h3>
               <p className="team-journey-desc">{pillar.description}</p>
+            </div>
+
+            <div className="team-journey-action">
               <button
                 type="button"
                 className="team-journey-cta"
                 onClick={() => handleSelect(pillar.target)}
               >
                 <span>{pillar.ctaLabel}</span>
-                <ArrowRight size={15} aria-hidden="true" />
+                <ArrowRight
+                  size={15}
+                  className="team-link-arrow"
+                  aria-hidden="true"
+                />
               </button>
-            </article>
-          ))}
-        </div>
+            </div>
+          </article>
+        ))}
       </div>
     </section>
   )

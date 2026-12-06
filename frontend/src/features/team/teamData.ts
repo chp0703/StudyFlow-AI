@@ -32,7 +32,13 @@ export const TEAM_MEMBERS: TeamMember[] = [
     githubUrl: "https://github.com/kentlatoi",
     githubHandle: "kentlatoi",
     bio: "Phát triển và hoàn thiện trải nghiệm giao diện trên cả ba tính năng cốt lõi của StudyFlow AI. Tham gia xây dựng hệ thống thông báo, cài đặt cá nhân, quản lý công việc và giao diện nhận diện thương hiệu; đồng thời thực hiện kiểm thử chức năng, kiểm thử tích hợp và đánh giá trải nghiệm người dùng nhằm nâng cao chất lượng sản phẩm.",
-    skills: ["Frontend", "UI/UX", "Notifications", "Settings", "Quality Assurance"],
+    skills: [
+      "Frontend",
+      "UI/UX",
+      "Notifications",
+      "Settings",
+      "Quality Assurance",
+    ],
     portraitPath: "/team/nguyen-tran-minh-khang.webp",
   },
   {

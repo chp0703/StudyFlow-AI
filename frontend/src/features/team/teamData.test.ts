@@ -67,3 +67,16 @@ test("parseSavedPage restores Team and falls back safely", () => {
   assert.equal(parseSavedPage("Unknown"), "Assistant")
   assert.equal(parseSavedPage(null), "Assistant")
 })
+
+import { resolveMemberPortrait } from "./teamPortraits.ts"
+
+test("resolveMemberPortrait activates only when asset exists in manifest", () => {
+  const manifest = {
+    "/public/team/chau-hoa-phat.webp": "/team/chau-hoa-phat.webp",
+  }
+  assert.equal(
+    resolveMemberPortrait("chau-hoa-phat", manifest),
+    "/team/chau-hoa-phat.webp",
+  )
+  assert.equal(resolveMemberPortrait("nguyen-tran-minh-khang", manifest), null)
+})

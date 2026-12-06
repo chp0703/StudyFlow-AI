@@ -431,3 +431,19 @@
 **Ghi chú**
 - Kiểm thử trình duyệt tự động (Chrome DevTools) bị chặn bởi quyền macOS (`EPERM` khi đọc `DevToolsActivePort`), nên chưa chụp được ảnh màn hình Desktop/Mobile và chưa kiểm tra trực tiếp trên trình duyệt; dev server đang chạy tại `http://localhost:5173/` để kiểm tra thủ công.
 - Chưa có ảnh chân dung thật trong `frontend/public/team/*.webp`; hiện dùng avatar chữ cái đầu dự phòng và giữ sẵn đường dẫn `/team/<slug>.webp` để bật khi có ảnh được duyệt.
+
+## 2026-12-06 — Nâng cấp giao diện Đội ngũ & Nhận diện thương hiệu V2.0
+
+**Mục tiêu:** Loại bỏ bố cục dạng thẻ chữ nhật lặp lại của V1, chuyển trang **Đội ngũ** sang bố cục editorial giàu bản sắc StudyFlow AI với hệ thống ảnh chân dung tự động và chuyển động GSAP tinh gọn.
+
+**Đã làm**
+- Thiết kế lại toàn bộ bố cục editorial trong `frontend/src/pages/Team.tsx` và `frontend/src/styles/team.css`: loại bỏ 3 thẻ số liệu, khung bao Our Story, 3 thẻ Product Journey, 4 thẻ Values và khung Technology; thay bằng dải số liệu typographic, trích dẫn tuyên ngôn, các hàng hành trình `PLAN → ASSESS → LEARN`, bố cục 2 cột cho Values và dải công nghệ tối giản.
+- Nâng cấp `frontend/src/features/team/TeamHero.tsx` với lưới nền tinh tế, quỹ đạo orbital, đường cong *Flow of Knowledge* 6 điểm sáng và xung ánh sáng di chuyển.
+- Xây dựng hệ thống nhận diện ảnh chân dung tự động qua `import.meta.glob` trong `frontend/src/features/team/teamPortraits.ts` và `frontend/src/features/team/TeamMemberCard.tsx` (kèm `frontend/public/team/.gitkeep`), tự động kích hoạt khi có file `.webp` hợp lệ và fallback về chữ cái đầu nếu thiếu hoặc lỗi.
+- Cập nhật `frontend/src/features/team/useTeamAnimations.ts` với hiệu ứng mở mặt nạ ảnh chân dung, xung ánh sáng trên SVG và tạm dừng khi tab ẩn.
+- Bổ sung unit test cho `resolveMemberPortrait` trong `frontend/src/features/team/teamData.test.ts`.
+
+**Kết quả:** Nhánh `feat/team-brand-experience`; `npm run format`, `npx tsc --noEmit`, `npm run build` đều đạt; `node --test` đạt 208/208 test; `git diff --check` sạch.
+
+**Ghi chú**
+- Kiểm thử trình duyệt tự động vẫn bị chặn bởi quyền macOS (`EPERM` trên `DevToolsActivePort`); dev server đang chạy tại `http://localhost:5173/` để kiểm tra trực quan.
