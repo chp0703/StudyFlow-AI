@@ -116,7 +116,7 @@ export function createApiClient(options: ClientOptions) {
       Authorization: `Bearer ${token}`,
     }
 
-    if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+    if (method === "POST" || method === "PUT" || method === "DELETE") {
       headers["Content-Type"] = "application/json"
 
       headers["Idempotency-Key"] = opts.idempotencyKey ?? crypto.randomUUID()
@@ -162,7 +162,7 @@ export function createApiClient(options: ClientOptions) {
   }
 
   async function request<T>(
-    method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
+    method: "GET" | "POST" | "PUT" | "DELETE",
 
     path: string,
 

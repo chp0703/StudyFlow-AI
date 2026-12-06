@@ -2,12 +2,10 @@ import type { ApiClient } from "./client.ts"
 
 import type {
   ActionReference,
-  ApiBlock,
   ApiLearningMaterial,
   LearningMaterialPage,
   CandidateReviewPatch,
   ApiTask,
-  ApiTaskPatch,
   ApiTimeWindow,
   AssessmentMaterialDetailData,
   DailyLearningMaterial,
@@ -68,12 +66,6 @@ export function createEndpoints(client: ApiClient) {
 
   return {
     listTasks: () => allPages<ApiTask>("/v1/tasks", {}),
-
-    updateTask: (taskId: string, expectedVersion: number, patch: ApiTaskPatch, key?: string) =>
-      client.request<Read<{ task: ApiTask; schedule_revision: number; schedule_conflicts: ApiBlock[]; replayed: boolean }>>(
-        "PATCH", `/v1/tasks/${encodeURIComponent(taskId)}`,
-        { body: { expected_version: expectedVersion, patch }, idempotencyKey: key },
-      ),
 
     deleteTask: (taskId: string, key?: string) =>
       client.request<Read<{ task_id: string; deleted: boolean; task: ApiTask }>>(
