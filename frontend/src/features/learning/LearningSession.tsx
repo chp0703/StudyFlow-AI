@@ -26,6 +26,8 @@ import Button from "../../components/ui/Button"
 
 import Card from "../../components/ui/Card"
 
+import { useToastNotice } from "../../utils/useToastNotice"
+
 import CitationChip from "./CitationChip"
 
 import {
@@ -89,6 +91,8 @@ export default function LearningSession({
   initialGoal,
 
   onActiveSessionChange,
+
+  notify,
 }: {
   userId: string
 
@@ -103,6 +107,8 @@ export default function LearningSession({
   initialGoal: string
 
   onActiveSessionChange?: (materialIds: string[] | null) => void
+
+  notify?: (message: string) => void
 }) {
   const [goal, setGoal] = useState(initialGoal)
 
@@ -121,6 +127,8 @@ export default function LearningSession({
   const [error, setError] = useState("")
 
   const [notice, setNotice] = useState("")
+
+  useToastNotice(notice, setNotice, notify)
 
   const [expired, setExpired] = useState(false)
 
