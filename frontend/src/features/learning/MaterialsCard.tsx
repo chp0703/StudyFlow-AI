@@ -20,6 +20,8 @@ import Card from "../../components/ui/Card"
 
 import Modal from "../../components/ui/Modal"
 
+import { syncedSelection } from "./materialSelection"
+
 import { useToastNotice } from "../../utils/useToastNotice"
 
 import {
@@ -114,28 +116,10 @@ export default function MaterialsCard({
   }, [refreshSignal])
 
   useEffect(() => {
-    if (activeMaterialIds !== undefined && activeMaterialIds !== null) {
-      const synced = activeMaterialIds.filter((id) =>
-        materials.some(
-          (material) =>
-            material.material_id === id && material.status === "READY",
-        ),
-      )
-
-      setSelected(synced)
-
-      return
-    }
-
-    const valid = selected.filter((id) =>
-      materials.some(
-        (material) =>
-          material.material_id === id && material.status === "READY",
-      ),
+    setSelected((current) =>
+      syncedSelection(current, activeMaterialIds, materials),
     )
-
-    if (valid.length !== selected.length) setSelected(valid)
-  }, [activeMaterialIds, materials, selected])
+  }, [activeMaterialIds, materials])
 
   useEffect(() => {
     onSelectionChange(
@@ -407,6 +391,7 @@ export default function MaterialsCard({
                 return (
                   <li key={material.material_id}>
                     <label
+                      title={material.filename}
                       className={
                         material.status !== "READY" || selectionLocked
                           ? "is-disabled"
@@ -425,9 +410,7 @@ export default function MaterialsCard({
                         <FileText size={17} aria-hidden="true" />
                       </span>
                       <span className="learning-file-copy">
-                        <strong title={material.filename}>
-                          {material.filename}
-                        </strong>
+                        <strong>{material.filename}</strong>
                         <span>
                           {formatBytes(material.byte_size)}
                           {material.page_count
@@ -477,8 +460,8 @@ export default function MaterialsCard({
               </span>
               <strong>Thêm tài liệu để bắt đầu</strong>
               <span>
-                PDF, TXT hoặc Markdown tối đa 50 MiB, 100 trang và 200.000 ký tự. Tài liệu phải ở
-                trạng thái sẵn sàng mới có thể chọn.
+                PDF, TXT hoặc Markdown tối đa 50 MiB, 100 trang và 200.000 ký
+                tự. Tài liệu phải ở trạng thái sẵn sàng mới có thể chọn.
               </span>
               <Button
                 className="secondary"
@@ -507,6 +490,7 @@ export default function MaterialsCard({
           title="Xoá tài liệu?"
           close={() => {
             setDeleteError("")
+
             setDeleteTarget(null)
           }}
         >
@@ -526,6 +510,7 @@ export default function MaterialsCard({
                 disabled={Boolean(busy)}
                 onClick={() => {
                   setDeleteError("")
+
                   setDeleteTarget(null)
                 }}
               >

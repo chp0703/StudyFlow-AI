@@ -45,9 +45,14 @@ import {
 
 import LearningMessageContent from "./LearningMessageContent"
 
+import SavedOutcomes from "./SavedOutcomes"
+
 import {
+  addSavedOutcome,
   clearSummaryKey,
+  loadSavedOutcomes,
   loadSummaryKey,
+  type SavedLearningOutcome,
   saveSummaryKey,
   clearLearningSessionId,
   loadLearningSessionId,
@@ -131,6 +136,10 @@ export default function LearningSession({
 
   const [summaryError, setSummaryError] = useState("")
 
+  const [savedOutcomes, setSavedOutcomes] = useState<SavedLearningOutcome[]>(
+    [],
+  )
+
   const createKey = useRef("")
 
   const turnAttempt = useRef<TurnAttempt | null>(null)
@@ -151,6 +160,12 @@ export default function LearningSession({
 
     [materials],
   )
+
+  useEffect(() => {
+    try {
+      setSavedOutcomes(loadSavedOutcomes(localStorage, userId))
+    } catch {}
+  }, [userId])
 
   useEffect(() => {
     setGoal(initialGoal)
@@ -199,37 +214,45 @@ export default function LearningSession({
 
   async function restorePendingSummary(target: Session) {
     const key = loadSummaryKey(localStorage, userId, target.session_id)
+
     if (key) {
       summaryKey.current = key
+
       try {
         const result = await api.prepareLearningSummary(target.session_id, key)
+
         setSummary(result)
+
         setSession(result.session)
+
         summaryKey.current = ""
+
         return result
       } catch {}
     }
 
     const pending = await api
+
       .getConversationPending(target.conversation_id)
+
       .catch(() => null)
-    const presentation = (
-      pending?.result?.data as
-        | {
-            presentation?: {
-              pending_action?: {
-                draft_arguments?: {
-                  summary?: unknown
-                  topics?: unknown
-                  duration_minutes?: unknown
-                }
-              }
-            }
+
+    const presentation = (pending?.result?.data as {
+      presentation?: {
+        pending_action?: {
+          draft_arguments?: {
+            summary?: unknown
+
+            topics?: unknown
+
+            duration_minutes?: unknown
           }
-        | null
-        | undefined
-    )?.presentation
+        }
+      }
+    } | null | undefined)?.presentation
+
     const draftArgs = presentation?.pending_action?.draft_arguments
+
     if (
       pending?.action_reference &&
       draftArgs &&
@@ -239,19 +262,27 @@ export default function LearningSession({
     ) {
       const rebuilt: DailyLearningSummaryData = {
         operation: "save_session_outcome",
+
         session: target,
+
         draft: {
           summary: draftArgs.summary,
+
           topics: draftArgs.topics.filter(
             (item): item is string => typeof item === "string",
           ),
+
           duration_minutes: draftArgs.duration_minutes,
         },
+
         action_reference: pending.action_reference,
       }
+
       setSummary(rebuilt)
+
       return rebuilt
     }
+
     return null
   }
 
@@ -275,11 +306,15 @@ export default function LearningSession({
         try {
           const activeSessions = await api.listLearningSessions(
             ["ACTIVE", "SUMMARY_PENDING"],
+
             1,
           )
+
           const latest = activeSessions[0]
+
           if (latest && new Date(latest.expires_at).getTime() > Date.now()) {
             sessionId = latest.session_id
+
             try {
               saveLearningSessionId(localStorage, userId, sessionId)
             } catch {}
@@ -459,6 +494,7 @@ export default function LearningSession({
 
       if (attempt.kind === "ASK") {
         setInput("")
+
         setHint(resetHintState())
       }
 
@@ -513,8 +549,11 @@ export default function LearningSession({
     try {
       saveSummaryKey(
         localStorage,
+
         userId,
+
         session.session_id,
+
         summaryKey.current,
       )
     } catch {}
@@ -592,7 +631,27 @@ export default function LearningSession({
           current ? { ...current, status: "CLOSED" } : current,
         )
 
-        setNotice("Kết quả phiên học đã được lưu sau xác nhận của bạn.")
+        setNotice(
+          "Kết quả phiên học đã được lưu. Xem lại ở mục “Kết quả phiên đã lưu”.",
+        )
+
+        try {
+          setSavedOutcomes(
+            addSavedOutcome(localStorage, userId, {
+              session_id: summary.session.session_id,
+
+              goal: summary.session.goal,
+
+              summary: summary.draft.summary,
+
+              topics: summary.draft.topics,
+
+              duration_minutes: summary.draft.duration_minutes,
+
+              saved_at: new Date().toISOString(),
+            }),
+          )
+        } catch {}
 
         try {
           clearLearningSessionId(localStorage, userId)
@@ -896,6 +955,8 @@ export default function LearningSession({
             )}
           </>
         )}
+        {(!session || session.status === "CLOSED") &&
+          savedOutcomes.length > 0 && <SavedOutcomes items={savedOutcomes} />}
         {(error || notice) && (
           <div
             className={`learning-session-message ${
