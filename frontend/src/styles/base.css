@@ -1,5 +1,6 @@
 @layer base {
-  html { scroll-padding-top: 100px; }
+  /* No rubber-band overscroll: it drags the sticky header over the fixed sidebar and shows white bands. */
+  html { scroll-padding-top: 100px; overscroll-behavior-y: none; }
   body {
     font-family: Inter, sans-serif;
     color: var(--color-ink);

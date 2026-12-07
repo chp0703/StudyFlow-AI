@@ -34,6 +34,8 @@ export default function Study({
   onRetryScheduling,
 
   onAreaChange,
+
+  notify,
 }: {
   userId: string
 
@@ -52,6 +54,8 @@ export default function Study({
   onRetryScheduling?: () => void
 
   onAreaChange?: (area: StudyArea) => void
+
+  notify?: (message: string) => void
 }) {
   const [internalArea, setInternalArea] = useState<StudyArea>(() => {
     if (plannerBlockId) return "learning"
@@ -94,6 +98,7 @@ export default function Study({
           <div className="study-container study-assessment-container">
             <AssessmentWorkspace
               key={userId}
+              notify={notify}
               userId={userId}
               revisionScheduling={revisionScheduling}
               onRevisionTaskConfirmed={onRevisionTaskConfirmed}
@@ -120,6 +125,7 @@ export default function Study({
         {apiEnabled ? (
           <DailyLearningWorkspace
             key={userId}
+            notify={notify}
             userId={userId}
             isActive={area === "learning"}
             plannerBlockId={plannerBlockId ?? null}
