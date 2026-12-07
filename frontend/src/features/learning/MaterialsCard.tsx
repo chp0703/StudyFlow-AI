@@ -20,6 +20,8 @@ import Card from "../../components/ui/Card"
 
 import Modal from "../../components/ui/Modal"
 
+import { useToastNotice } from "../../utils/useToastNotice"
+
 import {
   INDEXING_NOTICE,
   MAX_SELECTED_MATERIALS,
@@ -50,6 +52,8 @@ export default function MaterialsCard({
   refreshSignal,
 
   onMaterialsMutated,
+
+  notify,
 }: {
   activeMaterialIds?: string[] | null
 
@@ -60,6 +64,8 @@ export default function MaterialsCard({
   refreshSignal?: number
 
   onMaterialsMutated?: () => void
+
+  notify?: (message: string) => void
 }) {
   const [materials, setMaterials] = useState<DailyLearningMaterial[]>([])
 
@@ -74,6 +80,9 @@ export default function MaterialsCard({
   const [deleteError, setDeleteError] = useState("")
 
   const [notice, setNotice] = useState("")
+
+  // The indexing message is progress, not a result: it stays until indexing finishes.
+  useToastNotice(notice, setNotice, notify, notice === INDEXING_NOTICE)
 
   const [deleteTarget, setDeleteTarget] =
     useState<DailyLearningMaterial | null>(null)
