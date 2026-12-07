@@ -13134,7 +13134,7 @@
             {
               "type": "integer",
               "minimum": 1,
-              "maximum": 50
+              "maximum": 100
             },
             {
               "type": "null"
@@ -13199,7 +13199,7 @@
               "page_count": {
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 50
+                "maximum": 100
               }
             }
           }
@@ -13270,12 +13270,12 @@
         "page_start": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 50
+          "maximum": 100
         },
         "page_end": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 50
+          "maximum": 100
         },
         "text": {
           "type": "string",
@@ -13324,7 +13324,7 @@
         "page": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 50
+          "maximum": 100
         },
         "material_deleted": {
           "type": "boolean"
@@ -14632,7 +14632,7 @@
         "page_count": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 50
+          "maximum": 100
         },
         "char_count": {
           "type": "integer",
@@ -14647,7 +14647,7 @@
               "page": {
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 50
+                "maximum": 100
               },
               "chunk_index": {
                 "type": "integer",
@@ -14679,7 +14679,7 @@
               "page": {
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 50
+                "maximum": 100
               },
               "chunk_index": {
                 "type": "integer",
@@ -15401,7 +15401,7 @@
         "page": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 50
+          "maximum": 100
         },
         "ordinal": {
           "type": "integer",
@@ -15521,7 +15521,7 @@
         "page": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 50
+          "maximum": 100
         }
       },
       "required": [

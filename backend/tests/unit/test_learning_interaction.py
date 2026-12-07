@@ -138,6 +138,30 @@ class TestGroundingAndCitationNormalization(unittest.TestCase):
         self.assertEqual(result.citations, [])
         self.assertEqual(result.content, UNSUPPORTED_ANSWER)
 
+    def test_normalize_accepts_citations_up_to_page_100_and_drops_page_101(self):
+        chunk_p75 = "d3220000-0000-4000-8000-000000000275"
+        chunk_p100 = "d3220000-0000-4000-8000-000000000300"
+        chunk_p101 = "d3220000-0000-4000-8000-000000000301"
+        chunks = [
+            {"chunk_id": chunk_p75, "material_id": MAT_1, "page": 75, "ordinal": 75, "text": "Nội dung trang 75.", "cosine_similarity": 0.9},
+            {"chunk_id": chunk_p100, "material_id": MAT_1, "page": 100, "ordinal": 100, "text": "Nội dung trang 100.", "cosine_similarity": 0.88},
+            {"chunk_id": chunk_p101, "material_id": MAT_1, "page": 101, "ordinal": 101, "text": "Nội dung vượt trần.", "cosine_similarity": 0.85},
+        ]
+        raw = {
+            "answer": "Khái niệm nằm ở trang 75 và trang 100.",
+            "citation_ids": [chunk_p75, chunk_p100, chunk_p101],
+            "supported": True,
+        }
+        result = normalize_learning_answer(raw, chunks, model="deepseek-chat", prompt_version=PROMPT_VERSION_ASK)
+        self.assertTrue(result.supported)
+        self.assertEqual(
+            result.citations,
+            [
+                {"chunk_id": chunk_p75, "material_id": MAT_1, "page": 75},
+                {"chunk_id": chunk_p100, "material_id": MAT_1, "page": 100},
+            ],
+        )
+
 
 class TestSessionContextAndPromptDelimiters(unittest.TestCase):
     def test_session_context_keeps_recent_and_summarizes_older_turns(self):
