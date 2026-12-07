@@ -10,6 +10,8 @@ from uuid import UUID
 
 import httpx
 
+from .indexing import MAX_PAGES
+
 UNSUPPORTED_ANSWER = "Tài liệu hiện có không đủ căn cứ để trả lời câu này"
 PROMPT_VERSION_ASK = "f3-ask-v2"
 PROMPT_VERSION_HINT = "f3-hint-v2"
@@ -279,7 +281,7 @@ def normalize_learning_answer(
             page = int(chunk["page"])
         except (KeyError, ValueError, TypeError):
             continue
-        if 1 <= page <= 50:
+        if 1 <= page <= MAX_PAGES:
             chunk_map[cid] = {"chunk_id": cid, "material_id": mid, "page": page}
 
     raw_supported = raw.get("supported")
