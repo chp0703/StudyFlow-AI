@@ -27,6 +27,7 @@ NEW_HELPERS = {
     "get_workflow_continuation": (True, False, None),
     "initialize_workflow_continuation": (False, True, "WorkflowContinuationRecord"),
     "checkpoint_workflow_continuation": (False, True, "WorkflowContinuationRecord"),
+    "update_task": (False, True, "UpdateTaskData"),
     "delete_task": (False, True, "DeleteTaskData"),
 }
 OLD_HELPERS = {
@@ -43,7 +44,7 @@ PUBLIC_OPERATIONS = {
 PUBLIC_ENDPOINTS = {
     ("post", "/v1/messages"), ("post", "/v1/actions"),
     ("post", "/v1/actions/{action_id}/review"), ("post", "/v1/decisions"),
-    ("get", "/v1/tasks"), ("delete", "/v1/tasks/{task_id}"),
+    ("get", "/v1/tasks"), ("patch", "/v1/tasks/{task_id}"), ("delete", "/v1/tasks/{task_id}"),
     ("get", "/v1/time-windows"),
     ("get", "/v1/preferences"), ("get", "/v1/plans"),
     ("get", "/v1/conversations/{conversation_id}/pending"),
@@ -102,6 +103,7 @@ class ApprovedAddendumAcceptance(unittest.TestCase):
                 "receipt_binding": binding,
             },
             "checkpoint_workflow_continuation": read(FIXTURES / "checkpoint_wait_valid.json"),
+            "update_task": {"task_id": CONVERSATION, "expected_version": 1, "patch": {"status": "COMPLETED"}, "fingerprint": "0" * 64},
             "delete_task": {"task_id": CONVERSATION, "fingerprint": "0" * 64},
         }
 
@@ -111,7 +113,7 @@ class ApprovedAddendumAcceptance(unittest.TestCase):
         if name in {"initialize_workflow_continuation", "checkpoint_workflow_continuation"}:
             request["execution_context"]["conversation_id"] = CONVERSATION
             request["execution_context"]["idempotency_key"] = "sol-addendum-0001"
-        elif name == "delete_task":
+        elif name in {"update_task", "delete_task"}:
             request["execution_context"]["idempotency_key"] = "sol-addendum-0001"
         if NEW_HELPERS[name][1]:
             # Chữ ký chỉ phục vụ kiểm tra cấu trúc, không bao giờ gửi tới dịch vụ thật.
@@ -126,16 +128,17 @@ class ApprovedAddendumAcceptance(unittest.TestCase):
         self.assertEqual(self.data["schema_version"], "1.1")
         self.assertEqual(self.schema["$id"], "urn:studyflow:f1:1.1:integration:1.0.1")
 
-    def test_exact_six_internal_additions_and_security_flags(self):
+    def test_exact_internal_additions_and_security_flags(self):
         self.assertEqual(set(self.internal), OLD_HELPERS | set(NEW_HELPERS))
-        self.assertEqual(len(self.service["internal_interfaces"]), 19, "Duplicate or missing internal routine")
+        self.assertEqual(len(self.service["internal_interfaces"]), 20, "Duplicate or missing internal routine")
         for name, (read_only, signed, data_schema) in NEW_HELPERS.items():
             with self.subTest(rpc=name):
                 entry = self.helper(name)
                 self.assertIs(entry["read_only"], read_only)
                 self.assertIs(entry["attestation_required"], signed)
                 self.assertIs(entry["llm_callable"], False)
-                expected_result = "DeleteTaskResult" if name == "delete_task" else f"{name}InternalResult"
+                expected_result = ({"delete_task": "DeleteTaskResult", "update_task": "UpdateTaskResult"}.get(name)
+                                   or f"{name}InternalResult")
                 self.assertEqual(entry["result_schema"], expected_result)
                 self.definition(entry["arguments_schema"])
                 self.definition(entry["result_schema"])

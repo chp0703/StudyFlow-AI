@@ -349,7 +349,7 @@ export default function AssessmentWorkspace({
     try {
       const list = await api.listLearningMaterials()
       setSharedMaterials(list)
-      // Reset only if the library listed it before: >50-page materials never appear there.
+      // Reset only if the library listed it before: >100-page materials never appear there.
       const id = materialIdRef.current
       const ids = new Set(list.map((item) => item.material_id))
       const vanished = id && seenSharedIds.current.has(id) && !ids.has(id)

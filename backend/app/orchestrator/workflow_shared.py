@@ -43,6 +43,14 @@ DONE_TEXT = {"confirm_task": "Đã lưu công việc.",
              "verify_question_drafts": "Đã xác nhận bộ câu hỏi.", "decide_revision_recommendation": "Đã áp dụng đề xuất ôn tập.",
              "decide_learning_session_outcome": "Đã lưu kết quả phiên học."}
 AWAITING = ("AWAITING_CLARIFICATION", "AWAITING_CONFIRMATION", "AWAITING_APPROVAL")
+MAX_DEADLINE_DAYS = 365  # hạn hoàn thành tối đa, tính từ ngày lập lịch
+MAX_PLAN_DAYS = 90  # khoảng xếp lịch tối đa, tính từ ngày lập lịch
+
+
+def day_limit(now: datetime, days: int) -> datetime:
+    """Mốc loại trừ: hết ngày thứ `days` kể từ hôm nay theo giờ Việt Nam."""
+    zone = ZoneInfo(PRODUCT_TIMEZONE)
+    return datetime.combine(now.astimezone(zone).date() + timedelta(days=days + 1), time.min, zone)
 
 
 class Terminal(Exception):

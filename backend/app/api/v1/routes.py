@@ -144,6 +144,23 @@ class Api:
             ctx.request_id,
         )
 
+    async def update_task(self, request: Request, ctx: Ctx):
+        self._query(request, set(), error_status=400)
+        key = self._idempotency_key(request)
+        task_id = self._uuid_param(request, "task_id")
+        body = await self.read_json(request, invalid_object_status=400)
+        if set(body) != {"expected_version", "patch"}:
+            raise ApiError("INVALID_PARAMETER", "The request does not match the approved contract.")
+        base = {"task_id": task_id, "expected_version": body["expected_version"], "patch": body["patch"]}
+        args = {**base, "fingerprint": contract.sha256_hex(base)}
+        self.validated("UpdateTaskArguments", args)
+        return result_response(
+            await run_in_threadpool(self.rpc, ctx, "update_task", args, idempotency_key=key),
+            ctx.request_id,
+            schema="UpdateTaskResult",
+            write=True,
+        )
+
     async def get_time_windows(self, request: Request, ctx: Ctx):
         q = self._query(request, {"kind", "include_archived", "page_size", "cursor"})
         flag = q.get("include_archived", "false")
@@ -431,7 +448,8 @@ class Api:
     # ----------------------------------------------------------------- đăng ký endpoint
     def register(self, app: FastAPI) -> None:
         routes = [
-            ("GET", "/v1/tasks", self.get_tasks), ("DELETE", "/v1/tasks/{task_id}", self.delete_task),
+            ("GET", "/v1/tasks", self.get_tasks), ("PATCH", "/v1/tasks/{task_id}", self.update_task),
+            ("DELETE", "/v1/tasks/{task_id}", self.delete_task),
             ("GET", "/v1/time-windows", self.get_time_windows),
             ("GET", "/v1/preferences", self.get_preferences), ("GET", "/v1/plans", self.get_plans),
             ("GET", "/v1/notification-state", self.get_notification_state),

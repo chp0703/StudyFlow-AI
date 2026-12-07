@@ -337,6 +337,34 @@ class HttpContractAcceptance(unittest.TestCase):
         self.assertEqual(len(self.task_rpc_calls()), 1)
         self.assert_task_rpc(0, token, USER_A, {"query": "OOP tiếng Việt", "status_filter": ["TODO", "IN_PROGRESS"], "page_size": 100, "cursor": cursor})
 
+    def test_task_patch_is_validated_signed_and_versioned(self):
+        token = self.token()
+        task = fixture("search_tasks-result.json")["data"]["items"][0]
+        task.update(user_id=USER_A, version=3, title="Tên mới")
+
+        def update_response(request, envelope):
+            self.assert_signed_mutation(request, envelope, "update_task", token)
+            self.assertEqual(envelope["arguments"]["task_id"], task["task_id"])
+            self.assertEqual(envelope["arguments"]["expected_version"], 2)
+            self.assertEqual(envelope["arguments"]["patch"], {"title": "Tên mới"})
+            self.assertRegex(envelope["arguments"]["fingerprint"], r"^[0-9a-f]{64}$")
+            result = {"schema_version": "1.1", "request_id": envelope["request_id"], "outcome": "COMMITTED",
+                      "data": {"task": task, "schedule_revision": 4, "schedule_conflicts": [], "replayed": False},
+                      "error": None, "warnings": []}
+            validate_schema(result, "UpdateTaskResult")
+            return httpx.Response(200, json=result)
+
+        self.rpc_override = update_response
+        response = self.client.patch(f"/v1/tasks/{task['task_id']}", json={"expected_version": 2, "patch": {"title": "Tên mới"}},
+                                     headers=self.headers(token, **{"Idempotency-Key": IDEMPOTENCY_KEY}))
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["data"]["task"]["title"], "Tên mới")
+
+    def test_task_patch_rejects_unknown_fields_before_rpc(self):
+        response = self.client.patch(f"/v1/tasks/{CONVERSATION}", json={"expected_version": 1, "patch": {"owner_id": USER_B}},
+                                     headers=self.post_headers())
+        self.assert_error(response, 422, "INVALID_PARAMETER")
+
     def test_request_id_is_server_generated_and_unique(self):
         spoof = "client-chosen-trace-id"
         responses = [self.client.get("/v1/tasks", headers=self.headers(**{"X-Request-ID": spoof})) for _ in range(2)]
@@ -518,6 +546,22 @@ class HttpContractAcceptance(unittest.TestCase):
         self.assertEqual(response.headers.get("Access-Control-Allow-Origin"), ALLOWED_ORIGIN)
         allowed = {part.strip().lower() for part in response.headers["Access-Control-Allow-Headers"].split(",")}
         self.assertTrue({"authorization", "idempotency-key", "content-type"} <= allowed)
+        self.assertEqual(self.rpc_calls, [])
+
+    def test_cors_preflight_allows_task_patch_with_required_headers(self):
+        response = self.client.options(
+            "/v1/tasks/00000000-0000-4000-8000-000000000001",
+            headers={
+                "Origin": ALLOWED_ORIGIN,
+                "Access-Control-Request-Method": "PATCH",
+                "Access-Control-Request-Headers": "authorization,content-type,idempotency-key",
+            },
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.headers.get("Access-Control-Allow-Origin"), ALLOWED_ORIGIN)
+        self.assertIn("PATCH", response.headers["Access-Control-Allow-Methods"])
+        allowed = {part.strip().lower() for part in response.headers["Access-Control-Allow-Headers"].split(",")}
+        self.assertTrue({"authorization", "content-type", "idempotency-key"} <= allowed)
         self.assertEqual(self.rpc_calls, [])
 
     def test_cors_exposes_response_headers(self):
