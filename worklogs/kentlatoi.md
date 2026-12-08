@@ -545,3 +545,23 @@
 - Tinh chỉnh `.team-tech-chip` (`height: 46px`, `padding: 0 16px`, `border-radius: 10px`) và `.team-tech-logo` (`22px`, `object-fit: contain`) trong `frontend/src/styles/team.css`.
 
 **Kết quả:** `npx tsc --noEmit`, `npm run build` (330ms) và `node --test src/features/team/teamData.test.ts` (6/6) đều đạt; chưa commit/push để chờ kiểm tra trực quan tại `http://localhost:5173/`.
+
+## 2026-12-06 — Chuyển Technology Marquee sang chế độ chạy liên tục (Always-On)
+
+**Mục tiêu:** Đảm bảo thanh công nghệ luôn cuộn ngang liên tục khi mở trang Giới thiệu, không bị tạm dừng bởi tương tác con trỏ hay `prefers-reduced-motion: reduce`.
+
+**Đã làm**
+- Gỡ bỏ toàn bộ state `paused`, handler `onClick`/`onKeyDown`, `tabIndex`, `role="region"` và class `is-paused` trong `frontend/src/features/team/TechMarquee.tsx`.
+- Gỡ bỏ các rule `:hover`, `:focus-within`, `.is-paused` và bổ sung override cục bộ cho `.team-marquee-track.is-left` (`animation-play-state: running`) dưới `@media (prefers-reduced-motion: reduce)` trong `frontend/src/styles/team.css` (không ảnh hưởng các animation khác của ứng dụng).
+
+**Kết quả:** `npx tsc --noEmit`, `npm run build` (325ms) và `node --test src/features/team/teamData.test.ts` (6/6) đều đạt; chưa commit/push để chờ kiểm tra trực quan tại `http://localhost:5173/`.
+
+## 2026-12-08 — Gỡ bỏ phần Values & Engineering trên trang Giới thiệu
+
+**Mục tiêu:** Loại bỏ hoàn toàn phần `VALUES & ENGINEERING` khỏi trang Giới thiệu, giữ chuyển tiếp tự nhiên từ `Product Experience` sang `Technology Stack`.
+
+**Đã làm**
+- Xóa phần `06 — VALUES AND ENGINEERING`, `ValueIcon` và các import không còn dùng trong `frontend/src/pages/Team.tsx`.
+- Xóa `TEAM_VALUES` trong `frontend/src/features/team/teamData.ts` và các selector `.team-values-grid`, `.team-value-row`, `.team-value-icon`, `.team-value-title`, `.team-value-desc` trong `frontend/src/styles/team.css`.
+
+**Kết quả:** `npx tsc --noEmit`, `npm run build` (325ms) và `node --test src/features/team/teamData.test.ts` (6/6) đều đạt; chưa commit/push để chờ kiểm tra trực quan tại `http://localhost:5173/`.

@@ -120,33 +120,6 @@ export const PRODUCT_PILLARS = [
   },
 ] as const
 
-export const TEAM_VALUES = [
-  {
-    key: "human-centered",
-    title: "Human-centered",
-    description:
-      "Công nghệ phục vụ người học, không thay thế quyền quyết định của người học.",
-  },
-  {
-    key: "trustworthy-ai",
-    title: "Trustworthy AI",
-    description:
-      "Ưu tiên nguồn tài liệu, khả năng kiểm chứng và sự minh bạch trong kết quả.",
-  },
-  {
-    key: "engineering-care",
-    title: "Engineering with Care",
-    description:
-      "Chú trọng kiến trúc, chất lượng mã nguồn, tính ổn định và trải nghiệm sử dụng.",
-  },
-  {
-    key: "continuous-improvement",
-    title: "Continuous Improvement",
-    description:
-      "Không ngừng học hỏi, kiểm thử và cải tiến từ phản hồi thực tế.",
-  },
-] as const
-
 export type TechnologyItem = {
   name: string
   logoFile: string

@@ -1,36 +1,16 @@
 import { useRef } from "react"
-import {
-  Compass,
-  GitBranch,
-  HeartHandshake,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react"
+import { GitBranch } from "lucide-react"
 import ProductJourney from "../features/team/ProductJourney"
 import TechMarquee from "../features/team/TechMarquee"
 import TeamHero from "../features/team/TeamHero"
 import TeamMemberCard from "../features/team/TeamMemberCard"
-import {
-  REPOSITORY_URL,
-  TEAM_MEMBERS,
-  TEAM_VALUES,
-} from "../features/team/teamData"
+import { REPOSITORY_URL, TEAM_MEMBERS } from "../features/team/teamData"
 import { useTeamAnimations } from "../features/team/useTeamAnimations"
 
 type TeamPageProps = {
   onNavigateAssistant: () => void
   onNavigatePlanner: () => void
   onNavigateStudy: (area: "assessment" | "learning") => void
-}
-
-function ValueIcon({ valueKey }: { valueKey: string }) {
-  if (valueKey === "human-centered")
-    return <HeartHandshake size={18} aria-hidden="true" />
-  if (valueKey === "trustworthy-ai")
-    return <ShieldCheck size={18} aria-hidden="true" />
-  if (valueKey === "engineering-care")
-    return <Compass size={18} aria-hidden="true" />
-  return <Sparkles size={18} aria-hidden="true" />
 }
 
 export default function Team({
@@ -167,34 +147,6 @@ export default function Team({
           onNavigateStudy={onNavigateStudy}
         />
       </div>
-
-      {/* 06 — VALUES AND ENGINEERING */}
-      <section
-        className="team-section team-container team-values"
-        aria-labelledby="team-values-heading"
-        data-reveal-section
-      >
-        <div className="team-section-header">
-          <p className="team-section-eyebrow">VALUES &amp; ENGINEERING</p>
-          <h2 id="team-values-heading" className="team-section-title">
-            Cách chúng tôi xây dựng StudyFlow AI.
-          </h2>
-        </div>
-
-        <div className="team-values-grid">
-          {TEAM_VALUES.map((val) => (
-            <article key={val.key} className="team-value-row">
-              <div className="team-value-icon">
-                <ValueIcon valueKey={val.key} />
-              </div>
-              <div className="team-value-body">
-                <h3 className="team-value-title">{val.title}</h3>
-                <p className="team-value-desc">{val.description}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
 
       {/* 07 — TECHNOLOGY SIGNATURE */}
       <section

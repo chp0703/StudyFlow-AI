@@ -630,42 +630,6 @@
   text-decoration: underline;
 }
 
-/* 06 — VALUES AND ENGINEERING (2x2 GRID) */
-.team-values-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 36px;
-  border-top: 1px solid var(--team-border);
-}
-
-.team-value-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 20px 0;
-  border-bottom: 1px solid var(--team-border);
-}
-
-.team-value-icon {
-  flex-shrink: 0;
-  margin-top: 2px;
-  color: var(--team-accent);
-}
-
-.team-value-title {
-  margin: 0 0 4px;
-  font-size: 1.05rem;
-  font-weight: 650;
-  color: var(--text-primary);
-}
-
-.team-value-desc {
-  margin: 0;
-  font-size: 0.93rem;
-  line-height: 1.6;
-  color: var(--text-secondary);
-}
-
 /* 07 — TECHNOLOGY SIGNATURE */
 .team-tech {
   gap: 14px;
@@ -830,8 +794,7 @@
     border-radius: 18px;
   }
 
-  .team-members-grid,
-  .team-values-grid {
+  .team-members-grid {
     grid-template-columns: 1fr;
     gap: 24px;
   }
