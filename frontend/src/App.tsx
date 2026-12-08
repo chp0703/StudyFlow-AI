@@ -15,7 +15,6 @@ import {
   Settings,
   Sparkles,
   Users,
-  X,
 } from "lucide-react"
 
 import NotificationBell from "./features/notifications/NotificationBell"
@@ -1229,6 +1228,7 @@ export default function App() {
           className={page === "Study" ? "study-page-wrapper" : ""}
         >
           <Study
+            notify={setNotice}
             userId={session?.user.id ?? "demo"}
             area={studyArea}
             plannerBlockId={learningEntry?.blockId ?? null}
@@ -1319,16 +1319,6 @@ export default function App() {
               {noticeAction.label}
             </button>
           )}
-          <Button
-            className="icon-button"
-            aria-label="Đóng thông báo"
-            onClick={() => {
-              setNotice("")
-              setNoticeAction(null)
-            }}
-          >
-            <X aria-hidden="true" size={14} />
-          </Button>
         </div>
       )}
     </div>

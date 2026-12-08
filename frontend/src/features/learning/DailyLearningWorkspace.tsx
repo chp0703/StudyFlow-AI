@@ -20,6 +20,8 @@ export default function DailyLearningWorkspace({
   sharedMaterialsSignal,
 
   onSharedMaterialsChanged,
+
+  notify,
 }: {
   userId: string
 
@@ -32,6 +34,8 @@ export default function DailyLearningWorkspace({
   sharedMaterialsSignal?: number
 
   onSharedMaterialsChanged?: () => void
+
+  notify?: (message: string) => void
 }) {
   const [selected, setSelected] = useState<DailyLearningMaterial[]>([])
 
@@ -91,6 +95,7 @@ export default function DailyLearningWorkspace({
       <div className="daily-learning-workspace">
         <div className={mobileView !== "materials" ? "is-mobile-hidden" : ""}>
           <MaterialsCard
+            notify={notify}
             activeMaterialIds={activeMaterialIds}
             onSelectionChange={select}
             onMaterialsChange={updateMaterials}
@@ -100,6 +105,7 @@ export default function DailyLearningWorkspace({
         </div>
         <div className={mobileView !== "session" ? "is-mobile-hidden" : ""}>
           <LearningSession
+            notify={notify}
             userId={userId}
             isActive={isActive}
             selectedMaterials={selected}

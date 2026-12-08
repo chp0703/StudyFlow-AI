@@ -1,18 +1,30 @@
 import type { DailyLearningSummaryData } from "../../api/types"
+
 import Button from "../../components/ui/Button"
+
+import MathText from "../../components/ui/MathText"
+
 import Modal from "../../components/ui/Modal"
 
 export default function SessionSummaryModal({
   summary,
+
   busy,
+
   error,
+
   close,
+
   decide,
 }: {
   summary: DailyLearningSummaryData
+
   busy: boolean
+
   error: string
+
   close: () => void
+
   decide: (decision: "APPROVE" | "REJECT") => void
 }) {
   return (
@@ -21,15 +33,19 @@ export default function SessionSummaryModal({
         <span className="learning-draft-badge">Bản nháp – chưa lưu</span>
         <section>
           <h3>Nội dung tóm tắt</h3>
-          <p>{summary.draft.summary}</p>
+          <p>
+            <MathText text={summary.draft.summary} />
+          </p>
         </section>
         <dl>
           <div>
             <dt>Chủ đề đã học</dt>
             <dd>
-              {summary.draft.topics.length
-                ? summary.draft.topics.join(", ")
-                : "Chưa xác định"}
+              {summary.draft.topics.length ? (
+                <MathText text={summary.draft.topics.join(", ")} />
+              ) : (
+                "Chưa xác định"
+              )}
             </dd>
           </div>
           <div>
