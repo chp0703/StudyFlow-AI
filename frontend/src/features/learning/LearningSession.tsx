@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import {
   BookOpenCheck,
   CircleAlert,
-  Lightbulb,
   LoaderCircle,
   MessageSquareText,
   RotateCcw,
@@ -31,13 +30,6 @@ import { useToastNotice } from "../../utils/useToastNotice"
 import CitationChip from "./CitationChip"
 
 import {
-  applyServerHintLevel,
-  hintButtonLabel,
-  initialHintState,
-  resetHintState,
-} from "./hintState"
-
-import {
   learningError,
   mapLearningTurn,
   unsupportedTurnDetail,
@@ -62,9 +54,7 @@ import {
 import SessionSummaryModal from "./SessionSummaryModal"
 
 type TurnAttempt = {
-  kind: "ASK" | "HINT"
-
-  text?: string
+  text: string
 
   key: string
 }
@@ -119,8 +109,6 @@ export default function LearningSession({
   const [turns, setTurns] = useState<DailyLearningTurn[]>([])
 
   const [input, setInput] = useState("")
-
-  const [hint, setHint] = useState(initialHintState)
 
   const [busy, setBusy] = useState("")
 
@@ -355,17 +343,6 @@ export default function LearningSession({
 
       setGoal(data.session.goal)
 
-      // A newer ASK starts a fresh hint ladder, so only the latest assistant turn counts.
-
-      const last = [...data.turns]
-
-        .reverse()
-
-        .find((turn) => turn.role === "ASSISTANT")
-
-      if (last?.kind === "HINT" && last.hint_level)
-        setHint(applyServerHintLevel(initialHintState(), last.hint_level))
-
       if (data.session.status === "SUMMARY_PENDING") {
         await restorePendingSummary(data.session)
       }
@@ -450,8 +427,6 @@ export default function LearningSession({
 
       setExpired(false)
 
-      setHint(initialHintState())
-
       createKey.current = ""
 
       try {
@@ -477,7 +452,7 @@ export default function LearningSession({
       const result = await api.addLearningTurn(
         session.session_id,
 
-        attempt.kind,
+        "ASK",
 
         attempt.text,
 
@@ -492,26 +467,7 @@ export default function LearningSession({
         result.assistant_turn,
       ])
 
-      if (attempt.kind === "ASK") {
-        setInput("")
-
-        setHint(resetHintState())
-      }
-
-      if (attempt.kind === "HINT") {
-        const next = applyServerHintLevel(
-          hint,
-
-          result.assistant_turn.hint_level,
-        )
-
-        setHint(next)
-
-        if (!next.valid)
-          setNotice(
-            "Máy chủ trả mức gợi ý không hợp lệ; giao diện giữ mức hiện tại.",
-          )
-      }
+      setInput("")
 
       turnAttempt.current = null
     } catch (cause) {
@@ -528,15 +484,7 @@ export default function LearningSession({
 
     if (!text || !session || busy) return
 
-    turnAttempt.current = { kind: "ASK", text, key: crypto.randomUUID() }
-
-    void submitTurn(turnAttempt.current)
-  }
-
-  function requestHint() {
-    if (!session || busy || hint.exhausted) return
-
-    turnAttempt.current = { kind: "HINT", key: crypto.randomUUID() }
+    turnAttempt.current = { text, key: crypto.randomUUID() }
 
     void submitTurn(turnAttempt.current)
   }
@@ -684,8 +632,6 @@ export default function LearningSession({
     setSession(null)
 
     setTurns([])
-
-    setHint(initialHintState())
 
     setExpired(false)
 
@@ -909,17 +855,6 @@ export default function LearningSession({
                     }}
                   />
                   <div className="learning-composer-actions">
-                    <Button
-                      className="secondary"
-                      type="button"
-                      disabled={
-                        Boolean(busy) || hint.exhausted || !turns.length
-                      }
-                      onClick={requestHint}
-                    >
-                      <Lightbulb size={16} aria-hidden="true" />
-                      {hintButtonLabel(hint)}
-                    </Button>
                     <Button
                       className="primary learning-send-button"
                       type="submit"
