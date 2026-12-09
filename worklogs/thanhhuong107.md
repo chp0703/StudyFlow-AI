@@ -177,3 +177,5 @@
 - Chuyển hộp thoại tĩnh thành hướng dẫn sáu điểm dừng trên giao diện thật. Mỗi bước điều hướng đến đúng màn hình, đánh dấu vùng thao tác và giữ các điều khiển trên trang dùng được.
 - Kiểm thử demo qua cả sáu bước, chọn và chấm một câu trắc nghiệm, mở khu tài liệu, mở và đóng Cài đặt, quay lại, hoàn tất, tải lại và mở lại tour.
 - TypeScript, build và 213 test frontend đạt. Chưa thử luồng đăng nhập API.
+
+- Thêm lớp phủ tối 42% cho phần ngoài vùng thao tác trong tour. Kiểm tra trên trình duyệt demo rằng vùng sáng khớp ô đang hướng dẫn sau khi cuộn, ô vẫn nhập được và lớp phủ biến mất khi thoát.

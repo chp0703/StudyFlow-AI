@@ -108,6 +108,7 @@ export default function GuideTour({
   const [stepIndex, setStepIndex] = useState<number | null>(null)
   const headingId = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const shadeRef = useRef<HTMLDivElement>(null)
   const steps = tourSteps(connected)
   const step = stepIndex === null ? null : steps[stepIndex]
   const targetSelector = step && step.destination === destination ? step.target : undefined
@@ -123,11 +124,49 @@ export default function GuideTour({
   }, [stepIndex])
 
   useEffect(() => {
-    if (!targetSelector) return
-    const targets = document.querySelectorAll<HTMLElement>(targetSelector)
-    targets.forEach((target) => target.setAttribute("data-guide-spotlight", ""))
+    const shade = shadeRef.current
+    if (!targetSelector || !shade) return
+
+    const targets = Array.from(document.querySelectorAll<HTMLElement>(targetSelector))
+    const padding = 8
+    let frame = 0
+    let activeTarget: HTMLElement | undefined
+    let previousBounds: DOMRect | undefined
+
+    // Follow layout animations as well as scrolling without triggering React renders.
+    const updateSpotlight = () => {
+      frame = requestAnimationFrame(updateSpotlight)
+      const target = targets.find((item) => item.getClientRects().length > 0)
+      if (activeTarget !== target) {
+        activeTarget?.removeAttribute("data-guide-spotlight")
+        target?.setAttribute("data-guide-spotlight", "")
+        activeTarget = target
+      }
+
+      const bounds = target?.getBoundingClientRect()
+      if (shade.hidden === Boolean(bounds)) shade.hidden = !bounds
+      if (
+        !bounds ||
+        (bounds.x === previousBounds?.x &&
+          bounds.y === previousBounds.y &&
+          bounds.width === previousBounds.width &&
+          bounds.height === previousBounds.height)
+      ) return
+
+      previousBounds = bounds
+      Object.assign(shade.style, {
+        left: `${bounds.left - padding}px`,
+        top: `${bounds.top - padding}px`,
+        width: `${bounds.width + padding * 2}px`,
+        height: `${bounds.height + padding * 2}px`,
+      })
+    }
+
+    updateSpotlight()
     return () => {
-      targets.forEach((target) => target.removeAttribute("data-guide-spotlight"))
+      cancelAnimationFrame(frame)
+      targets.forEach((item) => item.removeAttribute("data-guide-spotlight"))
+      shade.hidden = true
     }
   }, [targetSelector])
 
@@ -149,52 +188,55 @@ export default function GuideTour({
   }
 
   return (
-    <aside className="guide-tour-coach" aria-labelledby={headingId}>
-      <div className="guide-tour-step">
-        <p className="guide-tour-progress">Bước {stepIndex + 1} / {steps.length}</p>
-        <h2 id={headingId} ref={headingRef} tabIndex={-1}>{step.title}</h2>
-        <p>{step.description}</p>
-        {targetSelector ? (
+    <>
+      <div ref={shadeRef} className="guide-tour-shade" aria-hidden="true" hidden />
+      <aside className="guide-tour-coach" aria-labelledby={headingId}>
+        <div className="guide-tour-step">
+          <p className="guide-tour-progress">Bước {stepIndex + 1} / {steps.length}</p>
+          <h2 id={headingId} ref={headingRef} tabIndex={-1}>{step.title}</h2>
+          <p>{step.description}</p>
+          {targetSelector ? (
+            <Button
+              className="secondary"
+              onClick={() =>
+                Array.from(document.querySelectorAll(targetSelector))
+                  .find((target) => target.getClientRects().length > 0)
+                  ?.scrollIntoView({ block: "center", inline: "nearest" })
+              }
+            >
+              Chỉ chỗ thao tác
+            </Button>
+          ) : (
+            <Button className="secondary" onClick={() => onNavigate(step.destination)}>
+              Về trang của bước này
+            </Button>
+          )}
+          <details key={stepIndex}>
+            <summary>Cách thực hiện</summary>
+            <ol>
+              {step.instructions.map((instruction) => (
+                <li key={instruction}>{instruction}</li>
+              ))}
+            </ol>
+          </details>
+        </div>
+        <div className="guide-tour-actions">
+          <Button className="secondary" onClick={onClose}>Thoát</Button>
           <Button
             className="secondary"
-            onClick={() =>
-              Array.from(document.querySelectorAll(targetSelector))
-                .find((target) => target.getClientRects().length > 0)
-                ?.scrollIntoView({ block: "center", inline: "nearest" })
-            }
+            disabled={stepIndex === 0}
+            onClick={() => openStep(stepIndex - 1)}
           >
-            Chỉ chỗ thao tác
+            Quay lại
           </Button>
-        ) : (
-          <Button className="secondary" onClick={() => onNavigate(step.destination)}>
-            Về trang của bước này
+          <Button
+            className="guide-tour-primary"
+            onClick={isLastStep ? onClose : () => openStep(stepIndex + 1)}
+          >
+            {isLastStep ? "Hoàn tất" : "Tiếp theo"}
           </Button>
-        )}
-        <details key={stepIndex}>
-          <summary>Cách thực hiện</summary>
-          <ol>
-            {step.instructions.map((instruction) => (
-              <li key={instruction}>{instruction}</li>
-            ))}
-          </ol>
-        </details>
-      </div>
-      <div className="guide-tour-actions">
-        <Button className="secondary" onClick={onClose}>Thoát</Button>
-        <Button
-          className="secondary"
-          disabled={stepIndex === 0}
-          onClick={() => openStep(stepIndex - 1)}
-        >
-          Quay lại
-        </Button>
-        <Button
-          className="guide-tour-primary"
-          onClick={isLastStep ? onClose : () => openStep(stepIndex + 1)}
-        >
-          {isLastStep ? "Hoàn tất" : "Tiếp theo"}
-        </Button>
-      </div>
-    </aside>
+        </div>
+      </aside>
+    </>
   )
 }

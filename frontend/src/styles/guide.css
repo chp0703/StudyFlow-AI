@@ -255,3 +255,15 @@
 @media (forced-colors: active) {
   [data-guide-spotlight] { outline-color: Highlight; }
 }
+
+.guide-tour-shade {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+  border-radius: 10px;
+  box-shadow: 0 0 0 200vmax rgb(15 23 42 / 42%);
+}
+
+body:has(dialog[open]) .guide-tour-shade {
+  display: none;
+}
