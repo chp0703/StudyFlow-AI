@@ -1,7 +1,11 @@
-import { useEffect, useState } from "react"
+import { Fragment, useEffect, useState, type ReactNode } from "react"
 import { Check, Copy } from "lucide-react"
-import MathText from "../../components/ui/MathText"
-import { parseLearningMessage } from "./learningMessage"
+import { renderMathToHtml } from "../../components/ui/math.ts"
+import {
+  parseLearningInline,
+  parseLearningMessage,
+  type LearningInlineNode,
+} from "./learningMessage.ts"
 
 export interface LearningMessageContentProps {
   content: string
@@ -26,12 +30,34 @@ export default function LearningMessageContent({
     } catch {}
   }
 
+  const renderInlineNodes = (nodes: LearningInlineNode[]): ReactNode[] =>
+    nodes.map((node, index) => {
+      if (node.kind === "text") {
+        return <Fragment key={index}>{node.value}</Fragment>
+      }
+      if (node.kind === "code") {
+        return (
+          <code key={index} className="learning-inline-code">
+            {node.value}
+          </code>
+        )
+      }
+      if (node.kind === "math") {
+        return (
+          <span
+            key={index}
+            className={node.display ? "block my-2 overflow-x-auto" : undefined}
+            dangerouslySetInnerHTML={{
+              __html: renderMathToHtml(node.value, node.display),
+            }}
+          />
+        )
+      }
+      return <strong key={index}>{renderInlineNodes(node.children)}</strong>
+    })
+
   if (!blocks.length)
-    return (
-      <p>
-        <MathText text={content} />
-      </p>
-    )
+    return <p>{renderInlineNodes(parseLearningInline(content))}</p>
 
   return (
     <div className="learning-message-content">
@@ -74,7 +100,7 @@ export default function LearningMessageContent({
         }
         return (
           <p key={`${block.kind}-${index}`}>
-            <MathText text={block.text} />
+            {renderInlineNodes(parseLearningInline(block.text))}
           </p>
         )
       })}

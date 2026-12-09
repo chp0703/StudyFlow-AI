@@ -84,6 +84,22 @@ function splitBareMath(text: string): MathSegment[] {
   return result
 }
 
+export const createDelimitedMathRegex = () => new RegExp(DELIMITED_RE.source, "g")
+
+export function parseDelimitedMathMatch(
+  match: RegExpExecArray | RegExpMatchArray,
+): FormulaSegment | null {
+  const displayTex = match[1] ?? match[2]
+  const inlineTex = match[3] ?? match[4]
+  if (displayTex !== undefined) {
+    return { kind: "math", value: displayTex.trim(), display: true }
+  }
+  if (inlineTex !== undefined) {
+    return { kind: "math", value: inlineTex.trim(), display: false }
+  }
+  return null
+}
+
 export function tokenizeMath(input: string): MathSegment[] {
   if (!input) return []
 
@@ -96,13 +112,8 @@ export function tokenizeMath(input: string): MathSegment[] {
       segments.push(...splitBareMath(input.slice(lastIndex, index)))
     }
 
-    const displayTex = match[1] ?? match[2]
-    const inlineTex = match[3] ?? match[4]
-    if (displayTex !== undefined) {
-      segments.push({ kind: "math", value: displayTex.trim(), display: true })
-    } else if (inlineTex !== undefined) {
-      segments.push({ kind: "math", value: inlineTex.trim(), display: false })
-    }
+    const formula = parseDelimitedMathMatch(match)
+    if (formula) segments.push(formula)
 
     lastIndex = index + match[0].length
   }
