@@ -603,6 +603,8 @@ export type TopicStatsItem = {
 
   status: TopicStatsStatus
 
+  graded_question_count?: number
+
   valid_response_count: number
 
   error_count: number
@@ -624,6 +626,8 @@ export type RecommendationEvidence = {
   attempt_ids: string[]
 
   chunk_ids: string[]
+
+  graded_question_count?: number
 
   valid_response_count: number
 

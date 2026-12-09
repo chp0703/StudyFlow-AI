@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = ROOT / "contracts" / "schemas" / "f1.schema.json"
-TARGET = ROOT / "supabase" / "migrations" / "202612070001_learning_100_page_contract_schema.sql"
+TARGET = ROOT / "supabase" / "migrations" / "202612090002_f2_quiz_omissions_contract_schema.sql"
 
 
 def render() -> str:

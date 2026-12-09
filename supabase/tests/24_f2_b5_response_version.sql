@@ -720,7 +720,7 @@ language sql as $$
         'correct_count', 1,
         'incorrect_count', 1,
         'omitted_count', 1,
-        'score_percent', 50,
+        'score_percent', 33.33,
         'submitted_at', '2026-11-20T08:30:00.000000Z',
         'expected_response_version', p_expected_version,
         'include_replay_status', p_include_replay
@@ -789,7 +789,7 @@ select pg_temp.rv_call(
 
 select is((select response ->> 'outcome' from rv_submit_match), 'COMMITTED', 'matching expected_response_version submit commits');
 select is((select response #>> '{data,attempt,status}' from rv_submit_match), 'SUBMITTED', 'submitted attempt status is SUBMITTED');
-select is((select (response #>> '{data,attempt,score_percent}')::integer from rv_submit_match), 50, 'submitted attempt score reflects updated answer');
+select is((select (response #>> '{data,attempt,score_percent}')::numeric from rv_submit_match), 33.33::numeric, 'submitted attempt score reflects updated answer over total questions');
 select ok((select not ((response #> '{data,attempt}') ? 'response_version') from rv_submit_match), 'submitted QuizAttempt public JSON excludes response_version');
 select is(
     (select response_version from app_private.quiz_attempts where attempt_id = 'b5240000-0000-4000-8000-000000000501'),
@@ -1031,6 +1031,354 @@ select is(
     'IDEMPOTENCY_CONFLICT',
     'submit_quiz_attempt with same key and different attempt_id returns IDEMPOTENCY_CONFLICT'
 );
+
+-- 11. INVALID saved choice rejects submit without bumping version or consuming idempotency key;
+-- clearing to all-omitted commits score 0 and replays; historic NULL-score receipt replays intact.
+select is(
+    pg_temp.rv_call(
+        'create_quiz_attempt',
+        pg_temp.rv_sign(
+            pg_temp.rv_request(
+                'create_quiz_attempt',
+                jsonb_build_object(
+                    'attempt_id', 'b5240000-0000-4000-8000-000000000503',
+                    'material_id', 'b5240000-0000-4000-8000-000000000101',
+                    'question_ids', jsonb_build_array(
+                        'b5240000-0000-4000-8000-000000000301',
+                        'b5240000-0000-4000-8000-000000000302'
+                    ),
+                    'origin', 'MANUAL',
+                    'session_outcome_id', null
+                ),
+                'b5240000-0000-4000-8000-000000000001',
+                'b524-attempt-create-0003'
+            )
+        )
+    ) ->> 'outcome',
+    'COMMITTED',
+    'create attempt A3 for INVALID rejection and all-omitted zero-score test'
+);
+
+create temporary table rv_a3_inv_save as
+select pg_temp.rv_call(
+    'save_quiz_response',
+    pg_temp.rv_sign(
+        pg_temp.rv_request(
+            'save_quiz_response',
+            jsonb_build_object(
+                'attempt_id', 'b5240000-0000-4000-8000-000000000503',
+                'question_id', 'b5240000-0000-4000-8000-000000000301',
+                'selected_option_id', 'Z_INVALID',
+                'validity', 'INVALID',
+                'include_replay_status', true
+            ),
+            'b5240000-0000-4000-8000-000000000001',
+            'b524-a3-save-inv-0001'
+        )
+    )
+) as response;
+
+select is((select response ->> 'outcome' from rv_a3_inv_save), 'COMMITTED', 'save_quiz_response still records INVALID for A3 Q1');
+select is(
+    (select response_version from app_private.quiz_attempts where attempt_id = 'b5240000-0000-4000-8000-000000000503'),
+    1::bigint,
+    'A3 response_version increments to 1 after saving INVALID choice'
+);
+
+create temporary table rv_a3_submit_inv as
+select pg_temp.rv_call(
+    'submit_quiz_attempt',
+    pg_temp.rv_sign(
+        pg_temp.rv_request(
+            'submit_quiz_attempt',
+            jsonb_build_object(
+                'attempt_id', 'b5240000-0000-4000-8000-000000000503',
+                'graded_responses', jsonb_build_array(
+                    jsonb_build_object(
+                        'response_id', (select response #>> '{data,response_id}' from rv_a3_inv_save),
+                        'attempt_id', 'b5240000-0000-4000-8000-000000000503',
+                        'question_id', 'b5240000-0000-4000-8000-000000000301',
+                        'user_id', 'b5240000-0000-4000-8000-000000000001',
+                        'selected_option_id', 'Z_INVALID',
+                        'validity', 'INVALID',
+                        'is_correct', null,
+                        'graded_at', '2026-11-20T08:45:00.000000Z',
+                        'created_at', (select response #>> '{data,created_at}' from rv_a3_inv_save),
+                        'updated_at', '2026-11-20T08:45:00.000000Z'
+                    ),
+                    jsonb_build_object(
+                        'response_id', 'b5240000-0000-4000-8000-000000000632',
+                        'attempt_id', 'b5240000-0000-4000-8000-000000000503',
+                        'question_id', 'b5240000-0000-4000-8000-000000000302',
+                        'user_id', 'b5240000-0000-4000-8000-000000000001',
+                        'selected_option_id', null,
+                        'validity', 'OMITTED',
+                        'is_correct', null,
+                        'graded_at', '2026-11-20T08:45:00.000000Z',
+                        'created_at', '2026-11-20T08:45:00.000000Z',
+                        'updated_at', '2026-11-20T08:45:00.000000Z'
+                    )
+                ),
+                'valid_response_count', 0,
+                'correct_count', 0,
+                'incorrect_count', 0,
+                'omitted_count', 2,
+                'score_percent', 0,
+                'submitted_at', '2026-11-20T08:45:00.000000Z',
+                'expected_response_version', 1,
+                'include_replay_status', true
+            ),
+            'b5240000-0000-4000-8000-000000000001',
+            'b524-submit-a3-0001'
+        )
+    )
+) as response;
+
+select is((select response #>> '{error,code}' from rv_a3_submit_inv), 'INVALID_PARAMETER', 'A3 submit rejects INVALID saved choice');
+select is((select response #>> '{error,field}' from rv_a3_submit_inv), 'selected_option_id', 'A3 INVALID rejection reports field selected_option_id');
+select ok((select (response #>> '{error,message}') like '%Câu 1%' from rv_a3_submit_inv), 'A3 INVALID rejection identifies Câu 1');
+select is(
+    (select status from app_private.quiz_attempts where attempt_id = 'b5240000-0000-4000-8000-000000000503'),
+    'IN_PROGRESS',
+    'A3 remains IN_PROGRESS after INVALID submit rejection'
+);
+select is(
+    (select response_version from app_private.quiz_attempts where attempt_id = 'b5240000-0000-4000-8000-000000000503'),
+    1::bigint,
+    'A3 response_version remains 1 after INVALID submit rejection'
+);
+
+-- Clear Q1 to OMITTED -> version becomes 2, then same submit key commits all-omitted score 0 and replays as READ
+select is(
+    pg_temp.rv_call(
+        'save_quiz_response',
+        pg_temp.rv_sign(
+            pg_temp.rv_request(
+                'save_quiz_response',
+                jsonb_build_object(
+                    'attempt_id', 'b5240000-0000-4000-8000-000000000503',
+                    'question_id', 'b5240000-0000-4000-8000-000000000301',
+                    'selected_option_id', null,
+                    'validity', 'OMITTED',
+                    'include_replay_status', true
+                ),
+                'b5240000-0000-4000-8000-000000000001',
+                'b524-a3-save-clr-0001'
+            )
+        )
+    ) ->> 'outcome',
+    'COMMITTED',
+    'clearing A3 Q1 to OMITTED succeeds and bumps version to 2'
+);
+
+create temporary table rv_a3_submit_ok as
+select pg_temp.rv_call(
+    'submit_quiz_attempt',
+    pg_temp.rv_sign(
+        pg_temp.rv_request(
+            'submit_quiz_attempt',
+            jsonb_build_object(
+                'attempt_id', 'b5240000-0000-4000-8000-000000000503',
+                'graded_responses', jsonb_build_array(
+                    jsonb_build_object(
+                        'response_id', (select response #>> '{data,response_id}' from rv_a3_inv_save),
+                        'attempt_id', 'b5240000-0000-4000-8000-000000000503',
+                        'question_id', 'b5240000-0000-4000-8000-000000000301',
+                        'user_id', 'b5240000-0000-4000-8000-000000000001',
+                        'selected_option_id', null,
+                        'validity', 'OMITTED',
+                        'is_correct', null,
+                        'graded_at', '2026-11-20T08:46:00.000000Z',
+                        'created_at', (select response #>> '{data,created_at}' from rv_a3_inv_save),
+                        'updated_at', '2026-11-20T08:46:00.000000Z'
+                    ),
+                    jsonb_build_object(
+                        'response_id', 'b5240000-0000-4000-8000-000000000632',
+                        'attempt_id', 'b5240000-0000-4000-8000-000000000503',
+                        'question_id', 'b5240000-0000-4000-8000-000000000302',
+                        'user_id', 'b5240000-0000-4000-8000-000000000001',
+                        'selected_option_id', null,
+                        'validity', 'OMITTED',
+                        'is_correct', null,
+                        'graded_at', '2026-11-20T08:46:00.000000Z',
+                        'created_at', '2026-11-20T08:46:00.000000Z',
+                        'updated_at', '2026-11-20T08:46:00.000000Z'
+                    )
+                ),
+                'valid_response_count', 0,
+                'correct_count', 0,
+                'incorrect_count', 0,
+                'omitted_count', 2,
+                'score_percent', 0,
+                'submitted_at', '2026-11-20T08:46:00.000000Z',
+                'expected_response_version', 2,
+                'include_replay_status', true
+            ),
+            'b5240000-0000-4000-8000-000000000001',
+            'b524-submit-a3-0001',
+            p_req_id => 'b524-req-submit-a3-1'
+        )
+    )
+) as response;
+
+select is((select response ->> 'outcome' from rv_a3_submit_ok), 'COMMITTED', 'A3 all-omitted submit commits with same key after clearing INVALID');
+select is((select (response #>> '{data,attempt,score_percent}')::numeric from rv_a3_submit_ok), 0::numeric, 'A3 all-omitted submit records score_percent = 0');
+select is(
+    (select response_version from app_private.quiz_attempts where attempt_id = 'b5240000-0000-4000-8000-000000000503'),
+    2::bigint,
+    'A3 submit preserves response_version = 2'
+);
+
+create temporary table rv_a3_submit_replay as
+select pg_temp.rv_call(
+    'submit_quiz_attempt',
+    pg_temp.rv_sign(
+        pg_temp.rv_request(
+            'submit_quiz_attempt',
+            jsonb_build_object(
+                'attempt_id', 'b5240000-0000-4000-8000-000000000503',
+                'graded_responses', jsonb_build_array(
+                    jsonb_build_object(
+                        'response_id', (select response #>> '{data,response_id}' from rv_a3_inv_save),
+                        'attempt_id', 'b5240000-0000-4000-8000-000000000503',
+                        'question_id', 'b5240000-0000-4000-8000-000000000301',
+                        'user_id', 'b5240000-0000-4000-8000-000000000001',
+                        'selected_option_id', null,
+                        'validity', 'OMITTED',
+                        'is_correct', null,
+                        'graded_at', '2026-11-20T08:46:00.000000Z',
+                        'created_at', (select response #>> '{data,created_at}' from rv_a3_inv_save),
+                        'updated_at', '2026-11-20T08:46:00.000000Z'
+                    ),
+                    jsonb_build_object(
+                        'response_id', 'b5240000-0000-4000-8000-000000000632',
+                        'attempt_id', 'b5240000-0000-4000-8000-000000000503',
+                        'question_id', 'b5240000-0000-4000-8000-000000000302',
+                        'user_id', 'b5240000-0000-4000-8000-000000000001',
+                        'selected_option_id', null,
+                        'validity', 'OMITTED',
+                        'is_correct', null,
+                        'graded_at', '2026-11-20T08:46:00.000000Z',
+                        'created_at', '2026-11-20T08:46:00.000000Z',
+                        'updated_at', '2026-11-20T08:46:00.000000Z'
+                    )
+                ),
+                'valid_response_count', 0,
+                'correct_count', 0,
+                'incorrect_count', 0,
+                'omitted_count', 2,
+                'score_percent', 0,
+                'submitted_at', '2026-11-20T08:46:00.000000Z',
+                'expected_response_version', 2,
+                'include_replay_status', true
+            ),
+            'b5240000-0000-4000-8000-000000000001',
+            'b524-submit-a3-0001',
+            p_req_id => 'b524-req-submit-a3-2'
+        )
+    )
+) as response;
+
+select is((select response ->> 'outcome' from rv_a3_submit_replay), 'READ', 'A3 all-omitted opt-in replay returns READ');
+select is(
+    (select response -> 'data' from rv_a3_submit_replay),
+    (select response -> 'data' from rv_a3_submit_ok),
+    'A3 all-omitted replay returns identical data with score_percent = 0'
+);
+
+-- Historic SUBMITTED zero-valid row with NULL score_percent and cached receipt replays preserving NULL
+insert into app_private.quiz_attempts (
+    attempt_id, user_id, material_id, origin, session_outcome_id, status,
+    question_ids, total_questions, valid_response_count, correct_count,
+    incorrect_count, omitted_count, score_percent, started_at, submitted_at, created_at, updated_at
+) values (
+    'b5240000-0000-4000-8000-000000000598',
+    'b5240000-0000-4000-8000-000000000001',
+    'b5240000-0000-4000-8000-000000000101',
+    'MANUAL', null, 'SUBMITTED',
+    '["b5240000-0000-4000-8000-000000000301"]'::jsonb,
+    1, 0, 0, 0, 1, null, '2026-11-19T07:55:00.000000Z', '2026-11-19T08:00:00.000000Z',
+    '2026-11-19T07:55:00.000000Z', '2026-11-19T08:00:00.000000Z'
+);
+
+insert into app_private.idempotency_records (
+    user_id, operation, idempotency_key, request_fingerprint, state, result_reference_or_response, expires_at
+) values (
+    'b5240000-0000-4000-8000-000000000001',
+    'submit_quiz_attempt',
+    'b524-submit-historic-null',
+    app_private.domain_fingerprint(
+        'b5240000-0000-4000-8000-000000000001'::uuid,
+        'submit_quiz_attempt',
+        jsonb_build_object('attempt_id', 'b5240000-0000-4000-8000-000000000598')
+    ),
+    'COMPLETED',
+    jsonb_build_object(
+        'schema_version', '1.1',
+        'request_id', 'b524-req-historic-1',
+        'outcome', 'COMMITTED',
+        'data', jsonb_build_object(
+            'attempt', (select app_private.quiz_attempt_json(a) from app_private.quiz_attempts a where a.attempt_id = 'b5240000-0000-4000-8000-000000000598'),
+            'responses', jsonb_build_array(
+                jsonb_build_object(
+                    'response_id', 'b5240000-0000-4000-8000-000000000698',
+                    'attempt_id', 'b5240000-0000-4000-8000-000000000598',
+                    'question_id', 'b5240000-0000-4000-8000-000000000301',
+                    'user_id', 'b5240000-0000-4000-8000-000000000001',
+                    'selected_option_id', null,
+                    'validity', 'OMITTED',
+                    'is_correct', null,
+                    'graded_at', '2026-11-19T08:00:00.000000Z',
+                    'created_at', '2026-11-19T08:00:00.000000Z',
+                    'updated_at', '2026-11-19T08:00:00.000000Z'
+                )
+            )
+        ),
+        'error', null,
+        'warnings', '[]'::jsonb
+    ),
+    clock_timestamp() + interval '7 days'
+);
+
+create temporary table rv_historic_replay as
+select pg_temp.rv_call(
+    'submit_quiz_attempt',
+    pg_temp.rv_sign(
+        pg_temp.rv_request(
+            'submit_quiz_attempt',
+            jsonb_build_object(
+                'attempt_id', 'b5240000-0000-4000-8000-000000000598',
+                'graded_responses', jsonb_build_array(
+                    jsonb_build_object(
+                        'response_id', 'b5240000-0000-4000-8000-000000000698',
+                        'attempt_id', 'b5240000-0000-4000-8000-000000000598',
+                        'question_id', 'b5240000-0000-4000-8000-000000000301',
+                        'user_id', 'b5240000-0000-4000-8000-000000000001',
+                        'selected_option_id', null,
+                        'validity', 'OMITTED',
+                        'is_correct', null,
+                        'graded_at', '2026-11-19T08:00:00.000000Z',
+                        'created_at', '2026-11-19T08:00:00.000000Z',
+                        'updated_at', '2026-11-19T08:00:00.000000Z'
+                    )
+                ),
+                'valid_response_count', 0,
+                'correct_count', 0,
+                'incorrect_count', 0,
+                'omitted_count', 1,
+                'score_percent', null,
+                'submitted_at', '2026-11-19T08:00:00.000000Z',
+                'include_replay_status', true
+            ),
+            'b5240000-0000-4000-8000-000000000001',
+            'b524-submit-historic-null',
+            p_req_id => 'b524-req-historic-2'
+        )
+    )
+) as response;
+
+select is((select response ->> 'outcome' from rv_historic_replay), 'READ', 'historic zero-valid cached receipt replays as READ');
+select is((select response #> '{data,attempt,score_percent}' from rv_historic_replay), 'null'::jsonb, 'historic zero-valid cached receipt preserves NULL score_percent');
 
 select * from finish();
 rollback;

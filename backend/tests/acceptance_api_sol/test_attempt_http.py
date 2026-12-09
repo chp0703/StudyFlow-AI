@@ -491,11 +491,43 @@ class AttemptHttpAcceptanceTests(unittest.TestCase):
         self.assertEqual(s3.json()["data"]["validity"], "INVALID")
         self.assertIsNone(s3.json()["data"]["is_correct"])
 
-        # 4. Submit and grade attempt
+        # 4. Submitting while Q_VERIFIED_3 is INVALID fails with 422 INVALID_PARAMETER,
+        # preserving IN_PROGRESS, saved choices, and allowing the same Idempotency-Key after repair/clear.
+        submit_key = "attempt-submit-0001"
+        bad_sub = self.client.post(
+            f"/v1/assessment/attempts/{attempt_id}/submit",
+            headers=self._headers(submit_key),
+            json={"schema_version": "1.1"},
+        )
+        self.assertEqual(bad_sub.status_code, 422)
+        self.assertEqual(bad_sub.headers.get("Idempotency-Replayed"), "false")
+        bad_body = bad_sub.json()
+        self.assertEqual(bad_body["state"], "ERROR")
+        self.assertEqual(bad_body["error"]["code"], "INVALID_PARAMETER")
+        self.assertEqual(bad_body["error"]["field"], "selected_option_id")
+        self.assertIn("Câu 3", bad_body["error"]["message"])
+        self.assertEqual(self.attempts[attempt_id]["status"], "IN_PROGRESS")
+        self.assertEqual(self.responses[(attempt_id, Q_VERIFIED_1)]["selected_option_id"], "B")
+        self.assertEqual(self.responses[(attempt_id, Q_VERIFIED_2)]["selected_option_id"], "A")
+        self.assertEqual(self.responses[(attempt_id, Q_VERIFIED_3)]["selected_option_id"], "OUT_OF_RANGE")
+        self.assertNotIn((USER_A, "submit_quiz_attempt", child_key(submit_key, "submit-quiz-attempt")), self.idempotency)
+
+        # Clear invalid option on Q_VERIFIED_3 so it becomes OMITTED
+        s3_clear = self.client.put(
+            f"/v1/assessment/attempts/{attempt_id}/responses/{Q_VERIFIED_3}",
+            headers=self._headers("resp-save-0000003-clr"),
+            json={"schema_version": "1.1", "selected_option_id": None},
+        )
+        self.assertEqual(s3_clear.status_code, 200)
+        self.assertEqual(s3_clear.json()["data"]["validity"], "OMITTED")
+        self.assertIsNone(s3_clear.json()["data"]["selected_option_id"])
+        self.assertIsNone(s3_clear.json()["data"]["is_correct"])
+
+        # 5. Submit and grade attempt with the same Idempotency-Key after clearing invalid choice
         with self._new_client() as restarted:
             sub = restarted.post(
                 f"/v1/assessment/attempts/{attempt_id}/submit",
-                headers=self._headers("attempt-submit-0001"),
+                headers=self._headers(submit_key),
                 json={"schema_version": "1.1"},
             )
         self.assertEqual(sub.status_code, 200)
@@ -510,7 +542,18 @@ class AttemptHttpAcceptanceTests(unittest.TestCase):
         self.assertEqual(graded_attempt["correct_count"], 1)
         self.assertEqual(graded_attempt["incorrect_count"], 1)
         self.assertEqual(graded_attempt["omitted_count"], 2)
-        self.assertEqual(graded_attempt["score_percent"], 50)
+        self.assertEqual(graded_attempt["score_percent"], 25)
+        by_qid = {item["question_id"]: item for item in sub_body["data"]["responses"]}
+        self.assertEqual(by_qid[Q_VERIFIED_1]["validity"], "VALID")
+        self.assertIs(by_qid[Q_VERIFIED_1]["is_correct"], True)
+        self.assertEqual(by_qid[Q_VERIFIED_2]["validity"], "VALID")
+        self.assertIs(by_qid[Q_VERIFIED_2]["is_correct"], False)
+        self.assertEqual(by_qid[Q_VERIFIED_3]["validity"], "OMITTED")
+        self.assertIsNone(by_qid[Q_VERIFIED_3]["selected_option_id"])
+        self.assertIsNone(by_qid[Q_VERIFIED_3]["is_correct"])
+        self.assertEqual(by_qid[Q_VERIFIED_4]["validity"], "OMITTED")
+        self.assertIsNone(by_qid[Q_VERIFIED_4]["selected_option_id"])
+        self.assertIsNone(by_qid[Q_VERIFIED_4]["is_correct"])
 
         # Replay submit with same key -> 200 OK & Idempotency-Replayed: true
         sub_replay = self.client.post(
@@ -824,7 +867,7 @@ class AttemptHttpAcceptanceTests(unittest.TestCase):
         self.assertEqual(graded_attempt["correct_count"], 1)
         self.assertEqual(graded_attempt["incorrect_count"], 0)
         self.assertEqual(graded_attempt["omitted_count"], 1)
-        self.assertEqual(graded_attempt["score_percent"], 100)
+        self.assertEqual(graded_attempt["score_percent"], 50)
         self.assertEqual(self.response_versions[attempt_id], 2)
 
         submit_envs = [env for op, env in self.rpc_calls if op == "submit_quiz_attempt"]
@@ -914,6 +957,269 @@ class AttemptHttpAcceptanceTests(unittest.TestCase):
         followup_submits = [env for op, env in self.rpc_calls if op == "submit_quiz_attempt"]
         self.assertEqual(len(followup_submits), 1)
         self.assertEqual(followup_submits[0]["arguments"]["expected_response_version"], 3)
+
+    def test_submit_mixed_ten_all_omitted_no_omitted_and_repair_flow(self):
+        ten_qids = [f"00000000-0000-4000-8000-0000000008{i:02d}" for i in range(1, 11)]
+        for qid in ten_qids:
+            self.questions[qid] = _make_question(qid, answer_key="B", status="VERIFIED")
+
+        # 1. Mixed 10 questions: 1 correct, 5 wrong, 4 omitted -> 10%
+        c_mix = self.client.post(
+            "/v1/assessment/attempts",
+            headers=self._headers("attempt-mix10-create-1"),
+            json={
+                "schema_version": "1.1",
+                "material_id": MAT_A,
+                "question_ids": ten_qids,
+                "origin": "MANUAL",
+                "session_outcome_id": None,
+            },
+        )
+        self.assertEqual(c_mix.status_code, 200)
+        mix_attempt_id = c_mix.json()["data"]["attempt_id"]
+
+        for idx, opt in enumerate(["B", "A", "C", "D", "A", "C", None]):
+            save = self.client.put(
+                f"/v1/assessment/attempts/{mix_attempt_id}/responses/{ten_qids[idx]}",
+                headers=self._headers(f"resp-mix10-save-000{idx}"),
+                json={"schema_version": "1.1", "selected_option_id": opt},
+            )
+            self.assertEqual(save.status_code, 200)
+
+        sub_mix = self.client.post(
+            f"/v1/assessment/attempts/{mix_attempt_id}/submit",
+            headers=self._headers("attempt-mix10-submit-1"),
+            json={"schema_version": "1.1"},
+        )
+        self.assertEqual(sub_mix.status_code, 200)
+        self.assertTrue(contract.is_valid("QuizAttemptSubmissionResult", sub_mix.json()))
+        mix_att = sub_mix.json()["data"]["attempt"]
+        self.assertEqual(
+            (
+                mix_att["total_questions"],
+                mix_att["valid_response_count"],
+                mix_att["correct_count"],
+                mix_att["incorrect_count"],
+                mix_att["omitted_count"],
+                mix_att["score_percent"],
+            ),
+            (10, 6, 1, 5, 4, 10),
+        )
+        mix_by_qid = {r["question_id"]: r for r in sub_mix.json()["data"]["responses"]}
+        for qid in ten_qids[6:]:
+            self.assertEqual(mix_by_qid[qid]["validity"], "OMITTED")
+            self.assertIsNone(mix_by_qid[qid]["selected_option_id"])
+            self.assertIsNone(mix_by_qid[qid]["is_correct"])
+
+        # 2. All omitted -> 0%
+        c_omit = self.client.post(
+            "/v1/assessment/attempts",
+            headers=self._headers("attempt-omit-create-01"),
+            json={
+                "schema_version": "1.1",
+                "material_id": MAT_A,
+                "question_ids": [Q_VERIFIED_1, Q_VERIFIED_3],
+                "origin": "MANUAL",
+                "session_outcome_id": None,
+            },
+        )
+        self.assertEqual(c_omit.status_code, 200)
+        omit_attempt_id = c_omit.json()["data"]["attempt_id"]
+        sub_omit = self.client.post(
+            f"/v1/assessment/attempts/{omit_attempt_id}/submit",
+            headers=self._headers("attempt-omit-submit-01"),
+            json={"schema_version": "1.1"},
+        )
+        self.assertEqual(sub_omit.status_code, 200)
+        self.assertTrue(contract.is_valid("QuizAttemptSubmissionResult", sub_omit.json()))
+        omit_att = sub_omit.json()["data"]["attempt"]
+        self.assertEqual(
+            (
+                omit_att["total_questions"],
+                omit_att["valid_response_count"],
+                omit_att["correct_count"],
+                omit_att["incorrect_count"],
+                omit_att["omitted_count"],
+                omit_att["score_percent"],
+            ),
+            (2, 0, 0, 0, 2, 0),
+        )
+        for resp in sub_omit.json()["data"]["responses"]:
+            self.assertEqual(resp["validity"], "OMITTED")
+            self.assertIsNone(resp["selected_option_id"])
+            self.assertIsNone(resp["is_correct"])
+
+        # 3. No omitted control -> 3/4 = 75%
+        c_full = self.client.post(
+            "/v1/assessment/attempts",
+            headers=self._headers("attempt-full-create-01"),
+            json={
+                "schema_version": "1.1",
+                "material_id": MAT_A,
+                "question_ids": [Q_VERIFIED_1, Q_VERIFIED_2, Q_VERIFIED_3, Q_VERIFIED_4],
+                "origin": "MANUAL",
+                "session_outcome_id": None,
+            },
+        )
+        self.assertEqual(c_full.status_code, 200)
+        full_attempt_id = c_full.json()["data"]["attempt_id"]
+        for idx, (qid, opt) in enumerate(
+            [(Q_VERIFIED_1, "B"), (Q_VERIFIED_2, "D"), (Q_VERIFIED_3, "TRUE"), (Q_VERIFIED_4, "C")]
+        ):
+            r_save = self.client.put(
+                f"/v1/assessment/attempts/{full_attempt_id}/responses/{qid}",
+                headers=self._headers(f"resp-full-save-0000{idx}"),
+                json={"schema_version": "1.1", "selected_option_id": opt},
+            )
+            self.assertEqual(r_save.status_code, 200)
+        sub_full = self.client.post(
+            f"/v1/assessment/attempts/{full_attempt_id}/submit",
+            headers=self._headers("attempt-full-submit-01"),
+            json={"schema_version": "1.1"},
+        )
+        self.assertEqual(sub_full.status_code, 200)
+        full_att = sub_full.json()["data"]["attempt"]
+        self.assertEqual(
+            (
+                full_att["total_questions"],
+                full_att["valid_response_count"],
+                full_att["correct_count"],
+                full_att["incorrect_count"],
+                full_att["omitted_count"],
+                full_att["score_percent"],
+            ),
+            (4, 4, 3, 1, 0, 75),
+        )
+
+        # 4. Invalid selection rejected -> repair to valid option -> same key submits; malformed payload still rejected
+        c_rep = self.client.post(
+            "/v1/assessment/attempts",
+            headers=self._headers("attempt-repair-crt-001"),
+            json={
+                "schema_version": "1.1",
+                "material_id": MAT_A,
+                "question_ids": [Q_VERIFIED_1, Q_VERIFIED_2],
+                "origin": "MANUAL",
+                "session_outcome_id": None,
+            },
+        )
+        self.assertEqual(c_rep.status_code, 200)
+        rep_attempt_id = c_rep.json()["data"]["attempt_id"]
+
+        bad_body_resp = self.client.post(
+            f"/v1/assessment/attempts/{rep_attempt_id}/submit",
+            headers=self._headers("attempt-bad-body-00001"),
+            json={"schema_version": "1.1", "unexpected_field": True},
+        )
+        self.assertEqual(bad_body_resp.status_code, 422)
+        self.assertEqual(bad_body_resp.json()["error"]["code"], "INVALID_PARAMETER")
+
+        save_inv = self.client.put(
+            f"/v1/assessment/attempts/{rep_attempt_id}/responses/{Q_VERIFIED_2}",
+            headers=self._headers("resp-repair-inv-000001"),
+            json={"schema_version": "1.1", "selected_option_id": "Z_INVALID"},
+        )
+        self.assertEqual(save_inv.status_code, 200)
+        self.assertEqual(save_inv.json()["data"]["validity"], "INVALID")
+
+        rep_submit_key = "attempt-repair-sub-001"
+        rej = self.client.post(
+            f"/v1/assessment/attempts/{rep_attempt_id}/submit",
+            headers=self._headers(rep_submit_key),
+            json={"schema_version": "1.1"},
+        )
+        self.assertEqual(rej.status_code, 422)
+        self.assertEqual(rej.json()["error"]["code"], "INVALID_PARAMETER")
+        self.assertEqual(rej.json()["error"]["field"], "selected_option_id")
+        self.assertIn("Câu 2", rej.json()["error"]["message"])
+        self.assertEqual(self.attempts[rep_attempt_id]["status"], "IN_PROGRESS")
+
+        save_fix = self.client.put(
+            f"/v1/assessment/attempts/{rep_attempt_id}/responses/{Q_VERIFIED_2}",
+            headers=self._headers("resp-repair-fix-000001"),
+            json={"schema_version": "1.1", "selected_option_id": "D"},
+        )
+        self.assertEqual(save_fix.status_code, 200)
+        self.assertEqual(save_fix.json()["data"]["validity"], "VALID")
+
+        ok_rep = self.client.post(
+            f"/v1/assessment/attempts/{rep_attempt_id}/submit",
+            headers=self._headers(rep_submit_key),
+            json={"schema_version": "1.1"},
+        )
+        self.assertEqual(ok_rep.status_code, 200)
+        self.assertEqual(ok_rep.headers.get("Idempotency-Replayed"), "false")
+        self.assertEqual(ok_rep.json()["data"]["attempt"]["score_percent"], 50)
+
+        rep_replay = self.client.post(
+            f"/v1/assessment/attempts/{rep_attempt_id}/submit",
+            headers=self._headers(rep_submit_key),
+            json={"schema_version": "1.1"},
+        )
+        self.assertEqual(rep_replay.status_code, 200)
+        self.assertEqual(rep_replay.headers.get("Idempotency-Replayed"), "true")
+        self.assertEqual(rep_replay.json()["data"], ok_rep.json()["data"])
+
+    def test_legacy_submitted_cached_receipt_replays_preserving_null_score(self):
+        attempt_id = "00000000-0000-4000-8000-000000000901"
+        legacy_key = "attempt-legacy-replay-1"
+        stamp = iso(self.now)
+        legacy_attempt = {
+            "assessment_version": "1.0.0",
+            "attempt_id": attempt_id,
+            "user_id": USER_A,
+            "material_id": MAT_A,
+            "origin": "MANUAL",
+            "session_outcome_id": None,
+            "status": "SUBMITTED",
+            "question_ids": [Q_VERIFIED_1],
+            "total_questions": 1,
+            "valid_response_count": 0,
+            "correct_count": 0,
+            "incorrect_count": 0,
+            "omitted_count": 1,
+            "score_percent": None,
+            "started_at": stamp,
+            "submitted_at": stamp,
+            "created_at": stamp,
+            "updated_at": stamp,
+        }
+        legacy_response = {
+            "response_id": str(uuid5(UUID(attempt_id), f"quiz-response:{Q_VERIFIED_1}")),
+            "attempt_id": attempt_id,
+            "question_id": Q_VERIFIED_1,
+            "user_id": USER_A,
+            "selected_option_id": None,
+            "validity": "OMITTED",
+            "is_correct": None,
+            "graded_at": stamp,
+            "created_at": stamp,
+            "updated_at": stamp,
+        }
+        self.attempts[attempt_id] = copy.deepcopy(legacy_attempt)
+        self.responses[(attempt_id, Q_VERIFIED_1)] = copy.deepcopy(legacy_response)
+        idem = child_key(legacy_key, "submit-quiz-attempt")
+        fp = contract.sha256_hex({
+            "schema_version": "1.1",
+            "user_id": USER_A,
+            "operation": "submit_quiz_attempt",
+            "arguments": {"attempt_id": attempt_id},
+            "decision_binding": None,
+        })
+        self.idempotency[(USER_A, "submit_quiz_attempt", idem)] = {
+            "fp": fp,
+            "data": {"attempt": legacy_attempt, "responses": [legacy_response]},
+        }
+
+        replayed = self.client.post(
+            f"/v1/assessment/attempts/{attempt_id}/submit",
+            headers=self._headers(legacy_key),
+            json={"schema_version": "1.1"},
+        )
+        self.assertEqual(replayed.status_code, 200)
+        self.assertEqual(replayed.headers.get("Idempotency-Replayed"), "true")
+        self.assertIsNone(replayed.json()["data"]["attempt"]["score_percent"])
+        self.assertEqual(replayed.json()["data"]["attempt"]["valid_response_count"], 0)
 
 
 if __name__ == "__main__":

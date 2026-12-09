@@ -1,6 +1,7 @@
 """Independent real-PostgreSQL concurrency acceptance tests for durable quiz attempts."""
 from __future__ import annotations
 
+from decimal import Decimal, ROUND_HALF_UP
 import hashlib
 import unittest
 from uuid import uuid4
@@ -246,7 +247,11 @@ class RealDatabaseQuizAttemptConcurrency(unittest.TestCase):
                 }
             )
         omitted_count = len(question_ids) - valid_count
-        score_percent = None if valid_count == 0 else (correct_count * 100) // valid_count
+        raw_score = (Decimal(correct_count) * 100 / Decimal(len(question_ids))).quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP,
+        )
+        score_percent = int(raw_score) if raw_score == raw_score.to_integral_value() else float(raw_score)
         return {
             "attempt_id": attempt_id,
             "graded_responses": graded_responses,
@@ -338,7 +343,7 @@ class RealDatabaseQuizAttemptConcurrency(unittest.TestCase):
         self.assertEqual(first["data"], second["data"])
         self.assertNotIn("response_version", first["data"]["attempt"])
         self.assertEqual("SUBMITTED", first["data"]["attempt"]["status"])
-        self.assertEqual(100, first["data"]["attempt"]["score_percent"])
+        self.assertEqual(50, first["data"]["attempt"]["score_percent"])
         self.assertEqual(1, first["data"]["attempt"]["valid_response_count"])
         self.assertEqual(1, first["data"]["attempt"]["omitted_count"])
 
@@ -444,7 +449,7 @@ class RealDatabaseQuizAttemptConcurrency(unittest.TestCase):
         else:
             self.error(save_res, {"STALE_ENTITY_VERSION"})
             self.assertEqual("SUBMITTED", submit_res["data"]["attempt"]["status"])
-            self.assertEqual(100, submit_res["data"]["attempt"]["score_percent"])
+            self.assertEqual(50, submit_res["data"]["attempt"]["score_percent"])
             self.assertEqual(1, submit_res["data"]["attempt"]["valid_response_count"])
             self.assertEqual(1, submit_res["data"]["attempt"]["omitted_count"])
             ctx = self.context(attempt_id)
@@ -455,6 +460,102 @@ class RealDatabaseQuizAttemptConcurrency(unittest.TestCase):
             self.assertIsNone(ctx_by_qid[qids[1]]["selected_option_id"])
             self.assertEqual("OMITTED", ctx_by_qid[qids[1]]["validity"])
             self.assertIsNone(ctx_by_qid[qids[1]]["is_correct"])
+
+    def test_invalid_saved_choice_rejects_submit_preserves_version_and_clear_commits_zero(self):
+        conversation, message, attempt_id, qids = self.quiz_fixture()
+        saved_inv = self.db.success(
+            self.fixture,
+            Call(
+                "save_quiz_response",
+                {
+                    "attempt_id": attempt_id,
+                    "question_id": qids[0],
+                    "selected_option_id": "Z_INVALID",
+                    "validity": "INVALID",
+                    "include_replay_status": True,
+                },
+                conversation,
+                message,
+                self.fixture.key(),
+            ),
+            "COMMITTED",
+        )
+        self.assertEqual(1, self.db_response_version(attempt_id))
+
+        submit_key = self.fixture.key()
+        bad_submit = self.db.invoke(
+            self.fixture,
+            Call(
+                "submit_quiz_attempt",
+                self.build_submit_args(
+                    attempt_id,
+                    qids,
+                    {qids[0]: saved_inv},
+                    expected_response_version=1,
+                    include_replay_status=True,
+                ),
+                conversation,
+                message,
+                submit_key,
+            ),
+        )
+        self.error(bad_submit, {"INVALID_PARAMETER"}, field="selected_option_id")
+        self.assertIn("Câu 1", bad_submit["error"]["message"])
+        ctx = self.context(attempt_id)
+        self.assertEqual("IN_PROGRESS", ctx["attempt"]["status"])
+        self.assertEqual(1, ctx["response_version"])
+        self.assertEqual(1, self.db_response_version(attempt_id))
+        self.assertEqual(
+            0,
+            self.count("idempotency_records", "and operation='submit_quiz_attempt' and idempotency_key=%s", (submit_key,)),
+        )
+
+        cleared = self.db.success(
+            self.fixture,
+            Call(
+                "save_quiz_response",
+                {
+                    "attempt_id": attempt_id,
+                    "question_id": qids[0],
+                    "selected_option_id": None,
+                    "validity": "OMITTED",
+                    "include_replay_status": True,
+                },
+                conversation,
+                message,
+                self.fixture.key(),
+            ),
+            "COMMITTED",
+        )
+        self.assertEqual(2, self.db_response_version(attempt_id))
+
+        submit_ok_call = Call(
+            "submit_quiz_attempt",
+            self.build_submit_args(
+                attempt_id,
+                qids,
+                {qids[0]: cleared},
+                expected_response_version=2,
+                include_replay_status=True,
+            ),
+            conversation,
+            message,
+            submit_key,
+        )
+        committed = self.db.success(self.fixture, submit_ok_call, "COMMITTED")
+        self.assertEqual("SUBMITTED", committed["attempt"]["status"])
+        self.assertEqual(0, committed["attempt"]["valid_response_count"])
+        self.assertEqual(2, committed["attempt"]["omitted_count"])
+        self.assertEqual(0, committed["attempt"]["score_percent"])
+        for resp in committed["responses"]:
+            self.assertEqual("OMITTED", resp["validity"])
+            self.assertIsNone(resp["selected_option_id"])
+            self.assertIsNone(resp["is_correct"])
+
+        replay = self.db.invoke(self.fixture, submit_ok_call)
+        self.assertEqual("READ", replay["outcome"])
+        self.assertEqual(committed, replay["data"])
+        self.assertEqual(2, self.db_response_version(attempt_id))
 
 
 if __name__ == "__main__":

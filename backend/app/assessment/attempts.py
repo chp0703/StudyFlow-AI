@@ -73,9 +73,12 @@ def grade_attempt(
 
     - Rejects attempts that are already SUBMITTED.
     - Rejects missing, cross-owner, cross-material, or non-VERIFIED questions.
-    - Excludes OMITTED and INVALID responses from valid_response_count and never
-      counts them in incorrect_count.
-    - Sets score_percent = None when valid_response_count == 0.
+    - Rejects INVALID saved selections with INVALID_PARAMETER (field selected_option_id)
+      identifying the affected question by its 1-based quiz ordinal.
+    - Keeps OMITTED responses with selected_option_id = None and is_correct = None,
+      excluded from valid_response_count and incorrect_count.
+    - Computes score_percent over total_questions (round-half-up to 2 decimals),
+      returning 0 when all questions are omitted.
     """
     if not isinstance(attempt, dict):
         raise WorkflowError("INVALID_PARAMETER", "Dữ liệu lượt làm bài không hợp lệ.")
@@ -109,7 +112,7 @@ def grade_attempt(
             )
 
     graded_responses: list[dict] = []
-    for qid in question_ids:
+    for ordinal, qid in enumerate(question_ids, start=1):
         question = (questions_by_id or {}).get(qid)
         if question is None:
             raise WorkflowError(
@@ -131,6 +134,12 @@ def grade_attempt(
             else raw_selected
         )
         validity, is_correct = classify_response(question, selected_option_id)
+        if validity == "INVALID":
+            raise WorkflowError(
+                "INVALID_PARAMETER",
+                f"Câu {ordinal} có lựa chọn không hợp lệ. Vui lòng chọn lại đáp án hợp lệ hoặc bỏ chọn trước khi nộp bài.",
+                field="selected_option_id",
+            )
         response_id = (
             saved["response_id"]
             if isinstance(saved, dict) and isinstance(saved.get("response_id"), str)
@@ -160,16 +169,12 @@ def grade_attempt(
     valid_response_count = sum(1 for r in graded_responses if r["validity"] == "VALID")
     correct_count = sum(1 for r in graded_responses if r["validity"] == "VALID" and r["is_correct"] is True)
     incorrect_count = sum(1 for r in graded_responses if r["validity"] == "VALID" and r["is_correct"] is False)
-    omitted_count = total_questions - valid_response_count
-    score_percent: int | float | None
-    if valid_response_count == 0:
-        score_percent = None
-    else:
-        raw_score = (Decimal(correct_count) * 100 / Decimal(valid_response_count)).quantize(
-            Decimal("0.01"),
-            rounding=ROUND_HALF_UP,
-        )
-        score_percent = int(raw_score) if raw_score == raw_score.to_integral_value() else float(raw_score)
+    omitted_count = sum(1 for r in graded_responses if r["validity"] == "OMITTED")
+    raw_score = (Decimal(correct_count) * 100 / Decimal(total_questions)).quantize(
+        Decimal("0.01"),
+        rounding=ROUND_HALF_UP,
+    )
+    score_percent: int | float = int(raw_score) if raw_score == raw_score.to_integral_value() else float(raw_score)
 
     graded_attempt = {
         **attempt,
