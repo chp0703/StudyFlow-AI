@@ -92,7 +92,7 @@ const supportDestinations = [
   { name: "Team", label: "Giới thiệu", icon: Users },
 ]
 
-const guideTourStorageKey = "studyflow_guide_tour_v1"
+const guideTourStorageKey = "studyflow_guide_tour_v2"
 
 type PageInfo = {
   title: string
@@ -1298,8 +1298,20 @@ export default function App() {
           />
         </div>
       </main>
-      {showGuideTour && !modal && (
-        <GuideTour connected={apiEnabled} onClose={dismissGuideTour} />
+      {showGuideTour && (
+        <GuideTour
+          connected={apiEnabled}
+          destination={page === "Study" ? studyArea : page}
+          onNavigate={(destination) => {
+            if (destination === "assessment" || destination === "learning") {
+              setStudyArea(destination)
+              go("Study")
+            } else {
+              go(destination)
+            }
+          }}
+          onClose={dismissGuideTour}
+        />
       )}
       {modal === "account" && (
         <AccountModal

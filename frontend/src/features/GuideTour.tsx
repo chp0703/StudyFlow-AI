@@ -1,10 +1,22 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import Button from "../components/ui/Button"
 import Modal from "../components/ui/Modal"
 
-function tourSteps(connected: boolean) {
+type Destination = "Assistant" | "Planner" | "assessment" | "learning" | "Team" | "Guide"
+
+type TourStep = {
+  destination: Destination
+  target: string
+  title: string
+  description: string
+  instructions: string[]
+}
+
+function tourSteps(connected: boolean): TourStep[] {
   return [
     {
+      destination: "Assistant",
+      target: "#assistant-input",
       title: "Trang chủ và trợ lý",
       description: "Mở Trang chủ để xem các lối tắt và nhập yêu cầu vào ô trò chuyện với Trợ lý AI.",
       instructions: [
@@ -14,17 +26,21 @@ function tourSteps(connected: boolean) {
       ],
     },
     {
+      destination: "Planner",
+      target: "#planner-command-input",
       title: "Lập kế hoạch",
-      description: "Chia việc học thành từng buổi và kiểm tra lịch trước khi xác nhận.",
+      description: "Nhập nội dung muốn lên lịch vào ô điều chỉnh lịch đang được đánh dấu.",
       instructions: [
-        "Mở Lập kế hoạch và thêm công việc. Điền tên, thời lượng và hạn hoàn thành để Planner có đủ thông tin.",
+        "Nhập tên công việc, thời lượng và hạn hoàn thành. Kiểm tra bản nháp trước khi xác nhận.",
         "Khai báo các khoảng giờ bận nếu có, ví dụ lịch lên lớp, để Planner tránh xếp trùng.",
         "Chọn Tìm giờ học ở công việc, kiểm tra giờ bắt đầu và kết thúc trong đề xuất rồi xác nhận khung giờ phù hợp.",
       ],
     },
     {
+      destination: "assessment",
+      target: connected ? "#study-assessment-panel .assessment-steps" : "#study-assessment-panel [role=radiogroup]",
       title: "Đánh giá kiến thức",
-      description: "Làm bài kiểm tra để biết phần nào cần ôn lại.",
+      description: "Dùng khu vực được đánh dấu để bắt đầu bài kiểm tra kiến thức.",
       instructions: connected
         ? [
             "Trong Học tập, chọn Đánh giá kiến thức và thêm tài liệu học tập.",
@@ -38,8 +54,11 @@ function tourSteps(connected: boolean) {
           ],
     },
     {
+      destination: "learning",
+      target:
+        "#study-learning-panel [data-learning-materials-tab], #study-learning-panel .learning-materials-card",
       title: "Học cùng AI",
-      description: "Đặt câu hỏi, xin gợi ý và xem lại kết quả phiên học.",
+      description: "Mở Tài liệu nếu đang dùng màn hình nhỏ. Sau đó xem tài liệu và chuyển sang Phiên học.",
       instructions: connected
         ? [
             "Trong Học tập, chọn Học cùng AI. Bấm Thêm tài liệu và chờ tài liệu xử lý xong.",
@@ -53,11 +72,22 @@ function tourSteps(connected: boolean) {
           ],
     },
     {
-      title: "Hướng dẫn, Giới thiệu và Cài đặt",
-      description: "Ba mục này nằm cùng nhau ở cuối thanh bên.",
+      destination: "Team",
+      target: "[data-team-heading]",
+      title: "Giới thiệu",
+      description: "Cuộn xuống để xem thành viên và vai trò của từng người trong dự án.",
+      instructions: [
+        "Xem thông tin nhóm thực hiện trên trang Giới thiệu.",
+        "Khi xem xong, bấm Tiếp theo để đến trang Hướng dẫn.",
+      ],
+    },
+    {
+      destination: "Guide",
+      target: ".sidebar-bottom button[aria-label=\"Cài đặt\"]",
+      title: "Hướng dẫn và Cài đặt",
+      description: "Bạn có thể thử mở nút Cài đặt được đánh dấu, rồi đóng để quay lại hướng dẫn.",
       instructions: [
         "Mở Hướng dẫn để tra cứu thao tác hoặc chọn Xem lại hướng dẫn từng bước để mở lại pop-up.",
-        "Mở Giới thiệu để tìm hiểu về dự án StudyFlow AI và nhóm thực hiện.",
         "Mở Cài đặt để xem và điều chỉnh các tùy chọn của ứng dụng.",
       ],
     },
@@ -66,55 +96,105 @@ function tourSteps(connected: boolean) {
 
 export default function GuideTour({
   connected,
+  destination,
+  onNavigate,
   onClose,
 }: {
   connected: boolean
+  destination: string
+  onNavigate: (destination: Destination) => void
   onClose: () => void
 }) {
-  const [stepIndex, setStepIndex] = useState(0)
+  const [stepIndex, setStepIndex] = useState<number | null>(null)
+  const headingId = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)
   const steps = tourSteps(connected)
-  const step = steps[stepIndex]
+  const step = stepIndex === null ? null : steps[stepIndex]
+  const targetSelector = step && step.destination === destination ? step.target : undefined
   const isLastStep = stepIndex === steps.length - 1
 
+  const openStep = (next: number) => {
+    setStepIndex(next)
+    onNavigate(steps[next].destination)
+  }
+
   useEffect(() => {
-    headingRef.current?.focus()
+    if (stepIndex !== null) headingRef.current?.focus({ preventScroll: true })
   }, [stepIndex])
 
-  return (
-    <Modal title="Hướng dẫn sử dụng StudyFlow AI" close={onClose}>
-      <div className="guide-tour-step">
-        <p className="guide-tour-progress">
-          Bước {stepIndex + 1} / {steps.length}
+  useEffect(() => {
+    if (!targetSelector) return
+    const targets = document.querySelectorAll<HTMLElement>(targetSelector)
+    targets.forEach((target) => target.setAttribute("data-guide-spotlight", ""))
+    return () => {
+      targets.forEach((target) => target.removeAttribute("data-guide-spotlight"))
+    }
+  }, [targetSelector])
+
+  if (!step || stepIndex === null) {
+    return (
+      <Modal title="Hướng dẫn sử dụng StudyFlow AI" close={onClose}>
+        <p>
+          Hướng dẫn sẽ mở từng trang và đánh dấu chỗ cần thao tác để bạn
+          thử ngay trên trang đó.
         </p>
-        <h3 ref={headingRef} tabIndex={-1}>
-          {step.title}
-        </h3>
+        <div className="guide-tour-actions">
+          <Button className="secondary" onClick={onClose}>Bỏ qua</Button>
+          <Button className="guide-tour-primary" onClick={() => openStep(0)}>
+            Bắt đầu hướng dẫn
+          </Button>
+        </div>
+      </Modal>
+    )
+  }
+
+  return (
+    <aside className="guide-tour-coach" aria-labelledby={headingId}>
+      <div className="guide-tour-step">
+        <p className="guide-tour-progress">Bước {stepIndex + 1} / {steps.length}</p>
+        <h2 id={headingId} ref={headingRef} tabIndex={-1}>{step.title}</h2>
         <p>{step.description}</p>
-        <ol>
-          {step.instructions.map((instruction) => (
-            <li key={instruction}>{instruction}</li>
-          ))}
-        </ol>
+        {targetSelector ? (
+          <Button
+            className="secondary"
+            onClick={() =>
+              Array.from(document.querySelectorAll(targetSelector))
+                .find((target) => target.getClientRects().length > 0)
+                ?.scrollIntoView({ block: "center", inline: "nearest" })
+            }
+          >
+            Chỉ chỗ thao tác
+          </Button>
+        ) : (
+          <Button className="secondary" onClick={() => onNavigate(step.destination)}>
+            Về trang của bước này
+          </Button>
+        )}
+        <details key={stepIndex}>
+          <summary>Cách thực hiện</summary>
+          <ol>
+            {step.instructions.map((instruction) => (
+              <li key={instruction}>{instruction}</li>
+            ))}
+          </ol>
+        </details>
       </div>
       <div className="guide-tour-actions">
-        <Button className="secondary" onClick={onClose}>
-          Bỏ qua
-        </Button>
+        <Button className="secondary" onClick={onClose}>Thoát</Button>
         <Button
           className="secondary"
           disabled={stepIndex === 0}
-          onClick={() => setStepIndex(stepIndex - 1)}
+          onClick={() => openStep(stepIndex - 1)}
         >
           Quay lại
         </Button>
         <Button
           className="guide-tour-primary"
-          onClick={isLastStep ? onClose : () => setStepIndex(stepIndex + 1)}
+          onClick={isLastStep ? onClose : () => openStep(stepIndex + 1)}
         >
           {isLastStep ? "Hoàn tất" : "Tiếp theo"}
         </Button>
       </div>
-    </Modal>
+    </aside>
   )
 }

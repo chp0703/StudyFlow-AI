@@ -171,3 +171,9 @@
 - Mở hộp thoại có năm bước khi lần đầu vào giao diện chính. Mỗi bước có thao tác cụ thể và nội dung phù hợp chế độ demo hoặc API.
 - Thêm nút mở lại từ trang Hướng dẫn. Dùng khóa lưu trạng thái mới để người đã xem hộp thoại chào mừng cũ vẫn thấy hướng dẫn mới.
 - Thử trên trình duyệt demo: xem đủ năm bước, quay lại, hoàn tất, tải lại và mở hướng dẫn từ đầu. TypeScript, build và 213 test frontend đạt. Chưa kiểm thử trên luồng đăng nhập API.
+
+## Hướng dẫn tương tác trên từng trang
+
+- Chuyển hộp thoại tĩnh thành hướng dẫn sáu điểm dừng trên giao diện thật. Mỗi bước điều hướng đến đúng màn hình, đánh dấu vùng thao tác và giữ các điều khiển trên trang dùng được.
+- Kiểm thử demo qua cả sáu bước, chọn và chấm một câu trắc nghiệm, mở khu tài liệu, mở và đóng Cài đặt, quay lại, hoàn tất, tải lại và mở lại tour.
+- TypeScript, build và 213 test frontend đạt. Chưa thử luồng đăng nhập API.
