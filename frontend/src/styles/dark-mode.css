@@ -482,6 +482,87 @@
   color: #6ee7b7;
 }
 
+/* Trắc nghiệm & Đánh giá kiến thức (Đúng / Sai / Chủ đề / Đáp án) */
+:root[data-theme="dark"] .quiz-subject-tag {
+  background: rgba(52, 211, 153, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.34);
+  color: #6ee7b7;
+}
+
+:root[data-theme="dark"] .option-letter {
+  background: #1c2740;
+  border-color: #324366;
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .quiz-option-btn.is-correct {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.6);
+  color: #ecfdf5;
+}
+
+:root[data-theme="dark"] .quiz-option-btn.is-wrong {
+  background: rgba(244, 63, 94, 0.16);
+  border-color: rgba(251, 113, 133, 0.6);
+  color: #fff1f2;
+}
+
+:root[data-theme="dark"] .quiz-inline-explanation {
+  background: #131d31;
+  border-color: #293652;
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .quiz-inline-explanation.is-correct {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.48);
+  color: #d1fae5;
+}
+
+:root[data-theme="dark"] .quiz-inline-explanation.is-correct strong,
+:root[data-theme="dark"] .quiz-inline-explanation.is-correct p {
+  color: #ecfdf5;
+}
+
+:root[data-theme="dark"] .quiz-inline-explanation.is-wrong {
+  background: rgba(244, 63, 94, 0.18);
+  border-color: rgba(251, 113, 133, 0.5);
+  color: #ffe4e6;
+}
+
+:root[data-theme="dark"] .quiz-inline-explanation.is-wrong strong,
+:root[data-theme="dark"] .quiz-inline-explanation.is-wrong p {
+  color: #fff1f2;
+}
+
+:root[data-theme="dark"] .quiz-popup-card {
+  background: #131c2e;
+  border-color: #2b3954;
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .assessment-review-options .is-answer {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.48);
+  color: #ecfdf5;
+}
+
+:root[data-theme="dark"] .assessment-review-options .is-wrong {
+  background: rgba(244, 63, 94, 0.16);
+  border-color: rgba(251, 113, 133, 0.48);
+  color: #fff1f2;
+}
+
+:root[data-theme="dark"] .assessment-status.is-correct {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+}
+
+:root[data-theme="dark"] .assessment-status.is-incorrect {
+  background: rgba(244, 63, 94, 0.2);
+  color: #fda4af;
+}
+
 /* ==========================================================================
    TEAM (GIỚI THIỆU) & GUIDE (HƯỚNG DẪN) TRONG CHẾ ĐỘ TỐI
    ========================================================================== */
