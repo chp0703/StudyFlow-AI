@@ -1334,7 +1334,7 @@ export default function App() {
             <strong>StudyFlow AI</strong> · Phiên bản <strong>v1.0.0</strong>
           </span>
           <span className="app-footer-sep" aria-hidden="true">·</span>
-          <span>Phát triển bởi Nhóm 3 — FIT@HCMUS</span>
+          <span>Phát triển bởi Nhóm 3 - FIT@HCMUS</span>
           <span className="app-footer-sep" aria-hidden="true">·</span>
           <span>© 2026 StudyFlow AI. All rights reserved.</span>
         </footer>
