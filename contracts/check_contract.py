@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import re
 from datetime import datetime
+from decimal import Decimal, ROUND_HALF_UP
+from math import isclose
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -30,6 +32,12 @@ def read(path):
 
 def instant(value):
     return datetime.fromisoformat(value.replace('Z', '+00:00'))
+
+
+def _rounded_percent(numerator: int, denominator: int) -> Decimal:
+    return (Decimal(numerator) * Decimal(100) / Decimal(denominator)).quantize(
+        Decimal('0.01'), rounding=ROUND_HALF_UP
+    )
 
 
 def semantic_errors(value, path='$'):
@@ -372,8 +380,23 @@ def semantic_errors(value, path='$'):
                 fail('correct_count + incorrect_count must equal valid_response_count')
             if value['valid_response_count'] + value['omitted_count'] != value['total_questions']:
                 fail('valid_response_count + omitted_count must equal total_questions')
-            if (value['valid_response_count'] == 0) != (value['score_percent'] is None):
-                fail('score_percent must be null iff valid_response_count is 0')
+            score = value['score_percent']
+            valid_cnt = value['valid_response_count']
+            total_cnt = value['total_questions']
+            correct_cnt = value['correct_count']
+            if valid_cnt == 0:
+                if score is not None and (isinstance(score, bool) or Decimal(str(score)) != Decimal('0')):
+                    fail('score_percent with zero valid responses must be 0 or historic null')
+            else:
+                if score is None or isinstance(score, bool):
+                    fail('score_percent must be numeric when valid_response_count is positive')
+                else:
+                    actual_score = Decimal(str(score))
+                    allowed_scores = {_rounded_percent(correct_cnt, valid_cnt)}
+                    if total_cnt > 0:
+                        allowed_scores.add(_rounded_percent(correct_cnt, total_cnt))
+                    if actual_score not in allowed_scores:
+                        fail('score_percent must match rounded correct_count over total_questions or historic valid_response_count')
     if {'response_id', 'attempt_id', 'question_id', 'selected_option_id', 'validity', 'is_correct', 'graded_at'} <= set(value):
         if value['validity'] in {'OMITTED', 'INVALID'} and value['is_correct'] is not None:
             fail('omitted or invalid response must have is_correct=null and never count as wrong')
@@ -384,17 +407,46 @@ def semantic_errors(value, path='$'):
         if value['validity'] == 'VALID' and value['graded_at'] is not None and not isinstance(value['is_correct'], bool):
             fail('graded VALID response requires boolean is_correct')
     if {'material_id', 'topic', 'status', 'valid_response_count', 'error_count', 'error_rate', 'last_attempt_at'} <= set(value):
-        if value['valid_response_count'] == 0:
-            if value['status'] != 'INSUFFICIENT_DATA' or value['error_count'] != 0 or value['error_rate'] is not None:
-                fail('zero valid responses must report INSUFFICIENT_DATA with error_count=0 and error_rate=null')
+        has_graded = 'graded_question_count' in value
+        valid_cnt = value['valid_response_count']
+        graded_cnt = value['graded_question_count'] if has_graded else valid_cnt
+        err_cnt = value['error_count']
+        rate = value['error_rate']
+        if valid_cnt < 0 or graded_cnt < 0 or err_cnt < 0:
+            fail('topic stats counts must be non-negative')
+        elif graded_cnt < valid_cnt:
+            fail('graded_question_count cannot be less than valid_response_count')
+        elif graded_cnt == 0:
+            if value['status'] != 'INSUFFICIENT_DATA' or err_cnt != 0 or rate is not None or value['last_attempt_at'] is not None:
+                if has_graded:
+                    fail('zero graded questions must report INSUFFICIENT_DATA with error_count=0, error_rate=null and last_attempt_at=null')
+                else:
+                    fail('zero valid responses must report INSUFFICIENT_DATA with error_count=0 and error_rate=null')
         else:
-            if value['status'] != 'AVAILABLE' or value['error_rate'] is None:
-                fail('positive valid_response_count must report AVAILABLE with non-null error_rate')
-            if value['error_count'] > value['valid_response_count']:
-                fail('error_count cannot exceed valid_response_count')
+            if value['status'] != 'AVAILABLE' or rate is None or value['last_attempt_at'] is None:
+                fail('positive eligible count must report AVAILABLE with non-null error_rate and last_attempt_at')
+            if err_cnt < graded_cnt - valid_cnt:
+                fail('error_count cannot be less than graded_question_count minus valid_response_count')
+            if err_cnt > graded_cnt:
+                fail('error_count cannot exceed graded_question_count' if has_graded else 'error_count cannot exceed valid_response_count')
+            elif rate is not None and not isclose(rate, err_cnt / graded_cnt, abs_tol=1e-12):
+                fail('topic stats error_rate must equal error_count / graded_question_count' if has_graded else 'topic stats error_rate must equal error_count / valid_response_count')
     if {'attempt_ids', 'chunk_ids', 'valid_response_count', 'error_count', 'error_rate'} <= set(value):
-        if value['error_count'] > value['valid_response_count']:
-            fail('recommendation evidence error_count cannot exceed valid_response_count')
+        has_graded = 'graded_question_count' in value
+        valid_cnt = value['valid_response_count']
+        graded_cnt = value['graded_question_count'] if has_graded else valid_cnt
+        err_cnt = value['error_count']
+        rate = value['error_rate']
+        if valid_cnt < 0 or graded_cnt <= 0 or err_cnt <= 0:
+            fail('recommendation evidence requires non-negative valid_response_count and positive eligible and error counts')
+        elif graded_cnt < valid_cnt:
+            fail('recommendation evidence graded_question_count cannot be less than valid_response_count')
+        elif err_cnt < graded_cnt - valid_cnt:
+            fail('recommendation evidence error_count cannot be less than graded_question_count minus valid_response_count')
+        elif err_cnt > graded_cnt:
+            fail('recommendation evidence error_count cannot exceed graded_question_count' if has_graded else 'recommendation evidence error_count cannot exceed valid_response_count')
+        elif not isclose(rate, err_cnt / graded_cnt, abs_tol=1e-12):
+            fail('recommendation evidence error_rate must equal error_count / graded_question_count' if has_graded else 'recommendation evidence error_rate must equal error_count / valid_response_count')
     for k, v in value.items():
         errors += semantic_errors(v, f'{path}.{k}')
     return errors

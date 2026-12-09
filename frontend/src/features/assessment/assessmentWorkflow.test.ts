@@ -10,13 +10,16 @@ import type {
 } from "../../api/types.ts"
 import {
   attemptQuestionIds,
+  attemptScorePresentation,
   createQuizFromVerified,
   DEFAULT_GENERATION_COUNT,
   defaultQuizQuestionCount,
   decisionFingerprint,
   generateQuestionDraftBatch,
   generationResultMessage,
+  hasTopicRecommendationEvidence,
   MAX_GENERATION_COUNT,
+  observedErrorSummary,
   operationFor,
   quizAnswerSummary,
   quizQuestionCount,
@@ -500,4 +503,108 @@ test("quizAttemptReviewItems joins graded responses with questions and filters b
   assert.equal(filterQuizReviewItems(items, "correct").length, 1)
   assert.equal(filterQuizReviewItems(items, "omitted").length, 1)
   assert.equal(filterQuizReviewItems(items, "all").length, 3)
+})
+
+test("attemptScorePresentation shows total denominator for new scores and preserves historic valid/null scores", () => {
+  const newMixed = attemptScorePresentation({
+    correct_count: 1,
+    total_questions: 10,
+    valid_response_count: 6,
+    score_percent: 10,
+  })
+  assert.equal(newMixed.ratioText, "1/10")
+  assert.equal(newMixed.percentText, "10%")
+  assert.equal(newMixed.usesHistoricDenominator, false)
+
+  const newAllOmitted = attemptScorePresentation({
+    correct_count: 0,
+    total_questions: 10,
+    valid_response_count: 0,
+    score_percent: 0,
+  })
+  assert.equal(newAllOmitted.ratioText, "0/10")
+  assert.equal(newAllOmitted.percentText, "0%")
+  assert.equal(newAllOmitted.usesHistoricDenominator, false)
+
+  const historicNull = attemptScorePresentation({
+    correct_count: 0,
+    total_questions: 10,
+    valid_response_count: 0,
+    score_percent: null,
+  })
+  assert.equal(historicNull.ratioText, null)
+  assert.equal(historicNull.percentText, "—")
+  assert.equal(historicNull.usesHistoricDenominator, true)
+
+  const historicValidDenominator = attemptScorePresentation({
+    correct_count: 1,
+    total_questions: 10,
+    valid_response_count: 6,
+    score_percent: 16.67,
+  })
+  assert.equal(historicValidDenominator.ratioText, "1/6")
+  assert.equal(historicValidDenominator.percentText, "16.67%")
+  assert.equal(historicValidDenominator.usesHistoricDenominator, true)
+})
+
+test("observedErrorSummary and recommendation gate support graded_question_count and legacy payloads", () => {
+  assert.equal(
+    observedErrorSummary({
+      graded_question_count: 10,
+      valid_response_count: 6,
+      error_count: 9,
+    }).text,
+    "9/10 câu sai hoặc bỏ qua",
+  )
+  assert.equal(
+    observedErrorSummary({
+      graded_question_count: 10,
+      valid_response_count: 0,
+      error_count: 10,
+    }).text,
+    "10/10 câu sai hoặc bỏ qua",
+  )
+  assert.equal(
+    observedErrorSummary({
+      valid_response_count: 4,
+      error_count: 3,
+    }).text,
+    "3/4 câu sai",
+  )
+
+  assert.equal(
+    hasTopicRecommendationEvidence({
+      status: "AVAILABLE",
+      graded_question_count: 10,
+      valid_response_count: 0,
+      error_count: 10,
+    }),
+    true,
+  )
+  assert.equal(
+    hasTopicRecommendationEvidence({
+      status: "AVAILABLE",
+      valid_response_count: 4,
+      error_count: 3,
+    }),
+    true,
+  )
+  assert.equal(
+    hasTopicRecommendationEvidence({
+      status: "AVAILABLE",
+      graded_question_count: 10,
+      valid_response_count: 10,
+      error_count: 0,
+    }),
+    false,
+  )
+  assert.equal(
+    hasTopicRecommendationEvidence({
+      status: "INSUFFICIENT_DATA",
+      graded_question_count: 0,
+      valid_response_count: 0,
+      error_count: 0,
+    }),
+    false,
+  )
 })

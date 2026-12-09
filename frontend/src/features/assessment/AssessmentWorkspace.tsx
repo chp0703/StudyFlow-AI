@@ -40,14 +40,17 @@ import {
 } from "./assessmentProgress"
 import { eligibleQuestions } from "./eligibleQuestions"
 import {
+  attemptScorePresentation,
   createQuizFromVerified,
   DEFAULT_GENERATION_COUNT,
   defaultQuizQuestionCount,
   decisionFingerprint,
   generateQuestionDraftBatch,
   generationResultMessage,
+  hasTopicRecommendationEvidence,
   MAX_GENERATION_COUNT,
   MAX_QUIZ_QUESTION_COUNT,
+  observedErrorSummary,
   operationFor,
   quizAnswerSummary,
   quizQuestionCount,
@@ -250,9 +253,9 @@ export default function AssessmentWorkspace({
     : null
   const answerSummary = quizAnswerSummary(attempt?.question_ids ?? [], answers)
   const observedTopic = stats.find((item) => item.topic === current?.topics[0])
-  const hasRecommendationEvidence = Boolean(
-    observedTopic?.status === "AVAILABLE" && observedTopic.error_count > 0,
-  )
+  const hasRecommendationEvidence =
+    hasTopicRecommendationEvidence(observedTopic)
+  const scoreDisplay = result ? attemptScorePresentation(result.attempt) : null
 
   useEffect(() => {
     setSelectedQuizCount(defaultQuizQuestionCount(verified.length))
@@ -802,7 +805,7 @@ export default function AssessmentWorkspace({
         recommendationOperation.current = null
         setRecommendationState("insufficient")
         setError(
-          "Chưa đủ bằng chứng sai hợp lệ để tạo đề xuất ôn tập cho chủ đề này.",
+          "Chưa đủ bằng chứng câu sai hoặc bỏ qua để tạo đề xuất ôn tập cho chủ đề này.",
         )
       } else if (!(cause instanceof ApiError) || cause.retryable) {
         setError(
@@ -1382,7 +1385,7 @@ export default function AssessmentWorkspace({
                 {verified.length
                   ? verified.length > 50
                     ? `Hiện có ${verified.length} câu hỏi đã xác minh. Bài luyện tập này sử dụng tối đa 50 câu.`
-                    : "Bài làm được chấm điểm xác định bởi máy chủ. Bạn có thể để trống câu chưa chắc chắn."
+                    : "Bài làm được chấm điểm xác định bởi máy chủ trên tổng số câu; câu bỏ qua tính 0 điểm và vẫn được hiển thị riêng."
                   : "Quay lại bước Câu hỏi và xác minh bản nháp trước khi luyện tập."}
               </p>
               {verified.length > 0 && (
@@ -1513,8 +1516,9 @@ export default function AssessmentWorkspace({
                     </p>
                   )}
                   <p className="assessment-help">
-                    Câu chưa chọn sẽ được gửi dưới dạng bỏ qua, không tự động
-                    chuyển thành câu trả lời sai.
+                    Câu chưa chọn sẽ được gửi dưới dạng bỏ qua (tính 0 điểm khi
+                    chấm và vẫn được hiển thị riêng với câu chọn sai trong chi
+                    tiết bài làm).
                   </p>
                   <div className="assessment-quiz-navigation">
                     <Button
@@ -1575,11 +1579,11 @@ export default function AssessmentWorkspace({
                   <div>
                     <span className="assessment-kicker">Kết quả gần nhất</span>
                     <h2>
-                      {result.attempt.score_percent === null
-                        ? "—"
-                        : `${result.attempt.score_percent}%`}
+                      {scoreDisplay?.ratioText
+                        ? `${scoreDisplay.ratioText} (${scoreDisplay.percentText})`
+                        : (scoreDisplay?.percentText ?? "—")}
                     </h2>
-                    <p>Điểm do máy chủ chấm từ câu trả lời hợp lệ.</p>
+                    <p>{scoreDisplay?.caption}</p>
                   </div>
                   <dl>
                     <div>
@@ -1684,15 +1688,16 @@ export default function AssessmentWorkspace({
                     </div>
                     {item.status === "INSUFFICIENT_DATA" ? (
                       <p>
-                        Cần thêm câu trả lời hợp lệ trước khi tính tỷ lệ lỗi.
+                        {typeof item.graded_question_count === "number"
+                          ? "Cần hoàn thành ít nhất một bài làm đã chấm trước khi tính tỷ lệ lỗi."
+                          : "Cần thêm câu trả lời hợp lệ trước khi tính tỷ lệ lỗi."}
                       </p>
                     ) : (
                       <p>
                         <strong>
                           {Math.round((item.error_rate ?? 0) * 100)}%
                         </strong>{" "}
-                        tỷ lệ lỗi · {item.error_count}/
-                        {item.valid_response_count} câu sai
+                        tỷ lệ lỗi · {observedErrorSummary(item).text}
                       </p>
                     )}
                   </article>
@@ -1727,17 +1732,17 @@ export default function AssessmentWorkspace({
                     <div className="assessment-recommendation-state">
                       <strong>Máy chủ báo chưa đủ dữ liệu</strong>
                       <p>
-                        Chưa có đủ câu trả lời sai hợp lệ để tạo đề xuất. Đây
-                        không phải lỗi kết nối; hãy luyện tập thêm rồi tải lại
-                        thống kê.
+                        Chưa có câu sai hoặc bỏ qua nào trong các bài đã chấm để
+                        tạo đề xuất. Đây không phải lỗi kết nối; hãy luyện tập
+                        thêm rồi tải lại thống kê.
                       </p>
                     </div>
                   ) : !hasRecommendationEvidence ? (
                     <div className="assessment-recommendation-state">
                       <strong>Chưa đủ bằng chứng</strong>
                       <p>
-                        Cần ít nhất một câu trả lời sai hợp lệ trong chủ đề đã
-                        xác nhận. Trạng thái này khác với lỗi kết nối API.
+                        Cần ít nhất một câu sai hoặc bỏ qua trong chủ đề đã xác
+                        nhận. Trạng thái này khác với lỗi kết nối API.
                       </p>
                     </div>
                   ) : (
@@ -1859,15 +1864,10 @@ export default function AssessmentWorkspace({
                         <dt>Bằng chứng</dt>
                         <dd>
                           {
-                            recommendation.revision_recommendation.evidence
-                              .error_count
+                            observedErrorSummary(
+                              recommendation.revision_recommendation.evidence,
+                            ).text
                           }
-                          /
-                          {
-                            recommendation.revision_recommendation.evidence
-                              .valid_response_count
-                          }{" "}
-                          câu sai
                         </dd>
                       </div>
                       <div>

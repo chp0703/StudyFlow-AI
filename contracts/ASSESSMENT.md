@@ -23,10 +23,15 @@ generated SQL contract bundle.
 - Quiz attempts reference only `VERIFIED` questions (`MCQ` or `TRUE_FALSE`) and
   record `origin` (`MANUAL` | `SESSION_HANDOFF`) plus optional plain UUID
   `session_outcome_id`.
-- Blank (`OMITTED`) or out-of-range (`INVALID`) responses have `is_correct: null`
-  and are excluded from error rates rather than counted as wrong answers.
-- Topics with zero valid responses report `status: "INSUFFICIENT_DATA"` and
-  `error_rate: null`.
+- Blank (`OMITTED`) and legacy out-of-range (`INVALID`) responses keep
+  `is_correct: null`. Genuine `OMITTED` responses score 0 in newly submitted
+  attempts (`correct_count / total_questions`, `0` when all omitted, while
+  preserving historical `null` or valid-denominator scores on replay) and count
+  in `graded_question_count`, `error_count`, and revision evidence; legacy
+  `INVALID` responses remain excluded from stats and recommendations.
+- Topics with zero eligible graded questions (`graded_question_count`, or
+  `valid_response_count` on legacy payloads) report
+  `status: "INSUFFICIENT_DATA"` and `error_rate: null`.
 - Revision recommendations include attempt/chunk provenance and confidence
   limitations, and propose Planner workload only as a pending action requiring
   user confirmation through `/v1/decisions`.

@@ -67,6 +67,26 @@ class RevisionLocalTests(unittest.TestCase):
         self.ok(self.f.post(app,f'/v1/assessment/attempts/{attempt}/submit',dict(schema_version='1.1')))
         return attempt
 
+    def seed_historical_invalid_attempt(self,app,body,qids,selected='Z'):
+        attempt=self.ok(self.f.post(app,'/v1/assessment/attempts',dict(schema_version='1.1',material_id=body['material_id'],question_ids=qids,origin='MANUAL',session_outcome_id=None)))['data']['attempt_id']
+        for qid in qids:
+            saved=self.ok(app.put(f'/v1/assessment/attempts/{attempt}/responses/{qid}',json=dict(schema_version='1.1',selected_option_id=selected),headers=self.f.auth('a',**{'Idempotency-Key':f'it-{uuid4().hex}'})))
+            self.assertEqual(saved['data']['validity'],'INVALID')
+        uid=self.f.users['a'][1]
+        with psycopg.connect(os.environ['F1_DB_TEST_DSN'],autocommit=True) as db:
+            db.execute(
+                "update app_private.quiz_responses set validity='INVALID',is_correct=null,graded_at=clock_timestamp() "
+                "where attempt_id=%s and user_id=%s",
+                (attempt,uid),
+            )
+            db.execute(
+                "update app_private.quiz_attempts set status='SUBMITTED',valid_response_count=0,correct_count=0,"
+                "incorrect_count=0,omitted_count=%s,score_percent=null,submitted_at=clock_timestamp() "
+                "where attempt_id=%s and user_id=%s",
+                (len(qids),attempt,uid),
+            )
+        return attempt
+
     def decide(self,app,body,ref,decision='APPROVE',key=None,who='a'):
         return self.f.post(app,'/v1/decisions',dict(schema_version='1.1',conversation_id=body['conversation_id'],action_reference=ref,decision=decision),key=key,who=who)
 
@@ -83,7 +103,7 @@ class RevisionLocalTests(unittest.TestCase):
             self.assertEqual(tampered.status_code,409,tampered.text)
             self.assertEqual(tampered.json()['error']['code'],'APPROVAL_REQUIRED')
             rec=created['result']['data']['revision_recommendation'];self.assertEqual(rec['evidence']['attempt_ids'],[attempt])
-            self.assertEqual(rec['evidence']['error_count'],1);self.assertEqual(rec['confidence_limit']['level'],'LOW')
+            self.assertEqual(rec['evidence']['graded_question_count'],1);self.assertEqual(rec['evidence']['error_count'],1);self.assertEqual(rec['confidence_limit']['level'],'LOW')
             replay=self.ok(self.f.post(app,'/v1/assessment/recommendations',body,key=key));self.assertEqual(replay['result']['data'],created['result']['data'])
             self.assertEqual(self.f.post(app,'/v1/assessment/recommendations',{**body,'priority':1},key=key).status_code,409)
             self.assertEqual(self.f.post(app,'/v1/assessment/recommendations',body,who='b').status_code,404)
@@ -125,16 +145,32 @@ class RevisionLocalTests(unittest.TestCase):
     def test_no_data_omitted_invalid_correct_and_foreign_material(self):
         with self.client() as app:
             body,qids,_=self.fixture(app)
-            for selected in (None,'Z','A'):
-                self.submit(app,body,qids,selected)
-                response=self.f.post(app,'/v1/assessment/recommendations',body)
-                self.assertEqual(response.status_code,422,response.text)
+            legacy_invalid=self.seed_historical_invalid_attempt(app,body,qids,'Z')
+            self.assertEqual(self.f.post(app,'/v1/assessment/recommendations',body).status_code,422)
+            inv_stats=self.ok(app.get('/v1/assessment/topics/stats',params={'material_id':body['material_id']},headers=self.f.auth('a')))
+            self.assertEqual(inv_stats['data']['items'][0]['status'],'INSUFFICIENT_DATA')
+            self.assertEqual((inv_stats['data']['items'][0]['graded_question_count'],inv_stats['data']['items'][0]['valid_response_count'],inv_stats['data']['items'][0]['error_count']),(0,0,0))
+            self.assertIsNone(inv_stats['data']['items'][0]['last_attempt_at'])
+            self.submit(app,body,qids,'A')
+            response=self.f.post(app,'/v1/assessment/recommendations',body)
+            self.assertEqual(response.status_code,422,response.text)
+            stats=self.ok(app.get('/v1/assessment/topics/stats',params={'material_id':body['material_id']},headers=self.f.auth('a')))
+            self.assertEqual(stats['data']['items'][0]['graded_question_count'],1)
+            self.assertEqual(stats['data']['items'][0]['valid_response_count'],1)
+            self.assertEqual(stats['data']['items'][0]['error_count'],0)
             other,_,_=self.fixture(app);self.assertEqual(self.f.post(app,'/v1/assessment/recommendations',other).status_code,422)
             # Owned READY material is accessible across conversations (migration 202612020001);
-            # returns 422 here with no wrong answers, while foreign owner / unknown material still return 404.
+            # returns 422 here with no wrong/omitted answers, while foreign owner / unknown material still return 404.
             self.assertEqual(self.f.post(app,'/v1/assessment/recommendations',{**body,'conversation_id':str(uuid4())}).status_code,422)
             self.assertEqual(self.f.post(app,'/v1/assessment/recommendations',body,who='b').status_code,404)
             self.assertEqual(self.f.post(app,'/v1/assessment/recommendations',{**body,'material_id':str(uuid4())}).status_code,404)
+            omitted_attempt=self.submit(app,body,qids,None)
+            made=self.ok(self.f.post(app,'/v1/assessment/recommendations',body))
+            ev=made['result']['data']['revision_recommendation']['evidence']
+            self.assertEqual((ev['graded_question_count'],ev['valid_response_count'],ev['error_count']),(2,1,1))
+            self.assertIn(omitted_attempt,ev['attempt_ids'])
+            self.assertNotIn(legacy_invalid,ev['attempt_ids'])
+            self.ok(self.decide(app,body,made['action_reference'],'REJECT'))
 
     def test_recent_fifty_ties_source_cap_and_no_join_multiplication(self):
         with self.client() as app:
@@ -148,10 +184,11 @@ class RevisionLocalTests(unittest.TestCase):
                         db.execute("insert into app_private.quiz_responses(response_id,user_id,attempt_id,question_id,selected_option_id,validity,is_correct,graded_at) values(%s,%s,%s,%s,'B','VALID',false,'2026-11-18T00:00:00Z')",(str(uuid4()),uid,aid,qid))
                     db.execute("update app_private.quiz_attempts set status='SUBMITTED',valid_response_count=%s,incorrect_count=%s,omitted_count=0,score_percent=0,submitted_at='2026-11-18T00:00:00Z' where attempt_id=%s",(len(qids),len(qids),aid))
             made=self.ok(self.f.post(app,'/v1/assessment/recommendations',body));rec=made['result']['data']['revision_recommendation'];e=rec['evidence']
-            self.assertEqual(e['attempt_ids'],sorted(ids,reverse=True)[:50]);self.assertEqual((e['valid_response_count'],e['error_count'],e['error_rate']),(300,300,1))
+            self.assertEqual(e['attempt_ids'],sorted(ids,reverse=True)[:50]);self.assertEqual((e['graded_question_count'],e['valid_response_count'],e['error_count'],e['error_rate']),(300,300,300,1))
             self.assertEqual(e['chunk_ids'],[c['chunk_id'] for c in sorted(chunks[:60],key=lambda c:(c['page'],c['chunk_index'],c['chunk_id']))[:50]])
             self.assertTrue(any('50 đoạn' in x for x in rec['confidence_limit']['limitations']));self.assertTrue(any('lặp' in x for x in rec['confidence_limit']['limitations']))
             stats=self.ok(app.get('/v1/assessment/topics/stats',params={'material_id':body['material_id']},headers=self.f.auth('a')))
+            self.assertEqual(stats['data']['items'][0]['graded_question_count'],306)
             self.assertEqual(stats['data']['items'][0]['valid_response_count'],306)
             rejected=self.ok(self.decide(app,body,made['action_reference'],'REJECT'))
             self.assertEqual(made['result']['data']['revision_recommendation']['status'],'PROPOSED')
@@ -224,3 +261,210 @@ class RevisionLocalTests(unittest.TestCase):
         self.assertEqual(sorted(r.status_code for r in responses),[200,409],[r.text for r in responses])
         after=self.snapshot(body)
         self.assertEqual(after[1],before[1]);self.assertIn(after[0]-before[0],(0,1));self.assertEqual(after[2]-before[2],after[0]-before[0])
+
+    def _ten_question_fixture(self, app):
+        conv = str(uuid4())
+        text = 'TCP UDP source. ' * 2000
+        uploaded = self.ok(self.f.post(app, '/v1/assessment/materials', dict(
+            schema_version='1.1', conversation_id=conv, filename='b7-omitted.md',
+            mime_type='text/markdown', content_base64=base64.b64encode(text.encode()).decode(), topics=['TCP'],
+        )))['data']
+        material = uploaded['material']['material_id']
+        chunks = uploaded['chunks']
+        uid = self.f.users['a'][1]
+        self.assertGreaterEqual(len(chunks), 12)
+        tcp_qids, udp_qids = [], []
+        with psycopg.connect(os.environ['F1_DB_TEST_DSN'], autocommit=True) as db:
+            for i in range(10):
+                qid = str(uuid4())
+                tcp_qids.append(qid)
+                chunk = chunks[i]
+                db.execute(
+                    "insert into app_private.question_drafts(question_id,user_id,conversation_id,material_id,topic,question_type,stem,options,answer_key,source_chunk_ids,prompt_version) "
+                    "values(%s,%s,%s,%s,'TCP','MCQ',%s,%s,'A',%s,'b7-omitted-test')",
+                    (qid, uid, conv, material, f'TCP Q{i + 1}?',
+                     Jsonb([dict(option_id='A', text='TCP'), dict(option_id='B', text='UDP')]),
+                     Jsonb([chunk['chunk_id']])),
+                )
+                db.execute(
+                    'insert into app_private.question_draft_sources(question_id,chunk_id,user_id,material_id,source_order) values(%s,%s,%s,%s,0)',
+                    (qid, chunk['chunk_id'], uid, material),
+                )
+                db.execute("update app_private.question_drafts set status='VERIFIED',version=2,verified_at=clock_timestamp() where question_id=%s", (qid,))
+            for j in range(2):
+                qid = str(uuid4())
+                udp_qids.append(qid)
+                chunk = chunks[10 + j]
+                db.execute(
+                    "insert into app_private.question_drafts(question_id,user_id,conversation_id,material_id,topic,question_type,stem,options,answer_key,source_chunk_ids,prompt_version) "
+                    "values(%s,%s,%s,%s,'UDP','MCQ',%s,%s,'A',%s,'b7-omitted-test')",
+                    (qid, uid, conv, material, f'UDP Q{j + 1}?',
+                     Jsonb([dict(option_id='A', text='UDP'), dict(option_id='B', text='TCP')]),
+                     Jsonb([chunk['chunk_id']])),
+                )
+                db.execute(
+                    'insert into app_private.question_draft_sources(question_id,chunk_id,user_id,material_id,source_order) values(%s,%s,%s,%s,0)',
+                    (qid, chunk['chunk_id'], uid, material),
+                )
+                db.execute("update app_private.question_drafts set status='VERIFIED',version=2,verified_at=clock_timestamp() where question_id=%s", (qid,))
+        body = dict(schema_version='1.1', conversation_id=conv, material_id=material, topic='TCP', suggested_minutes=45, priority=0.5)
+        return body, tcp_qids, udp_qids, chunks
+
+    def test_omitted_ten_question_fixture_all_omitted_topic_isolation_and_invalid(self):
+        with self.client() as app:
+            body, tcp_qids, udp_qids, chunks = self._ten_question_fixture(app)
+            all_qids = tcp_qids + udp_qids
+            attempt = self.ok(self.f.post(app, '/v1/assessment/attempts', dict(
+                schema_version='1.1', material_id=body['material_id'], question_ids=all_qids,
+                origin='MANUAL', session_outcome_id=None,
+            )))['data']['attempt_id']
+            # 1 right, 5 wrong, 4 omitted on TCP; 2 omitted on different topic UDP (must not leak into TCP).
+            self.ok(app.put(
+                f'/v1/assessment/attempts/{attempt}/responses/{tcp_qids[0]}',
+                json=dict(schema_version='1.1', selected_option_id='A'),
+                headers=self.f.auth('a', **{'Idempotency-Key': f'it-{uuid4().hex}'}),
+            ))
+            for qid in tcp_qids[1:6]:
+                self.ok(app.put(
+                    f'/v1/assessment/attempts/{attempt}/responses/{qid}',
+                    json=dict(schema_version='1.1', selected_option_id='B'),
+                    headers=self.f.auth('a', **{'Idempotency-Key': f'it-{uuid4().hex}'}),
+                ))
+            self.ok(self.f.post(app, f'/v1/assessment/attempts/{attempt}/submit', dict(schema_version='1.1')))
+
+            # Legacy INVALID attempt must be excluded from both graded_question_count and error_count.
+            legacy_invalid = self.seed_historical_invalid_attempt(app, body, tcp_qids[:2], 'Z')
+
+            stats_resp = self.ok(app.get('/v1/assessment/topics/stats', params={'material_id': body['material_id']}, headers=self.f.auth('a')))
+            self.assertEqual(len(stats_resp['data']['items']), 1)
+            item = stats_resp['data']['items'][0]
+            self.assertEqual(item['topic'], 'TCP')
+            self.assertEqual(item['status'], 'AVAILABLE')
+            self.assertEqual((item['graded_question_count'], item['valid_response_count'], item['error_count']), (10, 6, 9))
+            self.assertAlmostEqual(item['error_rate'], 0.9)
+            self.assertIsNotNone(item['last_attempt_at'])
+            self.assertEqual(app.get('/v1/assessment/topics/stats', params={'material_id': body['material_id']}, headers=self.f.auth('b')).status_code, 404)
+
+            made = self.ok(self.f.post(app, '/v1/assessment/recommendations', body))
+            rec = made['result']['data']['revision_recommendation']
+            ev = rec['evidence']
+            self.assertEqual((ev['graded_question_count'], ev['valid_response_count'], ev['error_count']), (10, 6, 9))
+            self.assertAlmostEqual(ev['error_rate'], 0.9)
+            self.assertEqual(ev['attempt_ids'], [attempt])
+            self.assertNotIn(legacy_invalid, ev['attempt_ids'])
+            expected_chunks = {chunks[i]['chunk_id'] for i in range(1, 10)}
+            self.assertEqual(set(ev['chunk_ids']), expected_chunks)
+            self.assertNotIn(chunks[0]['chunk_id'], ev['chunk_ids'])
+            self.assertNotIn(chunks[10]['chunk_id'], ev['chunk_ids'])
+            self.assertNotIn(chunks[11]['chunk_id'], ev['chunk_ids'])
+            self.assertIn('9/10 câu sai hoặc bỏ qua', rec['reason_summary'])
+            self.assertEqual(self.f.post(app, '/v1/assessment/recommendations', body, who='b').status_code, 404)
+            self.ok(self.decide(app, body, made['action_reference'], 'REJECT'))
+
+            # All-omitted 10/10 under one topic (+ 2 omitted on different topic UDP).
+            body2, tcp_qids2, udp_qids2, chunks2 = self._ten_question_fixture(app)
+            omitted_only = self.submit(app, body2, tcp_qids2 + udp_qids2, None)
+            stats2 = self.ok(app.get('/v1/assessment/topics/stats', params={'material_id': body2['material_id']}, headers=self.f.auth('a')))
+            item2 = stats2['data']['items'][0]
+            self.assertEqual(item2['status'], 'AVAILABLE')
+            self.assertEqual((item2['graded_question_count'], item2['valid_response_count'], item2['error_count']), (10, 0, 10))
+            self.assertAlmostEqual(item2['error_rate'], 1.0)
+            self.assertIsNotNone(item2['last_attempt_at'])
+
+            made2 = self.ok(self.f.post(app, '/v1/assessment/recommendations', body2))
+            rec2 = made2['result']['data']['revision_recommendation']
+            ev2 = rec2['evidence']
+            self.assertEqual((ev2['graded_question_count'], ev2['valid_response_count'], ev2['error_count']), (10, 0, 10))
+            self.assertAlmostEqual(ev2['error_rate'], 1.0)
+            self.assertEqual(ev2['attempt_ids'], [omitted_only])
+            self.assertEqual(set(ev2['chunk_ids']), {chunks2[i]['chunk_id'] for i in range(10)})
+            self.assertNotIn(chunks2[10]['chunk_id'], ev2['chunk_ids'])
+            self.assertIn('10/10 câu sai hoặc bỏ qua', rec2['reason_summary'])
+            reviewed2 = self.ok(self.f.post(app, f"/v1/actions/{made2['action_reference']['action_id']}/review", dict(
+                schema_version='1.1', conversation_id=body2['conversation_id'],
+                expected_action_version=made2['action_reference']['action_version'],
+            )))
+            self.assertEqual(reviewed2['result']['data']['revision_recommendation']['evidence'], ev2)
+            self.ok(self.decide(app, body2, reviewed2['action_reference'], 'REJECT'))
+
+    def test_legacy_recommendation_without_graded_question_count_roundtrips(self):
+        with self.client() as app:
+            body, qids, chunks = self.fixture(app)
+            attempt = self.submit(app, body, qids, 'B')
+            uid = self.f.users['a'][1]
+            conv = body['conversation_id']
+            msg_id = str(uuid4())
+            action_id = str(uuid4())
+            rec_id = str(uuid4())
+            legacy_evidence = {
+                'attempt_ids': [attempt],
+                'chunk_ids': [chunks[0]['chunk_id']],
+                'valid_response_count': 1,
+                'error_count': 1,
+                'error_rate': 1,
+            }
+            confidence = {
+                'level': 'LOW',
+                'limitations': ['Dựa trên 1 lượt trả lời hợp lệ (1 lỗi) qua 1 lượt làm bài.'],
+            }
+            reason = 'Ghi nhận 1/1 câu trả lời sai (100.0%) ở chủ đề "TCP". Thời lượng 45 phút và mức ưu tiên 0.5 do người dùng chọn.'
+            with psycopg.connect(os.environ['F1_DB_TEST_DSN']) as db:
+                db.execute("select set_config('request.jwt.claims', %s, true)", (json.dumps({'sub': uid, 'role': 'authenticated'}),))
+                db.execute("select set_config('request.jwt.claim.sub', %s, true)", (uid,))
+                db.execute(
+                    "insert into app_private.source_messages(message_id,user_id,conversation_id,source,role,text,received_at) "
+                    "values(%s,%s,%s,'UI','USER','Legacy revision request',clock_timestamp())",
+                    (msg_id, uid, conv),
+                )
+                db.execute(
+                    "insert into app_private.pending_actions(action_id,user_id,conversation_id,intent,state,version,requires_review,draft_arguments,missing_fields,ambiguities) "
+                    "values(%s,%s,%s,'ACCEPT_REVISION_RECOMMENDATION','AWAITING_APPROVAL',1,false,%s,'[]'::jsonb,'[]'::jsonb)",
+                    (action_id, uid, conv, Jsonb({'recommendation_id': rec_id})),
+                )
+                db.execute(
+                    "insert into app_private.revision_recommendations(recommendation_id,user_id,material_id,conversation_id,pending_action_id,candidate_id,assessment_version,topic,suggested_minutes,priority,reason_summary,status,evidence,confidence_limit) "
+                    "values(%s,%s,%s,%s,%s,null,'1.0.0','TCP',45,0.5,%s,'PROPOSED',%s,%s)",
+                    (rec_id, uid, body['material_id'], conv, action_id, reason, Jsonb(legacy_evidence), Jsonb(confidence)),
+                )
+                db.execute(
+                    """
+                    with rec as (
+                        select * from app_private.revision_recommendations where recommendation_id = %s and user_id = %s
+                    ), act as (
+                        select * from app_private.pending_actions where action_id = %s and user_id = %s
+                    ), pres as (
+                        select jsonb_build_object(
+                            'kind', 'ACTION_PRESENTATION',
+                            'pending_action', app_private.pending_json(act),
+                            'candidate', null,
+                            'proposal', null,
+                            'normalized_command', null,
+                            'effective_policy', null,
+                            'schedule_confirmation', null,
+                            'revision_recommendation', app_private.revision_json(rec),
+                            'revision_source_chunks', app_private.revision_source_chunks(%s, rec.evidence)
+                        ) as p, act.*
+                        from act, rec
+                    )
+                    insert into app_private.action_presentations(user_id,action_id,action_version,target_type,target_id,target_version,content_digest,presentation,source_message_id)
+                    select %s, pres.action_id, pres.version, 'PENDING_ACTION', pres.action_id, pres.version,
+                           app_private.presentation_digest((select a from app_private.pending_actions a where a.action_id=%s), 'PENDING_ACTION', pres.action_id, pres.version, pres.p),
+                           pres.p, %s
+                    from pres
+                    """,
+                    (rec_id, uid, action_id, uid, uid, uid, action_id, msg_id),
+                )
+
+            reviewed = self.ok(self.f.post(app, f'/v1/actions/{action_id}/review', dict(
+                schema_version='1.1', conversation_id=conv, expected_action_version=1,
+            )))
+            rev_ev = reviewed['result']['data']['revision_recommendation']['evidence']
+            self.assertNotIn('graded_question_count', rev_ev)
+            self.assertEqual(rev_ev, legacy_evidence)
+
+            approved = self.ok(self.decide(app, body, reviewed['action_reference'], 'APPROVE'))
+            self.assertEqual(approved['state'], 'NEEDS_CLARIFICATION')
+            acc_rec = approved['result']['data']['revision_recommendation']
+            self.assertEqual(acc_rec['status'], 'ACCEPTED')
+            self.assertNotIn('graded_question_count', acc_rec['evidence'])
+            self.assertEqual(acc_rec['evidence'], legacy_evidence)

@@ -147,31 +147,25 @@ class QuizGradingUnitTests(unittest.TestCase):
                     classify_response(q, "B")
                 self.assertEqual(ctx.exception.code, "STALE_ENTITY_VERSION")
 
-    def test_grade_attempt_mixed_correct_wrong_omitted_invalid(self):
-        questions = {
-            Q_MCQ_1: _mcq_question(Q_MCQ_1, answer_key="B"),
-            Q_MCQ_2: _mcq_question(Q_MCQ_2, answer_key="D"),
-            Q_TF_1: _tf_question(Q_TF_1, answer_key="TRUE"),
-            Q_MCQ_3: _mcq_question(Q_MCQ_3, answer_key="A"),
-        }
-        attempt = _attempt([Q_MCQ_1, Q_MCQ_2, Q_TF_1, Q_MCQ_3])
+    def test_grade_attempt_mixed_ten_questions_one_correct_five_wrong_four_omitted(self):
+        qids = [f"00000000-0000-4000-8000-{i + 1:012d}" for i in range(10)]
+        questions = {qid: _mcq_question(qid, answer_key="B") for qid in qids}
+        attempt = _attempt(qids)
         responses = {
-            Q_MCQ_1: {
+            qids[0]: {
                 "response_id": "00000000-0000-4000-8000-000000000601",
                 "selected_option_id": "B",
                 "created_at": "2026-11-18T08:31:00.000000Z",
             },
-            Q_MCQ_2: {
-                "response_id": "00000000-0000-4000-8000-000000000602",
-                "selected_option_id": "A",
-                "created_at": "2026-11-18T08:32:00.000000Z",
-            },
-            Q_TF_1: {
-                "response_id": "00000000-0000-4000-8000-000000000603",
-                "selected_option_id": "INVALID_OPT",
-                "created_at": "2026-11-18T08:33:00.000000Z",
-            },
-            # Q_MCQ_3 is omitted (not saved at all)
+            qids[1]: {"selected_option_id": "A"},
+            qids[2]: {"selected_option_id": "C"},
+            qids[3]: {"selected_option_id": "D"},
+            qids[4]: {"selected_option_id": "A"},
+            qids[5]: {"selected_option_id": "C"},
+            qids[6]: {"selected_option_id": None},
+            qids[7]: {"selected_option_id": ""},
+            qids[8]: {"selected_option_id": "   "},
+            # qids[9] is omitted (not saved at all)
         }
 
         result = grade_attempt(
@@ -184,26 +178,27 @@ class QuizGradingUnitTests(unittest.TestCase):
 
         graded_attempt = result["attempt"]
         self.assertEqual(graded_attempt["status"], "SUBMITTED")
-        self.assertEqual(graded_attempt["total_questions"], 4)
-        self.assertEqual(graded_attempt["valid_response_count"], 2)
+        self.assertEqual(graded_attempt["total_questions"], 10)
+        self.assertEqual(graded_attempt["valid_response_count"], 6)
         self.assertEqual(graded_attempt["correct_count"], 1)
-        self.assertEqual(graded_attempt["incorrect_count"], 1)
-        self.assertEqual(graded_attempt["omitted_count"], 2)
-        self.assertEqual(graded_attempt["score_percent"], 50)
+        self.assertEqual(graded_attempt["incorrect_count"], 5)
+        self.assertEqual(graded_attempt["omitted_count"], 4)
+        self.assertEqual(graded_attempt["score_percent"], 10)
         self.assertIs(type(graded_attempt["score_percent"]), int)
         self.assertEqual(graded_attempt["submitted_at"], STAMP)
 
         by_qid = {r["question_id"]: r for r in result["responses"]}
-        self.assertEqual(by_qid[Q_MCQ_1]["validity"], "VALID")
-        self.assertIs(by_qid[Q_MCQ_1]["is_correct"], True)
-        self.assertEqual(by_qid[Q_MCQ_2]["validity"], "VALID")
-        self.assertIs(by_qid[Q_MCQ_2]["is_correct"], False)
-        self.assertEqual(by_qid[Q_TF_1]["validity"], "INVALID")
-        self.assertIsNone(by_qid[Q_TF_1]["is_correct"])
-        self.assertEqual(by_qid[Q_MCQ_3]["validity"], "OMITTED")
-        self.assertIsNone(by_qid[Q_MCQ_3]["is_correct"])
+        self.assertEqual(by_qid[qids[0]]["validity"], "VALID")
+        self.assertIs(by_qid[qids[0]]["is_correct"], True)
+        for qid in qids[1:6]:
+            self.assertEqual(by_qid[qid]["validity"], "VALID")
+            self.assertIs(by_qid[qid]["is_correct"], False)
+        for qid in qids[6:]:
+            self.assertEqual(by_qid[qid]["validity"], "OMITTED")
+            self.assertIsNone(by_qid[qid]["selected_option_id"])
+            self.assertIsNone(by_qid[qid]["is_correct"])
 
-    def test_grade_attempt_all_omitted_or_invalid_sets_score_percent_none(self):
+    def test_grade_attempt_all_omitted_scores_zero_with_null_correctness(self):
         questions = {
             Q_MCQ_1: _mcq_question(Q_MCQ_1, answer_key="B"),
             Q_TF_1: _tf_question(Q_TF_1, answer_key="TRUE"),
@@ -215,7 +210,7 @@ class QuizGradingUnitTests(unittest.TestCase):
         )
         responses = {
             Q_MCQ_1: {"selected_option_id": None},
-            Q_TF_1: {"selected_option_id": "OUT_OF_RANGE"},
+            # Q_TF_1 is omitted (not saved at all)
         }
 
         result = grade_attempt(
@@ -226,13 +221,79 @@ class QuizGradingUnitTests(unittest.TestCase):
         )
         self.assertTrue(contract.is_valid("QuizAttemptSubmissionData", result))
         graded_attempt = result["attempt"]
+        self.assertEqual(graded_attempt["total_questions"], 2)
         self.assertEqual(graded_attempt["valid_response_count"], 0)
         self.assertEqual(graded_attempt["correct_count"], 0)
         self.assertEqual(graded_attempt["incorrect_count"], 0)
         self.assertEqual(graded_attempt["omitted_count"], 2)
-        self.assertIsNone(graded_attempt["score_percent"])
+        self.assertEqual(graded_attempt["score_percent"], 0)
+        self.assertIs(type(graded_attempt["score_percent"]), int)
         for resp in result["responses"]:
+            self.assertEqual(resp["validity"], "OMITTED")
+            self.assertIsNone(resp["selected_option_id"])
             self.assertIsNone(resp["is_correct"])
+
+    def test_grade_attempt_no_omitted_control(self):
+        questions = {
+            Q_MCQ_1: _mcq_question(Q_MCQ_1, answer_key="B"),
+            Q_MCQ_2: _mcq_question(Q_MCQ_2, answer_key="D"),
+            Q_TF_1: _tf_question(Q_TF_1, answer_key="TRUE"),
+            Q_MCQ_3: _mcq_question(Q_MCQ_3, answer_key="A"),
+        }
+        attempt = _attempt([Q_MCQ_1, Q_MCQ_2, Q_TF_1, Q_MCQ_3])
+        responses = {
+            Q_MCQ_1: {"selected_option_id": "B"},
+            Q_MCQ_2: {"selected_option_id": "D"},
+            Q_TF_1: {"selected_option_id": "TRUE"},
+            Q_MCQ_3: {"selected_option_id": "C"},
+        }
+
+        result = grade_attempt(
+            attempt=attempt,
+            questions_by_id=questions,
+            responses_by_qid=responses,
+            submitted_at=STAMP,
+        )
+        self.assertTrue(contract.is_valid("QuizAttemptSubmissionData", result))
+        graded_attempt = result["attempt"]
+        self.assertEqual(graded_attempt["total_questions"], 4)
+        self.assertEqual(graded_attempt["valid_response_count"], 4)
+        self.assertEqual(graded_attempt["correct_count"], 3)
+        self.assertEqual(graded_attempt["incorrect_count"], 1)
+        self.assertEqual(graded_attempt["omitted_count"], 0)
+        self.assertEqual(graded_attempt["score_percent"], 75)
+        self.assertIs(type(graded_attempt["score_percent"]), int)
+
+    def test_grade_attempt_rejects_invalid_selection_with_ordinal_and_field(self):
+        questions = {
+            Q_MCQ_1: _mcq_question(Q_MCQ_1, answer_key="B"),
+            Q_MCQ_2: _mcq_question(Q_MCQ_2, answer_key="D"),
+            Q_TF_1: _tf_question(Q_TF_1, answer_key="TRUE"),
+            Q_MCQ_3: _mcq_question(Q_MCQ_3, answer_key="A"),
+        }
+        for bad_value, label in (
+            ("INVALID_OPT", "unknown option id"),
+            (" TRUE ", "nonempty malformed whitespace"),
+            (123, "non-string selection"),
+        ):
+            with self.subTest(case=label):
+                attempt = _attempt([Q_MCQ_1, Q_MCQ_2, Q_TF_1, Q_MCQ_3])
+                responses = {
+                    Q_MCQ_1: {"selected_option_id": "B"},
+                    Q_MCQ_2: {"selected_option_id": "A"},
+                    Q_TF_1: {"selected_option_id": bad_value},
+                }
+                with self.assertRaises(WorkflowError) as ctx:
+                    grade_attempt(
+                        attempt=attempt,
+                        questions_by_id=questions,
+                        responses_by_qid=responses,
+                        submitted_at=STAMP,
+                    )
+                self.assertEqual(ctx.exception.code, "INVALID_PARAMETER")
+                self.assertEqual(ctx.exception.field, "selected_option_id")
+                self.assertIn("Câu 3", ctx.exception.message)
+                self.assertEqual(attempt["status"], "IN_PROGRESS")
 
     def test_grade_attempt_fractional_score_percent_rounds_to_two_decimals(self):
         questions = {
