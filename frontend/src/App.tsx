@@ -91,8 +91,8 @@ const destinations = [
 ]
 
 const supportDestinations = [
-  { name: "Guide", label: "Hướng dẫn", icon: CircleHelp },
   { name: "Team", label: "Giới thiệu", icon: Users },
+  { name: "Guide", label: "Hướng dẫn", icon: CircleHelp },
 ]
 
 const guideTourStorageKey = "studyflow_guide_tour_v2"
