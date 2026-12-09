@@ -1161,6 +1161,10 @@
   color: #c7d2fe;
 }
 
+.team-tech-label {
+  text-align: center;
+}
+
 .team-profile-links {
   display: flex;
   flex-wrap: wrap;

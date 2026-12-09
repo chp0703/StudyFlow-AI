@@ -653,8 +653,43 @@
   color: #c4b5fd;
 }
 
+/* Footer thông tin nhóm tác giả, phiên bản và bản quyền ở cuối mỗi trang */
+.app-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  padding: 12px 20px;
+  margin-top: 20px;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.app-footer strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.app-footer-sep {
+  opacity: 0.5;
+}
+
+.app-shell[data-page="Assistant"] .app-footer,
+.app-shell[data-page="Study"] .app-footer {
+  margin-top: 0;
+  padding: 8px 16px;
+  font-size: 0.74rem;
+}
+
 @media (max-width: 640px) {
   .theme-toggle-label {
+    display: none;
+  }
+  .app-footer-sep {
     display: none;
   }
 }

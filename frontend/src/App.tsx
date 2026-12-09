@@ -1329,6 +1329,15 @@ export default function App() {
             onAreaChange={setStudyArea}
           />
         </div>
+        <footer className="app-footer" aria-label="Thông tin phiên bản và bản quyền">
+          <span>
+            <strong>StudyFlow AI</strong> · Phiên bản <strong>v1.0.0</strong>
+          </span>
+          <span className="app-footer-sep" aria-hidden="true">·</span>
+          <span>Phát triển bởi Nhóm 3 — FIT@HCMUS</span>
+          <span className="app-footer-sep" aria-hidden="true">·</span>
+          <span>© 2026 StudyFlow AI. All rights reserved.</span>
+        </footer>
       </main>
       {showGuideTour && (
         <GuideTour
