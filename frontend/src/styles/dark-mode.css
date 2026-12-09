@@ -659,13 +659,14 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 6px 10px;
-  padding: 12px 20px;
-  margin-top: 20px;
+  gap: 4px 8px;
+  min-height: 34px;
+  padding: 9px 16px;
+  margin-top: 16px;
   border-top: 1px solid var(--border);
   color: var(--text-secondary);
-  font-size: 0.78rem;
-  line-height: 1.5;
+  font-size: 0.68rem;
+  line-height: 1.2;
   text-align: center;
 }
 
@@ -675,14 +676,15 @@
 }
 
 .app-footer-sep {
-  opacity: 0.5;
+  opacity: 0.45;
 }
 
 .app-shell[data-page="Assistant"] .app-footer,
 .app-shell[data-page="Study"] .app-footer {
-  margin-top: 0;
-  padding: 8px 16px;
-  font-size: 0.74rem;
+  margin-top: 6px;
+  min-height: 28px;
+  padding: 7px 14px;
+  font-size: 0.65rem;
 }
 
 @media (max-width: 640px) {
