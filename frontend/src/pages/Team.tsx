@@ -1,0 +1,161 @@
+import { useRef } from "react"
+import { GitBranch } from "lucide-react"
+import ProductJourney from "../features/team/ProductJourney"
+import TechMarquee from "../features/team/TechMarquee"
+import TeamHero from "../features/team/TeamHero"
+import TeamMemberCard from "../features/team/TeamMemberCard"
+import { REPOSITORY_URL, TEAM_MEMBERS } from "../features/team/teamData"
+import { useTeamAnimations } from "../features/team/useTeamAnimations"
+
+type TeamPageProps = {
+  onNavigateAssistant: () => void
+  onNavigatePlanner: () => void
+  onNavigateStudy: (area: "assessment" | "learning") => void
+}
+
+export default function Team({
+  onNavigatePlanner,
+  onNavigateStudy,
+}: TeamPageProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const storyRef = useRef<HTMLElement>(null)
+  const membersRef = useRef<HTMLElement>(null)
+
+  useTeamAnimations(containerRef)
+
+  const scrollToSection = (target: HTMLElement | null) => {
+    if (!target) return
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches
+    target.scrollIntoView({
+      behavior: reduced ? "auto" : "smooth",
+      block: "start",
+    })
+  }
+
+  return (
+    <div ref={containerRef} className="team-page">
+      {/* 01 — CINEMATIC HERO & 02 — INTEGRATED BRAND NUMBERS */}
+      <TeamHero
+        onExploreTeam={() => scrollToSection(membersRef.current)}
+        onExploreStory={() => scrollToSection(storyRef.current)}
+      />
+
+      {/* 03 — MEET THE TEAM (WARM EDITORIAL PAPER SURFACE) */}
+      <section
+        ref={membersRef}
+        id="team-members"
+        className="team-editorial-band"
+        aria-labelledby="team-members-heading"
+        data-reveal-section
+      >
+        <div className="team-container">
+          <div className="team-section-header">
+            <h2 id="team-members-heading" className="team-section-title">
+              Gặp gỡ đội ngũ StudyFlow AI.
+            </h2>
+            <p className="team-section-desc">
+              Từ thiết kế, kỹ thuật đến kiểm thử, mỗi thành viên mang đến một
+              thế mạnh riêng để cùng xây dựng trải nghiệm học tập tốt hơn cho
+              sinh viên.
+            </p>
+          </div>
+
+          <div className="team-members-grid" data-team-grid>
+            {TEAM_MEMBERS.map((member) => (
+              <TeamMemberCard key={member.id} member={member} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 04 — OUR STORY / MANIFESTO */}
+      <section
+        ref={storyRef}
+        id="team-story"
+        className="team-section team-container team-story"
+        aria-labelledby="team-story-heading"
+        data-reveal-section
+      >
+        <div className="team-story-layout">
+          <div className="team-story-lead">
+            <p className="team-section-eyebrow">MANIFESTO</p>
+            <h2 id="team-story-heading" className="team-manifesto-headline">
+              Công nghệ tốt không thay thế tư duy của con người.
+            </h2>
+            <p className="team-manifesto-sub">
+              Công nghệ tốt giúp con người đưa ra những quyết định tốt hơn.
+            </p>
+          </div>
+
+          <div className="team-story-narrative">
+            <p>
+              StudyFlow AI bắt đầu từ một câu hỏi đơn giản: Làm thế nào để việc
+              học trở nên có tổ chức, hiệu quả và phù hợp hơn với từng sinh
+              viên?
+            </p>
+            <p>
+              Xuất phát từ những khó khăn mà chính chúng tôi trải qua trong quá
+              trình học đại học, sáu thành viên đã cùng nhau phát triển một
+              không gian học tập thông minh, kết nối lập kế hoạch, đánh giá kiến
+              thức và học cùng trí tuệ nhân tạo trong một trải nghiệm thống
+              nhất.
+            </p>
+
+            <a
+              href={REPOSITORY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="team-github-link"
+            >
+              <GitBranch size={14} aria-hidden="true" />
+              <span>Xem mã nguồn trên GitHub</span>
+            </a>
+
+            <svg
+              className="team-story-ribbon"
+              viewBox="0 0 420 56"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M8 40 C 96 40, 124 14, 212 14 C 300 14, 326 38, 412 18"
+                stroke="var(--team-accent)"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+              />
+              <path
+                d="M8 48 C 96 48, 124 22, 212 22 C 300 22, 326 46, 412 26"
+                stroke="var(--team-highlight)"
+                strokeWidth="1"
+                strokeOpacity="0.55"
+                strokeLinecap="round"
+              />
+              <circle cx="8" cy="40" r="3.5" fill="var(--team-accent)" />
+              <circle cx="212" cy="14" r="4.5" fill="var(--team-highlight)" />
+              <circle cx="412" cy="18" r="3.5" fill="var(--team-accent)" />
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      {/* 05 — PRODUCT EXPERIENCE */}
+      <div className="team-container">
+        <ProductJourney
+          onNavigatePlanner={onNavigatePlanner}
+          onNavigateStudy={onNavigateStudy}
+        />
+      </div>
+
+      {/* 07 — TECHNOLOGY SIGNATURE */}
+      <section
+        className="team-section team-container team-tech"
+        aria-label="Nền tảng công nghệ"
+        data-reveal-section
+      >
+        <TechMarquee />
+      </section>
+    </div>
+  )
+}

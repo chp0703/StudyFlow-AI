@@ -22,6 +22,7 @@ import Button from "../../components/ui/Button"
 import Card from "../../components/ui/Card"
 
 import MathText from "../../components/ui/MathText"
+import { useToastNotice } from "../../utils/useToastNotice"
 
 import AttemptResultsBreakdown from "./AttemptResultsBreakdown"
 import DecisionActions from "./DecisionActions"
@@ -137,6 +138,7 @@ export default function AssessmentWorkspace({
   onRetryScheduling,
   sharedMaterialsSignal,
   onSharedMaterialsChanged,
+  notify,
 }: {
   userId: string
   revisionScheduling?: RevisionSchedulingState | null
@@ -145,6 +147,7 @@ export default function AssessmentWorkspace({
   onRetryScheduling?: () => void
   sharedMaterialsSignal?: number
   onSharedMaterialsChanged?: () => void
+  notify?: (message: string) => void
 }) {
   const [initialSnapshot] = useState(() => {
     const storage = browserStorage()
@@ -179,6 +182,7 @@ export default function AssessmentWorkspace({
   const [busy, setBusy] = useState("")
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
+  useToastNotice(notice, setNotice, notify, Boolean(busy))
   const [stage, setStage] = useState<AssessmentStage>("materials")
   const [isDragging, setIsDragging] = useState(false)
   const [reviewIndex, setReviewIndex] = useState(0)
@@ -349,7 +353,7 @@ export default function AssessmentWorkspace({
     try {
       const list = await api.listLearningMaterials()
       setSharedMaterials(list)
-      // Reset only if the library listed it before: >50-page materials never appear there.
+      // Reset only if the library listed it before: >100-page materials never appear there.
       const id = materialIdRef.current
       const ids = new Set(list.map((item) => item.material_id))
       const vanished = id && seenSharedIds.current.has(id) && !ids.has(id)
@@ -1092,11 +1096,6 @@ export default function AssessmentWorkspace({
               Hủy thao tác đang chờ
             </Button>
           )}
-        </div>
-      )}
-      {notice && !busy && (
-        <div className="assessment-banner is-success" role="status">
-          {notice}
         </div>
       )}
 

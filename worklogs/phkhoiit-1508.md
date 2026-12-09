@@ -1191,3 +1191,16 @@
 
 **Ghi chú**
 - Chưa kiểm tra bằng trình duyệt (modal lịch, danh sách tài liệu, chế độ giảm chuyển động).
+
+## 2026-12-06 — Viết lại DESIGN.md theo ba trang đã chốt
+
+**Mục tiêu:** để tài liệu giao diện khớp code hiện tại và làm căn cứ thống nhất trang Đội ngũ với các trang còn lại.
+
+**Đã làm**
+- `frontend/DESIGN.md`: viết lại ngắn gọn, chỉ phần thiết kế giao diện, theo Trang chủ, Lập kế hoạch, Học tập; cập nhật bảng màu mới (`#5846aa`) và chú thích lịch.
+- Thêm mục Đội ngũ: dùng token, `Card`, `Button` và hiệu ứng chung, bỏ bảng màu `--team-*` riêng.
+
+**Kết quả:** nhánh `feat/team-brand-experience`; chỉ sửa tài liệu, chưa đổi code.
+
+**Ghi chú**
+- Trang Đội ngũ trong code vẫn dùng bảng màu riêng, chưa được thiết kế lại theo mục mới.

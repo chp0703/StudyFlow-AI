@@ -147,3 +147,14 @@
 **Ghi chú**
 
 - Chưa kiểm lại sau đăng nhập API hoặc trên màn hình điện thoại.
+
+## 2026-12-09 — Tích hợp Hướng dẫn với phần giao diện của Kent
+
+**Mục tiêu.** Đưa trang Hướng dẫn vào cùng nhánh giao diện nhóm và thương hiệu.
+
+**Đã làm**
+
+- Chuyển đích PR #104 sang `feat/team-brand-experience` của PR #103.
+- Giải quyết xung đột tại `App.tsx`, giữ điều hướng của Kent và thêm mục Hướng dẫn.
+
+**Kết quả.** TypeScript, build và 213 test frontend đều đạt trên bản tích hợp.

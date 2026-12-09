@@ -28,6 +28,11 @@
   --nav-ink: #24654e;
 }
 
+.nav-item[data-page="Team"] {
+  --nav-tint: var(--pastel-peach);
+  --nav-ink: #92400e;
+}
+
 /* Đồng bộ màu tương tác của từng trang với màu mục tương ứng trên menu */
 .app-shell[data-page="Planner"],
 .planner-clarification-popup,
@@ -53,6 +58,18 @@
   --color-info-text: #24654e;
   --color-hover: #eaf8f1;
   --gradient-brand: linear-gradient(115deg, #24654e, #2f8566);
+}
+
+.app-shell[data-page="Team"] {
+  --primary: #92400e;
+  --indigo: #78350f;
+  --color-primary: #92400e;
+  --color-focus: #92400e;
+  --primary-soft: color-mix(in srgb, #92400e 11%, #ffffff);
+  --color-info-bg: var(--pastel-peach);
+  --color-info-text: #92400e;
+  --color-hover: #fff4ea;
+  --gradient-brand: linear-gradient(115deg, #92400e, #b45309);
 }
 
 .home-layout .assistant-shell {

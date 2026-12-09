@@ -414,3 +414,154 @@
 
 **Ghi chú**
 - Không reset database phát triển hiện có; clean replay và upgrade dùng database cô lập. Browser chưa xác nhận nút xóa cuối cùng vì thao tác phá hủy cần xác nhận riêng; delete API đã được kiểm thử hồi quy hiện có.
+
+## 2026-12-06 — Xây dựng trang Đội ngũ & Nhận diện thương hiệu StudyFlow AI
+
+**Mục tiêu:** Thiết kế và triển khai trang **Đội ngũ** (`Team`) với câu chuyện thương hiệu, thông tin 6 thành viên, hành trình sản phẩm và chuyển động GSAP tinh gọn trong ứng dụng StudyFlow AI.
+
+**Đã làm**
+- Thêm mục điều hướng `Đội ngũ` (icon `Users`) vào `frontend/src/App.tsx`, tích hợp lưu/khôi phục `studyflow_page` (`frontend/src/features/team/teamNavigation.ts`) và chuyển focus về tiêu đề chính `[data-team-heading]` khi đổi trang.
+- Xây dựng dữ liệu tĩnh chuẩn hóa cho 6 thành viên, số liệu cốt lõi (`06 / 03 / 01`), câu chuyện sản phẩm, 3 trụ cột (`PLAN / ASSESS / LEARN`), 4 giá trị và công nghệ thực tế trong `frontend/src/features/team/teamData.ts`.
+- Triển khai các thành phần giao diện: `frontend/src/pages/Team.tsx`, `frontend/src/features/team/TeamHero.tsx` (SVG *Flow of Knowledge* 6 điểm kết nối), `frontend/src/features/team/ProductJourney.tsx`, `frontend/src/features/team/TeamMemberCard.tsx` (avatar chữ cái đầu dự phòng + đường dẫn ảnh `/team/*.webp` tùy chọn, spotlight theo con trỏ trên thiết bị chuột) và `frontend/src/styles/team.css`.
+- Tích hợp GSAP + `@gsap/react` (`frontend/src/features/team/useTeamAnimations.ts`) với `gsap.matchMedia()`, `ScrollTrigger` gắn đúng `#main-content`, tạm dừng khi tab ẩn và dọn dẹp hoàn toàn khi rời trang.
+- Bổ sung 5 unit test hồi quy trong `frontend/src/features/team/teamData.test.ts`.
+
+**Kết quả:** Nhánh `feat/team-brand-experience` (Draft PR); `npx tsc --noEmit` đạt, `npm run build` đạt (299ms), `node --test` đạt 207/207 test (gồm 5 test mới cho `team`), `git diff --check` sạch.
+
+**Ghi chú**
+- Kiểm thử trình duyệt tự động (Chrome DevTools) bị chặn bởi quyền macOS (`EPERM` khi đọc `DevToolsActivePort`), nên chưa chụp được ảnh màn hình Desktop/Mobile và chưa kiểm tra trực tiếp trên trình duyệt; dev server đang chạy tại `http://localhost:5173/` để kiểm tra thủ công.
+- Chưa có ảnh chân dung thật trong `frontend/public/team/*.webp`; hiện dùng avatar chữ cái đầu dự phòng và giữ sẵn đường dẫn `/team/<slug>.webp` để bật khi có ảnh được duyệt.
+
+## 2026-12-06 — Nâng cấp giao diện Đội ngũ & Nhận diện thương hiệu V2.0
+
+**Mục tiêu:** Loại bỏ bố cục dạng thẻ chữ nhật lặp lại của V1, chuyển trang **Đội ngũ** sang bố cục editorial giàu bản sắc StudyFlow AI với hệ thống ảnh chân dung tự động và chuyển động GSAP tinh gọn.
+
+**Đã làm**
+- Thiết kế lại toàn bộ bố cục editorial trong `frontend/src/pages/Team.tsx` và `frontend/src/styles/team.css`: loại bỏ 3 thẻ số liệu, khung bao Our Story, 3 thẻ Product Journey, 4 thẻ Values và khung Technology; thay bằng dải số liệu typographic, trích dẫn tuyên ngôn, các hàng hành trình `PLAN → ASSESS → LEARN`, bố cục 2 cột cho Values và dải công nghệ tối giản.
+- Nâng cấp `frontend/src/features/team/TeamHero.tsx` với lưới nền tinh tế, quỹ đạo orbital, đường cong *Flow of Knowledge* 6 điểm sáng và xung ánh sáng di chuyển.
+- Xây dựng hệ thống nhận diện ảnh chân dung tự động qua `import.meta.glob` trong `frontend/src/features/team/teamPortraits.ts` và `frontend/src/features/team/TeamMemberCard.tsx` (kèm `frontend/public/team/.gitkeep`), tự động kích hoạt khi có file `.webp` hợp lệ và fallback về chữ cái đầu nếu thiếu hoặc lỗi.
+- Cập nhật `frontend/src/features/team/useTeamAnimations.ts` với hiệu ứng mở mặt nạ ảnh chân dung, xung ánh sáng trên SVG và tạm dừng khi tab ẩn.
+- Bổ sung unit test cho `resolveMemberPortrait` trong `frontend/src/features/team/teamData.test.ts`.
+
+**Kết quả:** Nhánh `feat/team-brand-experience`; `npm run format`, `npx tsc --noEmit`, `npm run build` đều đạt; `node --test` đạt 208/208 test; `git diff --check` sạch.
+
+**Ghi chú**
+- Kiểm thử trình duyệt tự động vẫn bị chặn bởi quyền macOS (`EPERM` trên `DevToolsActivePort`); dev server đang chạy tại `http://localhost:5173/` để kiểm tra trực quan.
+
+## 2026-12-06 — Định hướng nghệ thuật V3.0: HUMAN BY DESIGN
+
+**Mục tiêu:** Tái cấu trúc hoàn toàn trang **Đội ngũ** theo hướng *Digital Editorial × Human-centered Technology × Motion Art*, đưa 6 thành viên lên vị trí trung tâm và tạo tác phẩm *The Knowledge Ribbon* đặc trưng.
+
+**Đã làm**
+- Kích hoạt và chạy `ui-ux-pro-max` (`scripts/search.py` với `--design-system`, `--domain style`, `--domain typography`, `--domain ux`, `--stack react`) để chốt hệ thống *Scroll-Triggered Storytelling* và *Editorial Grid / Magazine*.
+- Sắp xếp lại thứ tự trang theo chuẩn V3.0: Hero + Brand Numbers tích hợp → Meet the Team (trên nền giấy ấm `#F7F5F0` / dark `#1b172b`) → Manifesto / Our Story → Product Experience (`PLAN / ASSESS / LEARN` với minh họa SVG sản phẩm riêng) → Values & Engineering → Technology Signature → Closing Brand Experience.
+- Thiết kế *The Knowledge Ribbon* trong `frontend/src/features/team/TeamHero.tsx` (dải ruy-băng tím/lavender nhiều lớp, 3 đường song song, 6 điểm sáng kết nối) và tích hợp dải số liệu `06 / 03 / 01` ngay chân Hero.
+- Cập nhật `frontend/src/features/team/useTeamAnimations.ts` với choreography cho ribbon, mặt nạ chữ, chân dung thành viên, minh họa 3 tính năng và `ScrollTrigger.refresh()` khi resize.
+
+**Kết quả:** Nhánh `feat/team-brand-experience`; `npm run format`, `npx tsc --noEmit`, `npm run build` đều đạt; `node --test` đạt 208/208 test; `git diff --check` sạch.
+
+**Ghi chú**
+- Kiểm thử trình duyệt tự động vẫn bị chặn bởi quyền macOS (`EPERM` trên `DevToolsActivePort`); dev server đang chạy tại `http://localhost:5173/` để kiểm tra trực quan trước khi đánh dấu PR ready-for-review.
+
+## 2026-12-06 — Sửa lỗi thanh điều hướng đè lên nội dung trang Đội ngũ
+
+**Mục tiêu:** Cô lập vùng cuộn của trang **Đội ngũ** vào `#main-content` để `.topbar` luôn cố định phía trên và không che khuất nội dung khi cuộn.
+
+**Đã làm**
+- Xác định nguyên nhân gốc: `.topbar` dùng `position: sticky; top: 8px; z-index: 20` trong khi `.app-shell` và `.main-content` cuộn theo `window`, khiến nội dung trang **Đội ngũ** trôi qua phía dưới `.topbar` khi cuộn.
+- Phạm vi hóa bằng `.app-shell:has(.team-page)` (`height: 100dvh; overflow: hidden; display: flex; flex-direction: column;`) và `.main-content:has(.team-page)` (`flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scroll-padding-top: 16px;`) trong `frontend/src/styles/team.css` — giữ nguyên layout của các trang khác.
+- Cập nhật `frontend/src/App.tsx` để đặt lại `mainRef.current?.scrollTo({ top: 0, behavior: "instant" })` khi chuyển trang.
+
+**Kết quả:** Nhánh `feat/team-brand-experience`; `npx tsc --noEmit`, `npm run build`, `node --test` (208/208) và `git diff --check` đều đạt.
+
+**Ghi chú**
+- Kiểm thử trình duyệt tự động vẫn bị chặn bởi quyền macOS (`EPERM` trên `DevToolsActivePort`); dev server đang chạy tại `http://localhost:5173/` để kiểm tra trực quan.
+
+## 2026-12-06 — Tinh chỉnh nội dung tiêu đề và eyebrow trang Đội ngũ
+
+**Mục tiêu:** Loại bỏ các eyebrow thừa ở Hero và phần Đội ngũ, đồng thời cập nhật tiêu đề và mô tả phần Đội ngũ theo nội dung đã duyệt.
+
+**Đã làm**
+- Gỡ bỏ `HUMAN BY DESIGN — STUDYFLOW AI` trong `frontend/src/features/team/TeamHero.tsx`, CSS `.team-hero-eyebrow` trong `frontend/src/styles/team.css` và animation `[data-hero-eyebrow]` trong `frontend/src/features/team/useTeamAnimations.ts`.
+- Gỡ bỏ eyebrow `THE PEOPLE`, cập nhật tiêu đề thành `Gặp gỡ đội ngũ StudyFlow AI.` và mô tả thành `Từ thiết kế, kỹ thuật đến kiểm thử, mỗi thành viên mang đến một thế mạnh riêng để cùng xây dựng trải nghiệm học tập tốt hơn cho sinh viên.` trong `frontend/src/pages/Team.tsx`.
+
+**Kết quả:** Nhánh `feat/team-brand-experience`; `npx tsc --noEmit`, `npm run build`, `node --test src/features/team/teamData.test.ts` (5/5) và `git diff --check` đều đạt.
+
+## 2026-12-06 — Đổi bảng màu Midnight Teal & Sửa hệ thống nhận diện ảnh chân dung
+
+**Mục tiêu:** Chuyển bảng màu riêng của trang **Đội ngũ** sang **Midnight Teal × Warm Ivory × Editorial Technology** (giữ nguyên màu tím toàn cục của ứng dụng) và xử lý triệt để cảnh báo Vite khi import ảnh trong `public/team/`.
+
+**Đã làm**
+- Chạy `ui-ux-pro-max` (`--domain color`) và thiết lập hệ token riêng trong `.team-page` (`frontend/src/styles/team.css`) cho cả Light mode (`#102A2A`, `#236B63`, `#A8D5C8`, `#F7F5EE`, `#C5A572`, `#E3EBE4`) và Dark mode (`#101E1C`, `#192D29`, `#F0F4EF`, `#B2C7BE`, `#8CC9B5`, `#C5A572`).
+- Đổi màu toàn bộ tác phẩm *The Knowledge Ribbon* và các minh họa SVG trong `frontend/src/features/team/TeamHero.tsx` và `frontend/src/pages/Team.tsx` sang Deep Emerald, Soft Mint, Warm Ivory và Champagne.
+- Thay `import.meta.glob("/public/team/*.webp")` bằng Vite plugin `teamPortraitsPlugin()` trong `frontend/vite.config.ts` (virtual module `virtual:team-portraits`, type declaration tại `frontend/src/team-portraits.d.ts`), tự động quét `public/team/*.webp`, theo dõi thêm/sửa/xóa file trong dev mode với `?v=<mtimeMs>` để tránh cache, và trả về URL `/team/<slug>.webp` sạch trong production build.
+- Cập nhật `frontend/src/features/team/TeamMemberCard.tsx` để reset trạng thái lỗi ảnh khi URL chân dung thay đổi.
+
+**Kết quả:** Nhánh `feat/team-brand-experience` (commits `7aad41a`, `fix(team): automate public portrait discovery without Vite warnings`); `npx tsc --noEmit`, `npm run build` (không còn cảnh báo `/public/`), `node --test src/features/team/teamData.test.ts` (6/6) và `git diff --check` đều đạt.
+
+**Ghi chú**
+- Kiểm thử trình duyệt tự động vẫn bị chặn bởi quyền macOS (`EPERM` trên `DevToolsActivePort`); dev server đang chạy tại `http://localhost:5173/` để kiểm tra trực quan.
+
+## 2026-12-06 — Đồng bộ trang Giới thiệu theo Design System chung (V4.0)
+
+**Mục tiêu:** Chuyển trang `Team` từ landing page độc lập thành trang **Giới thiệu** tích hợp đồng bộ với 3 trang hiện có của StudyFlow AI.
+
+**Đã làm**
+- Đổi nhãn hiển thị từ `Đội ngũ` sang `Giới thiệu` trong `frontend/src/App.tsx` (giữ nguyên mã định danh nội bộ `Team` và `studyflow_page=Team`), thêm `Team` vào `pageInfo` để dùng chung `.page-heading` và `mainHeadingRef`.
+- Thêm ánh xạ màu **Warm Peach & Amber** (`--pastel-peach`, `#92400e`, `#78350f`) cho `.nav-item[data-page="Team"]` và `.app-shell[data-page="Team"]` trong `frontend/src/styles/pastel.css`.
+- Gỡ bỏ `TeamHero.tsx`, `ProductJourney.tsx`, `useTeamAnimations.ts` và phần Closing section; tái cấu trúc `frontend/src/pages/Team.tsx`, `frontend/src/features/team/TeamMemberCard.tsx` và `frontend/src/styles/team.css` bằng `Card`, `Button` và token dùng chung theo thứ tự: Thông số dự án → Đội ngũ phát triển → Về StudyFlow AI → Khám phá ứng dụng (`Trang chủ`, `Lập kế hoạch`, `Học tập` với cả 2 mục con) → Công nghệ sử dụng (dùng icon `lucide-react` theo `DESIGN.md`).
+- Rút gọn bio của 6 thành viên trong `frontend/src/features/team/teamData.ts` và giữ nguyên hệ thống nhận diện ảnh chân dung `virtual:team-portraits`.
+
+**Kết quả:** `npx tsc --noEmit`, `npm run build` và `node --test` (208/208 test) đều đạt; chưa commit/push để chờ kiểm tra trực quan tại `http://localhost:5173/`.
+
+## 2026-12-06 — Tinh chỉnh bố cục Values 2×2 và Marquee 1 hàng
+
+**Mục tiêu:** Khắc phục khoảng trống dưới tiêu đề phần Values & Engineering và chuyển Technology Marquee thành 1 hàng liên tục không có nút Tạm dừng.
+
+**Đã làm**
+- Chuyển phần **Values & Engineering** (`frontend/src/pages/Team.tsx`, `frontend/src/styles/team.css`) từ bố cục 2 cột sang lưới **2×2** cân đối dưới tiêu đề (1 cột trên mobile).
+- Cập nhật `frontend/src/features/team/TechMarquee.tsx` thành **1 hàng liên tục** chạy từ phải sang trái (`teamMarqueeLeft`), bỏ nút `Tạm dừng`, hỗ trợ tạm dừng khi hover/tap/Enter/Space và bố cục tĩnh khi bật `prefers-reduced-motion`.
+- Sử dụng icon `lucide-react` riêng cho từng công nghệ (`Atom`, `FileCode2`, `Zap`, `Sparkles`, `Server`, `Database`, `BrainCircuit`, `GitBranch`) để tuân thủ quy định `icon chỉ dùng lucide-react` trong `frontend/DESIGN.md`.
+
+**Kết quả:** `npx tsc --noEmit`, `npm run build` (345ms) và `node --test src/features/team/teamData.test.ts` (6/6) đều đạt; chưa commit/push để chờ kiểm tra trực quan tại `http://localhost:5173/`.
+
+## 2026-12-06 — Gỡ bỏ phần Closing Brand Experience trên trang Giới thiệu
+
+**Mục tiêu:** Loại bỏ hoàn toàn banner kết thúc (`Closing Brand Experience`) và đưa liên kết GitHub dự án về phần giới thiệu dự án.
+
+**Đã làm**
+- Xóa toàn bộ phần `08 — CLOSING BRAND EXPERIENCE` và import `ArrowRight` không còn dùng trong `frontend/src/pages/Team.tsx`.
+- Chuyển liên kết `Xem mã nguồn trên GitHub` (`REPOSITORY_URL`) sang phần `04 — OUR STORY / MANIFESTO`.
+
+**Kết quả:** `npx tsc --noEmit`, `npm run build` (325ms) và `node --test src/features/team/teamData.test.ts` (6/6) đều đạt; chưa commit/push để chờ kiểm tra trực quan tại `http://localhost:5173/`.
+
+## 2026-12-06 — Tích hợp 15 logo SVG công nghệ vào Technology Marquee
+
+**Mục tiêu:** Hiển thị đầy đủ 15 logo SVG thương hiệu trong `frontend/public/tech/` trên một hàng marquee liên tục, mượt và không có cảnh báo Vite.
+
+**Đã làm**
+- Cập nhật `PROJECT_TECHNOLOGY_ITEMS` trong `frontend/src/features/team/teamData.ts` với đủ 15 công nghệ theo đúng thứ tự và đường dẫn `/tech/<slug>.svg` (phục vụ qua `import.meta.env.BASE_URL`, không import từ `/public/`).
+- Cập nhật `frontend/src/features/team/TechMarquee.tsx` dùng thẻ `<img alt="" loading="lazy">` với `ResizeObserver` đo chiều rộng thực tế của một nhóm chip để tính `--marquee-distance` và `--marquee-duration` (~40 px/s).
+- Tinh chỉnh `.team-tech-chip` (`height: 46px`, `padding: 0 16px`, `border-radius: 10px`) và `.team-tech-logo` (`22px`, `object-fit: contain`) trong `frontend/src/styles/team.css`.
+
+**Kết quả:** `npx tsc --noEmit`, `npm run build` (330ms) và `node --test src/features/team/teamData.test.ts` (6/6) đều đạt; chưa commit/push để chờ kiểm tra trực quan tại `http://localhost:5173/`.
+
+## 2026-12-06 — Chuyển Technology Marquee sang chế độ chạy liên tục (Always-On)
+
+**Mục tiêu:** Đảm bảo thanh công nghệ luôn cuộn ngang liên tục khi mở trang Giới thiệu, không bị tạm dừng bởi tương tác con trỏ hay `prefers-reduced-motion: reduce`.
+
+**Đã làm**
+- Gỡ bỏ toàn bộ state `paused`, handler `onClick`/`onKeyDown`, `tabIndex`, `role="region"` và class `is-paused` trong `frontend/src/features/team/TechMarquee.tsx`.
+- Gỡ bỏ các rule `:hover`, `:focus-within`, `.is-paused` và bổ sung override cục bộ cho `.team-marquee-track.is-left` (`animation-play-state: running`) dưới `@media (prefers-reduced-motion: reduce)` trong `frontend/src/styles/team.css` (không ảnh hưởng các animation khác của ứng dụng).
+
+**Kết quả:** `npx tsc --noEmit`, `npm run build` (325ms) và `node --test src/features/team/teamData.test.ts` (6/6) đều đạt; chưa commit/push để chờ kiểm tra trực quan tại `http://localhost:5173/`.
+
+## 2026-12-08 — Gỡ bỏ phần Values & Engineering trên trang Giới thiệu
+
+**Mục tiêu:** Loại bỏ hoàn toàn phần `VALUES & ENGINEERING` khỏi trang Giới thiệu, giữ chuyển tiếp tự nhiên từ `Product Experience` sang `Technology Stack`.
+
+**Đã làm**
+- Xóa phần `06 — VALUES AND ENGINEERING`, `ValueIcon` và các import không còn dùng trong `frontend/src/pages/Team.tsx`.
+- Xóa `TEAM_VALUES` trong `frontend/src/features/team/teamData.ts` và các selector `.team-values-grid`, `.team-value-row`, `.team-value-icon`, `.team-value-title`, `.team-value-desc` trong `frontend/src/styles/team.css`.
+
+**Kết quả:** `npx tsc --noEmit`, `npm run build` (325ms) và `node --test src/features/team/teamData.test.ts` (6/6) đều đạt; chưa commit/push để chờ kiểm tra trực quan tại `http://localhost:5173/`.
