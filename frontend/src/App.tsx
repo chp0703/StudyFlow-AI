@@ -6,6 +6,7 @@ import { useGSAP } from "@gsap/react"
 
 import {
   BookOpen,
+  CircleHelp,
   BrainCircuit,
   CalendarDays,
   ChevronDown,
@@ -69,6 +70,7 @@ import {
 } from "./features/planner/revisionScheduling"
 
 import Study from "./pages/Study"
+import Guide from "./pages/Guide"
 import Team from "./pages/Team"
 import { parseSavedPage } from "./features/team/teamNavigation"
 
@@ -82,6 +84,7 @@ const destinations = [
   { name: "Planner", label: "Lập kế hoạch", icon: CalendarDays },
 
   { name: "Study", label: "Học tập", icon: BookOpen },
+  { name: "Guide", label: "Hướng dẫn", icon: CircleHelp },
   { name: "Team", label: "Giới thiệu", icon: Users },
 ]
 
@@ -101,6 +104,10 @@ const pageInfo: Record<string, PageInfo> = {
   Study: {
     title: "Học tập",
     description: "Tài liệu, câu hỏi và luyện tập có kiểm chứng.",
+  },
+  Guide: {
+    title: "Hướng dẫn sử dụng",
+    description: "Cách lập kế hoạch, đánh giá kiến thức và học cùng AI.",
   },
 }
 
@@ -1175,6 +1182,13 @@ export default function App() {
               setStudyArea(area)
               go("Study")
             }}
+          />
+        )}
+        {page === "Guide" && (
+          <Guide
+            connected={apiEnabled}
+            onOpenPlanner={() => go("Planner")}
+            onOpenStudy={() => go("Study")}
           />
         )}
         {page === "Planner" && (
