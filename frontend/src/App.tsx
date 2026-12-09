@@ -6,6 +6,7 @@ import { useGSAP } from "@gsap/react"
 
 import {
   BookOpen,
+  CircleHelp,
   BrainCircuit,
   CalendarDays,
   ChevronDown,
@@ -14,6 +15,7 @@ import {
   PanelLeftClose,
   Settings,
   Sparkles,
+  Users,
 } from "lucide-react"
 
 import NotificationBell from "./features/notifications/NotificationBell"
@@ -68,6 +70,9 @@ import {
 } from "./features/planner/revisionScheduling"
 
 import Study from "./pages/Study"
+import Guide from "./pages/Guide"
+import Team from "./pages/Team"
+import { parseSavedPage } from "./features/team/teamNavigation"
 
 import type { Proposal, TimeWindow } from "./types/planner"
 
@@ -79,6 +84,8 @@ const destinations = [
   { name: "Planner", label: "Lập kế hoạch", icon: CalendarDays },
 
   { name: "Study", label: "Học tập", icon: BookOpen },
+  { name: "Guide", label: "Hướng dẫn", icon: CircleHelp },
+  { name: "Team", label: "Giới thiệu", icon: Users },
 ]
 
 type PageInfo = {
@@ -96,8 +103,11 @@ const pageInfo: Record<string, PageInfo> = {
 
   Study: {
     title: "Học tập",
-
     description: "Tài liệu, câu hỏi và luyện tập có kiểm chứng.",
+  },
+  Guide: {
+    title: "Hướng dẫn sử dụng",
+    description: "Cách lập kế hoạch, đánh giá kiến thức và học cùng AI.",
   },
 }
 
@@ -122,10 +132,10 @@ const infoModals: Record<string, ModalInfo> = {
 }
 
 export default function App() {
-  const [page, setPage] = useState(() => {
+  const [page, setPage] = useState<string>(() => {
     try {
       const saved = localStorage.getItem("studyflow_page")
-      return saved === "Planner" || saved === "Study" ? saved : "Assistant"
+      return parseSavedPage(saved)
     } catch {
       return "Assistant"
     }
@@ -455,9 +465,12 @@ export default function App() {
 
     if (page === "Assistant")
       document.querySelector<HTMLElement>("[data-assistant-heading]")?.focus()
+    else if (page === "Team")
+      document.querySelector<HTMLElement>("[data-team-heading]")?.focus()
     else mainHeadingRef.current?.focus()
 
     window.scrollTo({ top: 0, behavior: "instant" })
+    mainRef.current?.scrollTo({ top: 0, behavior: "instant" })
   }, [page])
 
   const go = (p: string) => {
@@ -605,11 +618,10 @@ export default function App() {
 
   const bellRef = useRef<HTMLButtonElement>(null)
   const notifPanelId = "studyflow-notification-center"
-  const [plannerFocus, setPlannerFocus] = useState<
-    | { kind: "task"; taskId: string }
-    | { kind: "session"; eventId: string; date?: string }
-    | null
-  >(null)
+  const [plannerFocus, setPlannerFocus] = useState<{
+    kind: "task"
+    taskId: string
+  } | { kind: "session"; eventId: string; date?: string } | null>(null)
 
   const notif = useNotifications({
     userId: profileUserId,
@@ -1162,6 +1174,23 @@ export default function App() {
             <HomeSummary tasks={tasks} go={go} />
           </aside>
         </div>
+        {page === "Team" && (
+          <Team
+            onNavigateAssistant={() => go("Assistant")}
+            onNavigatePlanner={() => go("Planner")}
+            onNavigateStudy={(area) => {
+              setStudyArea(area)
+              go("Study")
+            }}
+          />
+        )}
+        {page === "Guide" && (
+          <Guide
+            connected={apiEnabled}
+            onOpenPlanner={() => go("Planner")}
+            onOpenStudy={() => go("Study")}
+          />
+        )}
         {page === "Planner" && (
           <Planner
             windows={apiEnabled ? server.windows : []}
