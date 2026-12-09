@@ -76,6 +76,7 @@ export default function DailyLearningWorkspace({
       >
         <button
           type="button"
+          data-learning-materials-tab
           aria-pressed={mobileView === "materials"}
           onClick={() => setMobileView("materials")}
         >

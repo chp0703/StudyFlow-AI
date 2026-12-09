@@ -13,10 +13,12 @@ export default function Guide({
   connected,
   onOpenPlanner,
   onOpenStudy,
+  onReplayTour,
 }: {
   connected: boolean
   onOpenPlanner: () => void
   onOpenStudy: () => void
+  onReplayTour: () => void
 }) {
   return (
     <div className="guide-page">
@@ -28,9 +30,14 @@ export default function Guide({
               ? "Lên lịch vào thời gian còn trống, kiểm tra kiến thức hoặc học sâu hơn từ tài liệu đã chọn."
               : "Bạn đang dùng bản mẫu. Hãy thử lập kế hoạch hoặc khám phá các bài học minh họa. Tải tài liệu, sử dụng AI và đồng bộ tài khoản cần chế độ kết nối."}
           </p>
-          <Button onClick={onOpenPlanner}>
-            Mở Lập kế hoạch <ArrowRight size={16} aria-hidden="true" />
-          </Button>
+          <div className="guide-intro-actions">
+            <Button onClick={onOpenPlanner}>
+              Mở Lập kế hoạch <ArrowRight size={16} aria-hidden="true" />
+            </Button>
+            <Button className="secondary" onClick={onReplayTour}>
+              Xem lại hướng dẫn từng bước
+            </Button>
+          </div>
         </div>
         <div className="guide-intro-art" aria-hidden="true">
           <CalendarDays />

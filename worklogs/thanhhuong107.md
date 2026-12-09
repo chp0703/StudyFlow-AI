@@ -158,3 +158,24 @@
 - Giải quyết xung đột tại `App.tsx`, giữ điều hướng của Kent và thêm mục Hướng dẫn.
 
 **Kết quả.** TypeScript, build và 213 test frontend đều đạt trên bản tích hợp.
+
+## 2026-12-09 — Hộp thoại hướng dẫn khi vào ứng dụng
+
+- Đặt Hướng dẫn và Giới thiệu ngay trên Cài đặt.
+- Hiện hộp thoại chào mừng khi người dùng lần đầu vào giao diện chính. Trình duyệt ghi nhớ khi người dùng đóng hộp thoại.
+- Kiểm thử trên trình duyệt ở chế độ demo: hộp thoại xuất hiện lần đầu, nút Xem hướng dẫn mở đúng trang, ba mục cuối menu đúng thứ tự và tải lại trang không hiện hộp thoại.
+- TypeScript, build và 213 test frontend đều đạt. Chưa kiểm thử sau đăng nhập API.
+
+## Hướng dẫn từng bước cho lần đầu sử dụng
+
+- Mở hộp thoại có năm bước khi lần đầu vào giao diện chính. Mỗi bước có thao tác cụ thể và nội dung phù hợp chế độ demo hoặc API.
+- Thêm nút mở lại từ trang Hướng dẫn. Dùng khóa lưu trạng thái mới để người đã xem hộp thoại chào mừng cũ vẫn thấy hướng dẫn mới.
+- Thử trên trình duyệt demo: xem đủ năm bước, quay lại, hoàn tất, tải lại và mở hướng dẫn từ đầu. TypeScript, build và 213 test frontend đạt. Chưa kiểm thử trên luồng đăng nhập API.
+
+## Hướng dẫn tương tác trên từng trang
+
+- Chuyển hộp thoại tĩnh thành hướng dẫn sáu điểm dừng trên giao diện thật. Mỗi bước điều hướng đến đúng màn hình, đánh dấu vùng thao tác và giữ các điều khiển trên trang dùng được.
+- Kiểm thử demo qua cả sáu bước, chọn và chấm một câu trắc nghiệm, mở khu tài liệu, mở và đóng Cài đặt, quay lại, hoàn tất, tải lại và mở lại tour.
+- TypeScript, build và 213 test frontend đạt. Chưa thử luồng đăng nhập API.
+
+- Thêm lớp phủ tối 42% cho phần ngoài vùng thao tác trong tour. Kiểm tra trên trình duyệt demo rằng vùng sáng khớp ô đang hướng dẫn sau khi cuộn, ô vẫn nhập được và lớp phủ biến mất khi thoát.
