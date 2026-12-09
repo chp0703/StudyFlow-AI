@@ -165,3 +165,9 @@
 - Hiện hộp thoại chào mừng khi người dùng lần đầu vào giao diện chính. Trình duyệt ghi nhớ khi người dùng đóng hộp thoại.
 - Kiểm thử trên trình duyệt ở chế độ demo: hộp thoại xuất hiện lần đầu, nút Xem hướng dẫn mở đúng trang, ba mục cuối menu đúng thứ tự và tải lại trang không hiện hộp thoại.
 - TypeScript, build và 213 test frontend đều đạt. Chưa kiểm thử sau đăng nhập API.
+
+## Hướng dẫn từng bước cho lần đầu sử dụng
+
+- Mở hộp thoại có năm bước khi lần đầu vào giao diện chính. Mỗi bước có thao tác cụ thể và nội dung phù hợp chế độ demo hoặc API.
+- Thêm nút mở lại từ trang Hướng dẫn. Dùng khóa lưu trạng thái mới để người đã xem hộp thoại chào mừng cũ vẫn thấy hướng dẫn mới.
+- Thử trên trình duyệt demo: xem đủ năm bước, quay lại, hoàn tất, tải lại và mở hướng dẫn từ đầu. TypeScript, build và 213 test frontend đạt. Chưa kiểm thử trên luồng đăng nhập API.

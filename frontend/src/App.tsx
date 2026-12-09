@@ -71,6 +71,7 @@ import {
 
 import Study from "./pages/Study"
 import Guide from "./pages/Guide"
+import GuideTour from "./features/GuideTour"
 import Team from "./pages/Team"
 import { parseSavedPage } from "./features/team/teamNavigation"
 
@@ -91,7 +92,7 @@ const supportDestinations = [
   { name: "Team", label: "Giới thiệu", icon: Users },
 ]
 
-const welcomeStorageKey = "studyflow_guide_welcome_v1"
+const guideTourStorageKey = "studyflow_guide_tour_v1"
 
 type PageInfo = {
   title: string
@@ -201,18 +202,18 @@ export default function App() {
   const revision = apiEnabled ? server.revision : demoRevision
 
   const [modal, setModal] = useState("")
-  const [showWelcome, setShowWelcome] = useState(() => {
+  const [showGuideTour, setShowGuideTour] = useState(() => {
     try {
-      return localStorage.getItem(welcomeStorageKey) !== "seen"
+      return localStorage.getItem(guideTourStorageKey) !== "seen"
     } catch {
       return true
     }
   })
 
-  const dismissWelcome = () => {
-    setShowWelcome(false)
+  const dismissGuideTour = () => {
+    setShowGuideTour(false)
     try {
-      localStorage.setItem(welcomeStorageKey, "seen")
+      localStorage.setItem(guideTourStorageKey, "seen")
     } catch {
       // The dialog can still be dismissed when browser storage is unavailable.
     }
@@ -1225,6 +1226,7 @@ export default function App() {
           <Guide
             connected={apiEnabled}
             onOpenPlanner={() => go("Planner")}
+            onReplayTour={() => setShowGuideTour(true)}
             onOpenStudy={() => go("Study")}
           />
         )}
@@ -1296,27 +1298,8 @@ export default function App() {
           />
         </div>
       </main>
-      {showWelcome && !modal && (
-        <Modal title="Chào mừng bạn đến với StudyFlow AI" close={dismissWelcome}>
-          <p className="guide-welcome-copy">
-            Lập kế hoạch học, kiểm tra kiến thức và học cùng AI. Xem hướng dẫn
-            để biết cách bắt đầu với từng tính năng.
-          </p>
-          <div className="guide-welcome-actions">
-            <Button className="secondary" onClick={dismissWelcome}>
-              Để sau
-            </Button>
-            <Button
-              className="guide-welcome-primary"
-              onClick={() => {
-                dismissWelcome()
-                go("Guide")
-              }}
-            >
-              Xem hướng dẫn
-            </Button>
-          </div>
-        </Modal>
+      {showGuideTour && !modal && (
+        <GuideTour connected={apiEnabled} onClose={dismissGuideTour} />
       )}
       {modal === "account" && (
         <AccountModal
