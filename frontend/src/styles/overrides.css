@@ -57,7 +57,7 @@
   .sidebar-top, .sidebar-collapse-btn, .sidebar-reveal-btn {
     display: none !important;
   }
-  .sidebar nav {
+  .sidebar nav:not(.sidebar-bottom) {
     display: flex;
     flex: 1;
     flex-wrap: nowrap;

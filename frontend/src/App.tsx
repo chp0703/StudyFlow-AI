@@ -84,6 +84,9 @@ const destinations = [
   { name: "Planner", label: "Lập kế hoạch", icon: CalendarDays },
 
   { name: "Study", label: "Học tập", icon: BookOpen },
+]
+
+const supportDestinations = [
   { name: "Guide", label: "Hướng dẫn", icon: CircleHelp },
   { name: "Team", label: "Giới thiệu", icon: Users },
 ]
@@ -451,7 +454,9 @@ export default function App() {
   useEffect(() => {
     if (!shellMounted) return
 
-    const title = destinations.find((d) => d.name === page)?.label ?? page
+    const title =
+      [...destinations, ...supportDestinations].find((d) => d.name === page)
+        ?.label ?? page
 
     document.title = `${title} | StudyFlow AI`
   }, [page, shellMounted])
@@ -1133,7 +1138,21 @@ export default function App() {
             ),
           )}
         </nav>
-        <div className="sidebar-bottom">
+        <nav className="sidebar-bottom" aria-label="Trợ giúp và cài đặt">
+          {supportDestinations.map((item) => (
+            <Button
+              key={item.name}
+              className={`nav-item ${page === item.name ? "active" : ""}`}
+              data-page={item.name}
+              aria-label={item.label}
+              aria-current={page === item.name ? "page" : undefined}
+              onClick={() => go(item.name)}
+            >
+              <item.icon size={18} aria-hidden="true" />
+              <span>{item.label}</span>
+              {page === item.name && <i />}
+            </Button>
+          ))}
           <Button
             className="nav-item"
             aria-label="Cài đặt"
@@ -1145,7 +1164,7 @@ export default function App() {
             <Settings aria-hidden="true" size={18} />
             <span>Cài đặt</span>
           </Button>
-        </div>
+        </nav>
       </aside>
       <main
         ref={mainRef}
