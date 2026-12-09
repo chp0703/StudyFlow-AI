@@ -223,7 +223,63 @@ export default function App() {
     }
   }, [theme])
 
-  const toggleTheme = () => setTheme((prev) => (prev === "dark" ? "light" : "dark"))
+  const toggleTheme = (event?: React.MouseEvent<HTMLButtonElement>) => {
+    const nextTheme = theme === "dark" ? "light" : "dark"
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+    const applyTheme = () => {
+      document.documentElement.dataset.theme = nextTheme
+      setTheme(nextTheme)
+    }
+
+    const docWithTransition = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void> }
+    }
+
+    if (!reduced && typeof docWithTransition.startViewTransition === "function") {
+      const rect = event?.currentTarget?.getBoundingClientRect()
+      const x = rect ? rect.left + rect.width / 2 : window.innerWidth - 120
+      const y = rect ? rect.top + rect.height / 2 : 28
+      const endRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      )
+
+      const transition = docWithTransition.startViewTransition(() => {
+        applyTheme()
+      })
+      transition.ready
+        .then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${endRadius}px at ${x}px ${y}px)`,
+              ],
+            },
+            {
+              duration: 380,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              pseudoElement: "::view-transition-new(root)",
+            },
+          )
+        })
+        .catch(() => {
+          // View transition animation interrupted; theme is already applied.
+        })
+      return
+    }
+
+    if (!reduced) {
+      document.documentElement.dataset.themeTransitioning = "true"
+      window.setTimeout(() => {
+        delete document.documentElement.dataset.themeTransitioning
+      }, 260)
+    }
+    applyTheme()
+  }
   const [showGuideTour, setShowGuideTour] = useState(() => {
     try {
       return localStorage.getItem(guideTourStorageKey) !== "seen"

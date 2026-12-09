@@ -1460,6 +1460,18 @@
   gap: 16px;
 }
 
+.daily-learning-workspace.is-resizable {
+  grid-template-columns: var(--learning-materials-w, 340px) 12px minmax(0, 1fr);
+  gap: 4px;
+}
+
+@media (max-width: 960px) {
+  .daily-learning-workspace.is-resizable {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
 .learning-materials-card,
 .learning-session-card { height: 100%; min-height: 0; }
 

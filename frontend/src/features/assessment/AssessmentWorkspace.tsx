@@ -1060,8 +1060,8 @@ export default function AssessmentWorkspace({
               className={`assessment-step ${
                 stage === item.id ? "is-active" : ""
               } ${state.completed ? "is-complete" : ""}`}
-              onClick={() => state.available && setStage(item.id)}
-              disabled={!state.available}
+              onClick={() => !busy && state.available && setStage(item.id)}
+              disabled={!state.available || Boolean(busy)}
               aria-current={stage === item.id ? "step" : undefined}
             >
               <span className="assessment-step-number">
@@ -1522,7 +1522,7 @@ export default function AssessmentWorkspace({
                       onClick={() =>
                         setQuizIndex((value) => Math.max(0, value - 1))
                       }
-                      disabled={quizIndex === 0}
+                      disabled={Boolean(busy) || quizIndex === 0}
                     >
                       <ChevronLeft size={16} aria-hidden="true" />
                       Câu trước
@@ -1530,6 +1530,7 @@ export default function AssessmentWorkspace({
                     {quizIndex < attempt.question_ids.length - 1 && (
                       <Button
                         className="primary"
+                        disabled={Boolean(busy)}
                         onClick={() =>
                           setQuizIndex((value) =>
                             Math.min(

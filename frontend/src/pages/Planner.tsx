@@ -25,7 +25,7 @@ import {
 
 import { usePlanner, type PlannerProps } from "../features/planner/usePlanner"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom"
 
 import gsap from "gsap"
@@ -45,6 +45,8 @@ import {
 import Button from "../components/ui/Button"
 
 import Card from "../components/ui/Card"
+
+import { ResizeHandle, useResizablePane } from "../components/ui/ResizableSplit"
 
 import { apiEnabled } from "../api/config"
 
@@ -111,6 +113,14 @@ export default function Planner({
   onFocusConsumed,
 }: PlannerProps) {
   const [plannerNotice, setPlannerNotice] = useState("")
+
+  const taskPane = useResizablePane({
+    storageKey: "studyflow_planner_task_w",
+    defaultWidth: 300,
+    minWidth: 230,
+    maxWidth: 520,
+    side: "right",
+  })
 
   const noticeRef = useRef<HTMLDivElement>(null)
 
@@ -649,9 +659,10 @@ export default function Planner({
   return (
     <div
       ref={pageRef}
+      style={{ "--task-panel-w": `${taskPane.width}px` } as CSSProperties}
       className={`planner-page ${calendarView === "month" ? "is-month" : ""} ${
         taskPanelOpen ? "" : "is-tasks-closed"
-      }`}
+      } ${taskPane.dragging ? "is-resizing" : ""}`}
     >
       <Card
         className="dashboard-calendar planner-calendar"
@@ -907,6 +918,13 @@ export default function Planner({
             : overlay
         })()}
       </Card>
+
+      {taskPanelOpen && (
+        <ResizeHandle
+          label="Thay đổi độ rộng khung Lịch và Công việc"
+          {...taskPane.handleProps}
+        />
+      )}
 
       <div
         className="task-panel-wrap"

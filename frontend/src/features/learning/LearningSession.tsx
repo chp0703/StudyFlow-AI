@@ -7,7 +7,7 @@ import {
   LoaderCircle,
   MessageSquareText,
   RotateCcw,
-  Send,
+  ArrowUp,
   Sparkles,
 } from "lucide-react"
 
@@ -925,7 +925,7 @@ export default function LearningSession({
                       type="submit"
                       disabled={Boolean(busy) || !input.trim()}
                     >
-                      <Send size={16} aria-hidden="true" />
+                      <ArrowUp size={16} strokeWidth={2.4} aria-hidden="true" />
                       <span>Gửi</span>
                     </Button>
                   </div>

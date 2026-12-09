@@ -1,4 +1,29 @@
 /* Chế độ Sáng / Tối toàn ứng dụng — bảng màu tối hài hòa, tương phản cao */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+:root[data-theme-transitioning="true"] body,
+:root[data-theme-transitioning="true"] .topbar,
+:root[data-theme-transitioning="true"] .sidebar,
+:root[data-theme-transitioning="true"] .card,
+:root[data-theme-transitioning="true"] .modal,
+:root[data-theme-transitioning="true"] input,
+:root[data-theme-transitioning="true"] textarea,
+:root[data-theme-transitioning="true"] button {
+  transition:
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .theme-toggle-btn {
   display: inline-flex;
   align-items: center;
@@ -346,10 +371,19 @@
   border-color: #60a5fa;
 }
 
+:root[data-theme="dark"] .task-panel-search {
+  background: #0d1424 !important;
+  border-color: #293652 !important;
+  color: #f1f5f9 !important;
+}
+
+:root[data-theme="dark"] .task-panel-search::placeholder {
+  color: #64748b !important;
+}
+
 :root[data-theme="dark"] input,
 :root[data-theme="dark"] textarea,
 :root[data-theme="dark"] select,
-:root[data-theme="dark"] .task-panel-search,
 :root[data-theme="dark"] .assistant-composer,
 :root[data-theme="dark"] .chat-composer {
   background: #0d1424;
@@ -651,6 +685,149 @@
 :root[data-theme="dark"] .guide-detail-badge,
 :root[data-theme="dark"] .guide-note-icon {
   color: #c4b5fd;
+}
+
+/* ==========================================================================
+   MODERN SEND BUTTONS, MICRO-ANIMATIONS & EXCEL-STYLE RESIZABLE SPLIT PANES
+   ========================================================================== */
+.planner-command-send.button.primary,
+.assistant-composer-bottom .sf-send-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px !important;
+  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 55%, #0ea5e9 100%) !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 6px 16px -4px rgba(79, 70, 229, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    filter 160ms ease,
+    opacity 160ms ease;
+}
+
+.planner-command-send.button.primary:hover:not(:disabled),
+.assistant-composer-bottom .sf-send-btn:hover:not(:disabled) {
+  transform: translateY(-1.5px) scale(1.03);
+  filter: brightness(1.08);
+  box-shadow:
+    0 10px 22px -4px rgba(79, 70, 229, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+.planner-command-send.button.primary:hover:not(:disabled) svg,
+.assistant-composer-bottom .sf-send-btn:hover:not(:disabled) svg {
+  transform: translateY(-1px);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.planner-command-send.button.primary:active:not(:disabled),
+.assistant-composer-bottom .sf-send-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.95);
+}
+
+.planner-command-send.button.primary:disabled,
+.assistant-composer-bottom .sf-send-btn:disabled {
+  background: color-mix(in srgb, var(--border) 75%, var(--bg-soft)) !important;
+  border-color: var(--border) !important;
+  color: var(--text-secondary) !important;
+  box-shadow: none !important;
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.learning-send-button {
+  border-radius: 11px !important;
+  box-shadow: 0 6px 14px -4px rgba(16, 185, 129, 0.42);
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    filter 160ms ease;
+}
+
+.learning-send-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+/* Excel-style draggable column resize handle */
+body.sf-is-resizing,
+body.sf-is-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+.planner-page.is-resizing,
+.planner-page.is-resizing .task-panel-wrap {
+  transition: none !important;
+}
+
+.sf-resize-handle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  flex-shrink: 0;
+  cursor: col-resize;
+  border-radius: 999px;
+  touch-action: none;
+  outline: none;
+  transition: background-color 150ms ease;
+}
+
+.sf-resize-handle::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: transparent;
+  transition: background-color 160ms ease, width 160ms ease;
+}
+
+.sf-resize-grip {
+  width: 4px;
+  height: 36px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 90%, transparent);
+  transition:
+    background-color 160ms ease,
+    height 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms ease;
+}
+
+.sf-resize-handle:hover::before,
+.sf-resize-handle:focus-visible::before,
+.sf-resize-handle.is-dragging::before {
+  width: 2px;
+  background: color-mix(in srgb, var(--primary) 55%, transparent);
+}
+
+.sf-resize-handle:hover .sf-resize-grip,
+.sf-resize-handle:focus-visible .sf-resize-grip,
+.sf-resize-handle.is-dragging .sf-resize-grip {
+  height: 56px;
+  background: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
+}
+
+@media (max-width: 960px) {
+  .sf-resize-handle {
+    display: none;
+  }
 }
 
 /* Footer thông tin nhóm tác giả, phiên bản và bản quyền ở cuối mỗi trang */
