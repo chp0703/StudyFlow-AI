@@ -7,11 +7,13 @@ import { resolveMemberPortrait } from "./teamPortraits"
 type TeamMemberCardProps = {
   member: TeamMember
   objectPosition?: string
+  onInspect?: () => void
 }
 
 export default function TeamMemberCard({
   member,
   objectPosition = "center 20%",
+  onInspect,
 }: TeamMemberCardProps) {
   const cardRef = useRef<HTMLElement>(null)
   const [imgFailed, setImgFailed] = useState(false)
@@ -75,21 +77,32 @@ export default function TeamMemberCard({
         >
           {member.skills.join(" · ")}
         </p>
-        <a
-          href={member.githubUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="team-github-link"
-          aria-label={`GitHub của ${member.name} (${member.githubHandle})`}
-        >
-          <GitBranch size={14} aria-hidden="true" />
-          <span>@{member.githubHandle}</span>
-          <ArrowUpRight
-            size={14}
-            className="team-link-arrow"
-            aria-hidden="true"
-          />
-        </a>
+        <div className="team-profile-links">
+          {onInspect && (
+            <button
+              type="button"
+              className="team-inspect-btn"
+              onClick={onInspect}
+            >
+              Xem chi tiết
+            </button>
+          )}
+          <a
+            href={member.githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="team-github-link"
+            aria-label={`GitHub của ${member.name} (${member.githubHandle})`}
+          >
+            <GitBranch size={14} aria-hidden="true" />
+            <span>@{member.githubHandle}</span>
+            <ArrowUpRight
+              size={14}
+              className="team-link-arrow"
+              aria-hidden="true"
+            />
+          </a>
+        </div>
       </div>
     </article>
   )

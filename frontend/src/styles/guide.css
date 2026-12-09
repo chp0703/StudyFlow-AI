@@ -1,113 +1,107 @@
-.guide-page,
-.guide-features {
-  display: grid;
-  gap: 16px;
-}
-
+/* Trang Hướng dẫn (Bento + Interactive Explorer) và Tour tương tác (GuideTour) */
 .guide-page {
+  display: grid;
+  gap: 20px;
   max-width: 1120px;
 }
 
-.guide-intro {
+/* Hero hiện đại với geometric shapes & floating glass cards */
+.guide-hero {
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1.25fr) minmax(240px, 0.85fr);
+  gap: 28px;
   align-items: center;
   overflow: hidden;
-  padding: clamp(20px, 4vw, 36px);
+  padding: clamp(24px, 3.6vw, 38px);
   border: 1px solid var(--border);
   border-radius: 24px;
-  background: linear-gradient(115deg, var(--pastel-lavender), var(--pastel-sky) 75%, var(--pastel-aqua));
+  background: linear-gradient(
+    130deg,
+    color-mix(in srgb, var(--pastel-lavender) 82%, var(--sf-white)) 0%,
+    color-mix(in srgb, var(--pastel-sky) 74%, var(--sf-white)) 55%,
+    color-mix(in srgb, var(--pastel-aqua) 72%, var(--sf-white)) 100%
+  );
+  box-shadow: 0 12px 34px rgb(69 52 137 / 8%);
 }
 
-.guide-intro h2 {
+.guide-hero-shapes {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.guide-hero-grid {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--indigo) 14%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 20px 20px;
+  mask-image: linear-gradient(120deg, transparent 15%, #000 75%);
+}
+
+.guide-orb {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(36px);
+  opacity: 0.55;
+}
+
+.guide-orb--one {
+  width: 240px;
+  height: 240px;
+  top: -80px;
+  right: 8%;
+  background: color-mix(in srgb, var(--purple) 36%, transparent);
+}
+
+.guide-orb--two {
+  width: 200px;
+  height: 200px;
+  bottom: -70px;
+  left: 38%;
+  background: color-mix(in srgb, var(--teal) 32%, transparent);
+}
+
+.guide-eyebrow {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 5px 12px;
+  margin-bottom: 12px;
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86);
+  color: var(--indigo);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.guide-hero h2 {
   margin: 0;
-  font-size: clamp(1.45rem, 3vw, 2.2rem);
+  font-size: clamp(1.42rem, 2.6vw, 2.02rem);
   line-height: 1.2;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
 }
 
-.guide-intro p {
+.guide-hero p {
   max-width: 54ch;
-  margin: 10px 0 18px;
+  margin: 10px 0 20px;
   color: var(--text-secondary);
-}
-
-.guide-intro-art {
-  display: grid;
-  grid-template-columns: repeat(2, 48px);
-  gap: 8px;
-  align-items: center;
-  justify-items: center;
-  color: var(--indigo);
-}
-
-.guide-intro-art svg {
-  width: 48px;
-  height: 48px;
-  padding: 11px;
-  border-radius: 15px;
-  background: var(--bg-card-solid);
-  transform: rotate(-8deg);
-}
-
-.guide-intro-art svg:nth-child(2) {
-  grid-row: span 2;
-  transform: rotate(10deg);
-}
-
-.guide-features {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
-}
-
-.guide-page .guide-feature {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  align-items: stretch;
-  padding: 18px;
-  border-top: 4px solid var(--guide-accent);
-}
-
-.guide-feature .card-heading {
-  gap: 8px;
-  padding: 0 0 12px;
-  margin-bottom: 10px;
-}
-
-.guide-feature--planner { --guide-accent: var(--pastel-periwinkle); }
-.guide-feature--assessment { --guide-accent: var(--pastel-mint); }
-.guide-feature--learning { --guide-accent: var(--pastel-peach); }
-
-.guide-feature-icon {
-  box-sizing: content-box;
-  flex-shrink: 0;
-  padding: 8px;
-  border-radius: 12px;
-  background: var(--guide-accent);
-  color: var(--indigo);
-}
-
-.guide-feature p {
-  margin: 0 0 12px;
-  color: var(--text-secondary);
-}
-
-.guide-page p,
-.guide-page ol {
   line-height: 1.6;
 }
 
-.guide-page ol {
-  list-style: decimal;
-  padding-inline-start: 1.4em;
-  margin: 0 0 14px;
-}
-
-.guide-page li + li {
-  margin-top: 6px;
+.guide-intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .guide-page .button {
@@ -117,153 +111,615 @@
   min-height: 44px;
 }
 
-.guide-intro .button {
-  padding-inline: 16px;
+.guide-intro-primary {
+  padding-inline: 18px;
   background: var(--indigo);
   color: var(--sf-white);
+  border-color: transparent;
 }
 
-.guide-intro .button:hover {
+.guide-intro-primary:hover {
   background: var(--primary);
 }
 
-.guide-feature .button {
+/* Sân khấu minh họa geometric bên phải Hero */
+.guide-hero-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 176px;
+}
+
+.guide-stage-ring {
+  position: absolute;
+  width: 168px;
+  height: 168px;
+  border-radius: 999px;
+  border: 1.5px dashed color-mix(in srgb, var(--indigo) 26%, transparent);
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.14) 70%,
+    transparent 100%
+  );
+}
+
+.guide-stage-card {
+  position: absolute;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 9px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-weight: 700;
+  box-shadow: 0 10px 24px rgb(39 33 62 / 11%);
+  transition: transform 0.25s ease;
+}
+
+.guide-stage-card--a {
+  top: 12px;
+  left: 8px;
+  color: var(--indigo);
+  transform: rotate(-3deg);
+}
+
+.guide-stage-card--b {
+  top: 66px;
+  right: 4px;
+  color: #176b4a;
+  transform: rotate(2.5deg);
+}
+
+.guide-stage-card--c {
+  bottom: 10px;
+  left: 26px;
+  color: #b45309;
+  transform: rotate(-1.5deg);
+}
+
+.guide-hero:hover .guide-stage-card--a {
+  transform: translateY(-3px) rotate(-1.5deg);
+}
+
+.guide-hero:hover .guide-stage-card--b {
+  transform: translateY(-2px) rotate(1deg);
+}
+
+.guide-hero:hover .guide-stage-card--c {
+  transform: translateY(-3px) rotate(0deg);
+}
+
+/* Interactive Feature Explorer (3 thẻ chọn + bảng bước tinh gọn) */
+.guide-explorer {
+  display: grid;
+  gap: 14px;
+}
+
+.guide-explorer-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.guide-tab-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-card);
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.guide-tab-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgb(39 33 62 / 8%);
+}
+
+.guide-tab-card--planner {
+  --tab-color: var(--primary);
+  --tab-tint: var(--pastel-periwinkle);
+}
+
+.guide-tab-card--assessment {
+  --tab-color: var(--teal);
+  --tab-tint: var(--pastel-mint);
+}
+
+.guide-tab-card--learning {
+  --tab-color: var(--orange);
+  --tab-tint: var(--pastel-peach);
+}
+
+.guide-tab-card.is-active {
+  border-color: var(--tab-color);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--tab-color) 18%, transparent),
+    0 12px 26px rgb(39 33 62 / 9%);
+}
+
+.guide-tab-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.guide-tab-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--tab-tint);
+  color: var(--indigo);
+}
+
+.guide-tab-tag {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+}
+
+.guide-tab-card h3 {
+  margin: 2px 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.guide-tab-card p {
+  margin: 0;
+  font-size: 0.87rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.guide-detail-panel {
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--panel-accent, var(--primary));
+  border-radius: 18px;
+  background: var(--bg-card);
+  box-shadow: 0 8px 24px rgb(39 33 62 / 5%);
+}
+
+.guide-detail-panel--planner {
+  --panel-accent: var(--primary);
+  --panel-tint: var(--pastel-periwinkle);
+}
+
+.guide-detail-panel--assessment {
+  --panel-accent: var(--teal);
+  --panel-tint: var(--pastel-mint);
+}
+
+.guide-detail-panel--learning {
+  --panel-accent: var(--orange);
+  --panel-tint: var(--pastel-peach);
+}
+
+.guide-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.guide-detail-title {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.guide-detail-badge {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--panel-tint);
+  color: var(--indigo);
+}
+
+.guide-detail-title h3 {
+  margin: 0 0 2px;
+  font-size: 1.06rem;
+  color: var(--text-primary);
+}
+
+.guide-detail-title p {
+  margin: 0;
+  font-size: 0.89rem;
+  color: var(--text-secondary);
+}
+
+.guide-detail-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.guide-detail-steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-soft);
+}
+
+.guide-step-num {
+  display: inline-flex;
   align-self: flex-start;
-  margin-top: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--indigo);
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.guide-step-text {
+  font-size: 0.89rem;
+  line-height: 1.54;
+  color: var(--text-primary);
+}
+
+/* Hàng ghi chú dưới cùng */
+.guide-footer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .guide-note {
   display: flex;
-  gap: 12px;
+  gap: 14px;
   align-items: flex-start;
-  padding: 16px 20px;
+  padding: 16px 18px;
   border: 1px solid var(--border);
-  border-radius: var(--sf-radius-card);
+  border-radius: 16px;
   background: var(--bg-card);
 }
 
-.guide-note svg {
+.guide-note-icon {
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--primary-soft);
   color: var(--indigo);
 }
 
 .guide-note h2 {
   margin: 0 0 4px;
-  font-size: 1rem;
+  font-size: 0.96rem;
+  color: var(--text-primary);
 }
 
 .guide-note p {
   margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.56;
   color: var(--text-secondary);
 }
 
-@media (max-width: 560px) {
-  .guide-intro { grid-template-columns: minmax(0, 1fr); }
-  .guide-intro-art { display: none; }
+.guide-note kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-primary);
 }
 
-.guide-intro-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.guide-inline-icon {
+  display: inline-block;
+  vertical-align: -2px;
+  color: var(--teal);
+  margin-inline-end: 2px;
 }
 
-.guide-tour-step {
-  line-height: 1.55;
-  color: var(--text-secondary);
+@media (max-width: 860px) {
+  .guide-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guide-hero-stage {
+    display: none;
+  }
+  .guide-explorer-tabs,
+  .guide-detail-steps,
+  .guide-footer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-.guide-tour-step .guide-tour-progress {
-  margin: 0 0 6px;
+/* Modal chào mừng lần đầu */
+.guide-welcome {
+  display: grid;
+  gap: 12px;
+}
+
+.guide-welcome-badge {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-self: start;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--primary-soft);
   color: var(--indigo);
+  font-size: 0.8rem;
   font-weight: 700;
 }
 
-.guide-tour-step ol {
-  padding-inline-start: 24px;
+.guide-welcome-lead {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.6;
 }
 
-.guide-tour-step li + li {
-  margin-top: 8px;
+.guide-welcome-highlights {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  padding: 12px 14px;
+  margin: 2px 0 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-soft);
+}
+
+.guide-welcome-highlights li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.guide-welcome-highlights svg {
+  flex-shrink: 0;
+  color: var(--primary);
+}
+
+/* Coachmark Popover siêu gọn neo cạnh vùng khoanh sáng */
+.guide-tour-coach {
+  --guide-arrow-offset: 32px;
+  position: fixed;
+  z-index: 75;
+  width: min(348px, calc(100vw - 32px));
+  padding: 16px 18px 14px;
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--color-line));
+  border-radius: 16px;
+  background: var(--sf-white);
+  box-shadow:
+    0 18px 44px rgb(15 23 42 / 24%),
+    0 2px 8px rgb(69 52 137 / 8%);
+  transition: left 0.2s ease, top 0.2s ease;
+}
+
+.guide-tour-coach[data-placement="center"] {
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+}
+
+.guide-tour-coach::before {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: var(--sf-white);
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--color-line));
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.guide-tour-coach[data-placement="center"]::before {
+  display: none;
+}
+
+.guide-tour-coach[data-placement="right"]::before {
+  left: -7px;
+  top: calc(var(--guide-arrow-offset) - 6px);
+  border-top: 0;
+  border-right: 0;
+}
+
+.guide-tour-coach[data-placement="left"]::before {
+  right: -7px;
+  top: calc(var(--guide-arrow-offset) - 6px);
+  border-bottom: 0;
+  border-left: 0;
+}
+
+.guide-tour-coach[data-placement="bottom"]::before {
+  top: -7px;
+  left: calc(var(--guide-arrow-offset) - 6px);
+  border-bottom: 0;
+  border-right: 0;
+}
+
+.guide-tour-coach[data-placement="top"]::before {
+  bottom: -7px;
+  left: calc(var(--guide-arrow-offset) - 6px);
+  border-top: 0;
+  border-left: 0;
+}
+
+.guide-tour-header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.guide-tour-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--indigo);
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.guide-tour-dots {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  align-items: center;
+}
+
+.guide-tour-dot {
+  height: 4px;
+  flex: 1;
+  border-radius: 999px;
+  background: var(--border);
+  transition: background-color 0.2s ease;
+}
+
+.guide-tour-dot.is-done {
+  background: color-mix(in srgb, var(--primary) 45%, var(--sf-white));
+}
+
+.guide-tour-dot.is-active {
+  background: var(--indigo);
+}
+
+.guide-tour-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -4px -6px -4px 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.guide-tour-close:hover {
+  background: var(--bg-soft);
+  color: var(--text-primary);
+}
+
+.guide-tour-step {
+  line-height: 1.56;
+  color: var(--text-secondary);
+}
+
+.guide-tour-step h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.guide-tour-step p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.guide-tour-return {
+  margin-top: 10px;
 }
 
 .guide-tour-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
   gap: 8px;
-  margin-top: 18px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
 }
 
 .guide-tour-actions .button {
-  min-height: 44px;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 42px;
+  padding-inline: 14px;
 }
 
 .guide-tour-actions .guide-tour-primary {
   background: var(--indigo);
   color: var(--sf-white);
+  border-color: transparent;
 }
 
 .guide-tour-actions .guide-tour-primary:hover {
   background: var(--primary);
 }
 
-.guide-tour-coach {
-  position: fixed;
-  z-index: 75;
-  inset-inline-end: 16px;
-  bottom: 16px;
-  width: min(360px, calc(100vw - 32px));
-  max-height: min(360px, 48dvh);
-  overflow: auto;
-  padding: 14px;
-  border: 1px solid var(--color-line);
-  border-radius: 14px;
-  background: var(--sf-white);
-  box-shadow: 0 12px 36px #0f172a33;
-}
-
-.guide-tour-coach .guide-tour-actions {
-  margin-top: 10px;
-}
-
-.guide-tour-step h2 {
-  margin: 0;
-  font-size: 1.1rem;
-  color: var(--color-ink);
-}
-
-.guide-tour-step p {
-  margin: 6px 0 8px;
-}
-
-.guide-tour-step details {
-  margin-top: 8px;
-}
-
-.guide-tour-step summary {
-  cursor: pointer;
-  font-weight: 700;
-  color: var(--indigo);
-}
-
 [data-guide-spotlight] {
-  outline: 3px solid var(--indigo);
-  outline-offset: 3px;
-}
-
-@media (forced-colors: active) {
-  [data-guide-spotlight] { outline-color: Highlight; }
+  position: relative;
+  border-radius: 10px;
 }
 
 .guide-tour-shade {
   position: fixed;
   z-index: 70;
   pointer-events: none;
-  border-radius: 10px;
-  box-shadow: 0 0 0 200vmax rgb(15 23 42 / 42%);
+  border: 2px solid var(--primary);
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--primary) 22%, transparent),
+    0 0 0 200vmax rgb(15 23 42 / 46%);
+  transition: left 0.2s ease, top 0.2s ease, width 0.2s ease, height 0.2s ease;
 }
 
 body:has(dialog[open]) .guide-tour-shade {
   display: none;
+}
+
+@media (forced-colors: active) {
+  .guide-tour-shade {
+    border-color: Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-tour-coach,
+  .guide-tour-shade,
+  .guide-tab-card,
+  .guide-stage-card {
+    transition: none;
+  }
 }

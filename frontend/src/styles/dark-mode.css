@@ -1,0 +1,579 @@
+/* Chế độ Sáng / Tối toàn ứng dụng — bảng màu tối hài hòa, tương phản cao */
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-card-solid);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.16s ease;
+}
+
+.theme-toggle-btn:hover {
+  background: var(--primary-soft);
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+  color: var(--indigo);
+}
+
+.theme-toggle-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Chuyển đổi logo sáng / tối pixel-exact */
+.sf-logo-dark {
+  display: none !important;
+}
+
+:root[data-theme="dark"] .sf-logo-light {
+  display: none !important;
+}
+
+:root[data-theme="dark"] .sf-logo-dark {
+  display: block !important;
+}
+
+/* ==========================================================================
+   CORE DARK DESIGN TOKENS (Slate-950 / Slate-900 / Indigo-400 / Teal-400)
+   ========================================================================== */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --primary: #818cf8;
+  --indigo: #a5b4fc;
+  --purple: #a78bfa;
+  --pink: #fb7185;
+  --orange: #fbbf24;
+  --yellow: #fde047;
+  --teal: #2dd4bf;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --background: #0b1120;
+  --border: #233048;
+
+  --pastel-coral: #331c27;
+  --pastel-lemon: #2f2916;
+  --pastel-aqua: #102a30;
+  --pastel-sky: #13233d;
+  --pastel-periwinkle: #1b2042;
+  --pastel-lavender: #221c3f;
+  --pastel-blush: #301b2c;
+  --pastel-mint: #102b24;
+  --pastel-peach: #2e2118;
+
+  --bg-card: #111827;
+  --bg-card-solid: #111827;
+  --primary-soft: rgba(129, 140, 248, 0.16);
+  --bg-soft: #161f33;
+  --bg-subtle: #0f172a;
+  --sf-white: #111827;
+
+  --bg-ambient:
+    radial-gradient(circle at 86% 6%, rgba(99, 102, 241, 0.14), transparent 32%),
+    radial-gradient(circle at 10% 92%, rgba(20, 184, 166, 0.1), transparent 30%),
+    linear-gradient(155deg, #090e1a 0%, #0d1424 55%, #10172a 100%);
+
+  --color-primary: var(--primary);
+  --color-canvas: var(--background);
+  --color-ink: var(--text-primary);
+  --color-muted: var(--text-secondary);
+  --color-line: var(--border);
+  --color-control: var(--text-secondary);
+  --color-focus: var(--indigo);
+  --color-surface: var(--bg-card);
+  --color-info-bg: rgba(99, 102, 241, 0.16);
+  --color-info-text: #c7d2fe;
+  --color-warning-bg: rgba(245, 158, 11, 0.15);
+  --color-warning-text: #fcd34d;
+  --color-success-bg: rgba(20, 184, 166, 0.16);
+  --color-success-text: #5eead4;
+  --color-error-bg: rgba(244, 63, 94, 0.16);
+  --color-error-text: #fda4af;
+  --color-text: var(--text-primary);
+  --color-hover: #1c2740;
+  --color-surface-muted: #151e30;
+}
+
+/* Ghi đè lại token trang riêng trong pastel.css để không bao giờ trộn #ffffff ở Dark mode */
+:root[data-theme="dark"] .app-shell[data-page="Planner"],
+:root[data-theme="dark"] .planner-clarification-popup,
+:root[data-theme="dark"] .planner-notice-wrap {
+  --primary: #60a5fa;
+  --indigo: #93c5fd;
+  --color-primary: #60a5fa;
+  --color-focus: #60a5fa;
+  --primary-soft: rgba(96, 165, 250, 0.16);
+  --color-info-bg: rgba(59, 130, 246, 0.16);
+  --color-info-text: #bfdbfe;
+  --color-hover: #1b2842;
+  --gradient-brand: linear-gradient(115deg, #3b82f6, #6366f1);
+}
+
+:root[data-theme="dark"] .app-shell[data-page="Study"] {
+  --primary: #34d399;
+  --indigo: #6ee7b7;
+  --color-primary: #34d399;
+  --color-focus: #34d399;
+  --primary-soft: rgba(52, 211, 153, 0.15);
+  --color-info-bg: rgba(16, 185, 129, 0.16);
+  --color-info-text: #a7f3d0;
+  --color-hover: #162b2b;
+  --gradient-brand: linear-gradient(115deg, #10b981, #14b8a6);
+}
+
+:root[data-theme="dark"] .app-shell[data-page="Team"] {
+  --primary: #a78bfa;
+  --indigo: #c4b5fd;
+  --color-primary: #a78bfa;
+  --color-focus: #a78bfa;
+  --primary-soft: rgba(167, 139, 250, 0.16);
+  --color-info-bg: rgba(139, 92, 246, 0.18);
+  --color-info-text: #ddd6fe;
+  --color-hover: #211e3d;
+  --gradient-brand: linear-gradient(115deg, #7c3aed, #2563eb);
+}
+
+:root[data-theme="dark"] body {
+  background: var(--bg-ambient);
+  color: var(--text-primary);
+}
+
+/* ==========================================================================
+   CHROME: TOPBAR, SIDEBAR, CARDS & HEADERS
+   ========================================================================== */
+:root[data-theme="dark"] .topbar,
+:root[data-theme="dark"] .sidebar,
+:root[data-theme="dark"] .card,
+:root[data-theme="dark"] .home-chat-card {
+  background: var(--bg-card);
+  border-color: var(--border);
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .topbar,
+:root[data-theme="dark"] .sidebar {
+  box-shadow: 0 10px 30px -16px rgba(0, 0, 0, 0.65);
+}
+
+:root[data-theme="dark"] .demo-mode-pill {
+  background: rgba(129, 140, 248, 0.16);
+  color: #c7d2fe;
+  border-color: rgba(129, 140, 248, 0.34);
+}
+
+:root[data-theme="dark"] .theme-toggle-btn {
+  background: #172033;
+  border-color: #2b3854;
+  color: #fde047;
+}
+
+:root[data-theme="dark"] .theme-toggle-btn:hover {
+  background: #1f2b44;
+  color: #fef08a;
+}
+
+:root[data-theme="dark"] .nav-item {
+  color: var(--text-secondary);
+}
+
+:root[data-theme="dark"] .nav-item:hover {
+  background: rgba(148, 163, 184, 0.1);
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .nav-item.active {
+  background: linear-gradient(95deg, rgba(129, 140, 248, 0.2), rgba(17, 24, 39, 0.4));
+  color: #f8fafc;
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+:root[data-theme="dark"] .nav-item[data-page="Planner"].active {
+  background: linear-gradient(95deg, rgba(96, 165, 250, 0.2), rgba(17, 24, 39, 0.4));
+  box-shadow: inset 3px 0 0 #60a5fa;
+}
+
+:root[data-theme="dark"] .nav-item[data-page="Study"].active {
+  background: linear-gradient(95deg, rgba(52, 211, 153, 0.2), rgba(17, 24, 39, 0.4));
+  box-shadow: inset 3px 0 0 #34d399;
+}
+
+:root[data-theme="dark"] .nav-item[data-page="Team"].active {
+  background: linear-gradient(95deg, rgba(167, 139, 250, 0.2), rgba(17, 24, 39, 0.4));
+  box-shadow: inset 3px 0 0 #a78bfa;
+}
+
+:root[data-theme="dark"] .nav-item > svg {
+  color: currentColor;
+}
+
+/* Card headers: loại bỏ hoàn toàn gradient trắng từ pastel.css */
+:root[data-theme="dark"] .planner-calendar > .card-heading {
+  background: linear-gradient(110deg, rgba(59, 130, 246, 0.16), #111827 78%);
+  border-bottom: 1px solid var(--border);
+}
+
+:root[data-theme="dark"] .task-panel > .card-heading {
+  background: linear-gradient(110deg, rgba(99, 102, 241, 0.16), #111827 78%);
+  border-bottom: 1px solid var(--border);
+}
+
+:root[data-theme="dark"] .study-quiz-card > .card-heading {
+  background: linear-gradient(110deg, rgba(139, 92, 246, 0.16), #111827 78%);
+  border-bottom: 1px solid var(--border);
+}
+
+:root[data-theme="dark"] .study-materials-card > .card-heading,
+:root[data-theme="dark"] .learning-materials-card > .card-heading {
+  background: linear-gradient(110deg, rgba(20, 184, 166, 0.16), #111827 78%);
+  border-bottom: 1px solid var(--border);
+}
+
+:root[data-theme="dark"] .study-qa-card > .card-heading,
+:root[data-theme="dark"] .learning-session-card > .card-heading {
+  background: linear-gradient(110deg, rgba(52, 211, 153, 0.14), #111827 78%);
+  border-bottom: 1px solid var(--border);
+}
+
+/* ==========================================================================
+   MODALS, DIALOGS, POPOVERS & TOASTS
+   ========================================================================== */
+:root[data-theme="dark"] .modal-frame::backdrop {
+  background: rgba(2, 6, 23, 0.76);
+  backdrop-filter: blur(4px);
+}
+
+:root[data-theme="dark"] .modal {
+  background: #131c2e;
+  border-color: #2b3954;
+  color: #f1f5f9;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+}
+
+:root[data-theme="dark"] .modal-heading h2 {
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .modal .icon-button {
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.1);
+}
+
+:root[data-theme="dark"] .modal .icon-button:hover {
+  color: #ffffff;
+  background: rgba(148, 163, 184, 0.22);
+}
+
+:root[data-theme="dark"] .toast {
+  background: #172033;
+  border-color: #334569;
+  color: #e2e8f0;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+:root[data-theme="dark"] .notification-panel,
+:root[data-theme="dark"] .settings-modal {
+  background: #131c2e;
+  border-color: #2b3954;
+  color: #f1f5f9;
+}
+
+/* ==========================================================================
+   BUTTONS & FORM INPUTS
+   ========================================================================== */
+:root[data-theme="dark"] .button,
+:root[data-theme="dark"] .button.secondary,
+:root[data-theme="dark"] button.secondary {
+  background: #182236;
+  border-color: #2c3a57;
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .button:hover,
+:root[data-theme="dark"] .button.secondary:hover,
+:root[data-theme="dark"] button.secondary:hover {
+  background: #22304a;
+  border-color: #3e5178;
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .guide-intro-primary,
+:root[data-theme="dark"] .guide-tour-actions .guide-tour-primary,
+:root[data-theme="dark"] .button.primary {
+  background: #6366f1;
+  border-color: #6366f1;
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .guide-intro-primary:hover,
+:root[data-theme="dark"] .guide-tour-actions .guide-tour-primary:hover,
+:root[data-theme="dark"] .button.primary:hover {
+  background: #818cf8;
+  border-color: #818cf8;
+}
+
+:root[data-theme="dark"] .app-shell[data-page="Study"] .button.primary {
+  background: #10b981;
+  border-color: #10b981;
+  color: #06221a;
+}
+
+:root[data-theme="dark"] .app-shell[data-page="Study"] .button.primary:hover {
+  background: #34d399;
+  border-color: #34d399;
+}
+
+:root[data-theme="dark"] .app-shell[data-page="Planner"] .button.primary {
+  background: #3b82f6;
+  border-color: #3b82f6;
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .app-shell[data-page="Planner"] .button.primary:hover {
+  background: #60a5fa;
+  border-color: #60a5fa;
+}
+
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] .task-panel-search,
+:root[data-theme="dark"] .assistant-composer,
+:root[data-theme="dark"] .chat-composer {
+  background: #0d1424;
+  border-color: #293652;
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .task-panel-filters button {
+  background: #151f34;
+  border-color: #293652;
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .task-panel-filters button[aria-pressed="true"],
+:root[data-theme="dark"] .task-panel-filters button.active {
+  background: rgba(96, 165, 250, 0.22);
+  border-color: rgba(96, 165, 250, 0.5);
+  color: #e0f2fe;
+}
+
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder {
+  color: #64748b;
+}
+
+/* ==========================================================================
+   PLANNER (LẬP KẾ HOẠCH) — BẢNG MÀU TỐI CHUYÊN NGHIỆP
+   ========================================================================== */
+:root[data-theme="dark"] .planner-calendar,
+:root[data-theme="dark"] .week-grid,
+:root[data-theme="dark"] .month-grid,
+:root[data-theme="dark"] .task-panel,
+:root[data-theme="dark"] .planner-mini-calendar,
+:root[data-theme="dark"] .planner-filter-popover,
+:root[data-theme="dark"] .planner-toolbar,
+:root[data-theme="dark"] .planner-month-cell,
+:root[data-theme="dark"] .planner-day-cell {
+  background: #111827;
+  border-color: #233048;
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .planner-calendar .schedule-day-column.today-column {
+  background: rgba(96, 165, 250, 0.08);
+}
+
+:root[data-theme="dark"] .planner-calendar .schedule-event {
+  background: rgba(59, 130, 246, 0.2);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #e0f2fe;
+}
+
+:root[data-theme="dark"] .planner-calendar .schedule-event.is-conflict,
+:root[data-theme="dark"] .planner-calendar .schedule-event.is-busy {
+  background: rgba(244, 63, 94, 0.18);
+  border-color: rgba(251, 113, 133, 0.45);
+  color: #ffe4e6;
+}
+
+:root[data-theme="dark"] .planner-tabs,
+:root[data-theme="dark"] .planner-view-switch,
+:root[data-theme="dark"] .study-segmented {
+  background: #0d1424;
+  border-color: #233048;
+}
+
+:root[data-theme="dark"] .planner-tabs button.active,
+:root[data-theme="dark"] .planner-view-switch button.active,
+:root[data-theme="dark"] .study-segmented button.active {
+  background: #1e2b45;
+  color: #f8fafc;
+}
+
+/* ==========================================================================
+   STUDY & LEARNING (HỌC TẬP) — TỐI SẠCH, KHÔNG XÁM ĐỤC
+   ========================================================================== */
+:root[data-theme="dark"] .study-panel,
+:root[data-theme="dark"] .assessment-option,
+:root[data-theme="dark"] .learning-materials-card,
+:root[data-theme="dark"] .learning-session-card {
+  background: #111827;
+  border-color: #233048;
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .learning-session-body {
+  background: #0d1424;
+}
+
+:root[data-theme="dark"] .learning-mode-note {
+  background: #131d31;
+  border-bottom-color: #233048;
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .learning-hero-icon,
+:root[data-theme="dark"] .learning-empty-icon {
+  background: rgba(52, 211, 153, 0.14);
+  border-color: rgba(52, 211, 153, 0.32);
+  color: #34d399;
+}
+
+:root[data-theme="dark"] .learning-goal-field textarea,
+:root[data-theme="dark"] .learning-composer-box,
+:root[data-theme="dark"] .learning-composer textarea {
+  background: #141e33;
+  border-color: #2a3956;
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .learning-composer {
+  background: #111827;
+  border-top-color: #233048;
+}
+
+:root[data-theme="dark"] .learning-demo-preview {
+  background: #0d1424;
+  border-top-color: #233048;
+}
+
+:root[data-theme="dark"] .learning-question-suggestions button {
+  background: #152036;
+  border-color: #2a3956;
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .learning-question-suggestions button:hover {
+  background: rgba(52, 211, 153, 0.16);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+}
+
+/* ==========================================================================
+   TEAM (GIỚI THIỆU) & GUIDE (HƯỚNG DẪN) TRONG CHẾ ĐỘ TỐI
+   ========================================================================== */
+:root[data-theme="dark"] .team-editorial-band {
+  background: #111827;
+  border-color: #233048;
+}
+
+:root[data-theme="dark"] .team-inspect-btn {
+  background: #19243b;
+  border-color: #2f3f61;
+  color: #c4b5fd;
+}
+
+:root[data-theme="dark"] .team-inspect-btn:hover {
+  background: rgba(139, 92, 246, 0.22);
+  border-color: #8b5cf6;
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .team-modal-role {
+  color: #c4b5fd;
+}
+
+:root[data-theme="dark"] .team-modal-bio {
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .team-modal-skill-chip {
+  background: #1b263d;
+  border-color: #324366;
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .team-modal-footer {
+  border-top-color: #263450;
+}
+
+:root[data-theme="dark"] .team-github-link {
+  color: #a5b4fc;
+}
+
+:root[data-theme="dark"] .team-github-link:hover {
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .guide-hero {
+  background: linear-gradient(130deg, #1b1739 0%, #15213e 56%, #112a33 100%);
+  border-color: #2d385c;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 40%);
+}
+
+:root[data-theme="dark"] .guide-eyebrow,
+:root[data-theme="dark"] .guide-stage-card {
+  background: rgba(17, 24, 39, 0.9);
+  border-color: rgba(167, 153, 255, 0.28);
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .guide-stage-ring {
+  border-color: rgba(167, 153, 255, 0.34);
+  background: radial-gradient(circle, rgba(139, 124, 246, 0.16) 0%, transparent 72%);
+}
+
+:root[data-theme="dark"] .guide-tour-coach {
+  background: #131c2e;
+  border-color: rgba(167, 153, 255, 0.34);
+  box-shadow:
+    0 22px 54px rgb(0 0 0 / 55%),
+    0 0 0 1px rgba(167, 153, 255, 0.16);
+}
+
+:root[data-theme="dark"] .guide-tour-coach::before {
+  background: #131c2e;
+  border-color: rgba(167, 153, 255, 0.34);
+}
+
+:root[data-theme="dark"] .guide-tour-shade {
+  border-color: #a799ff;
+  box-shadow:
+    0 0 0 4px rgba(167, 153, 255, 0.28),
+    0 0 0 200vmax rgb(2 6 18 / 68%);
+}
+
+:root[data-theme="dark"] .guide-tab-icon,
+:root[data-theme="dark"] .guide-detail-badge,
+:root[data-theme="dark"] .guide-note-icon {
+  color: #c4b5fd;
+}
+
+@media (max-width: 640px) {
+  .theme-toggle-label {
+    display: none;
+  }
+}

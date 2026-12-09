@@ -14,11 +14,14 @@ import {
   PanelLeft,
   PanelLeftClose,
   Settings,
+  Moon,
   Sparkles,
+  Sun,
   Users,
 } from "lucide-react"
 
 import NotificationBell from "./features/notifications/NotificationBell"
+import BrandLogo from "./components/ui/BrandLogo"
 import NotificationCenter from "./features/notifications/NotificationCenter"
 import { useNotifications } from "./features/notifications/useNotifications"
 import type { AppNotification } from "./features/notifications/types"
@@ -93,6 +96,7 @@ const supportDestinations = [
 ]
 
 const guideTourStorageKey = "studyflow_guide_tour_v2"
+const themeStorageKey = "studyflow_theme"
 
 type PageInfo = {
   title: string
@@ -202,6 +206,24 @@ export default function App() {
   const revision = apiEnabled ? server.revision : demoRevision
 
   const [modal, setModal] = useState("")
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    try {
+      return localStorage.getItem(themeStorageKey) === "dark" ? "dark" : "light"
+    } catch {
+      return "light"
+    }
+  })
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    try {
+      localStorage.setItem(themeStorageKey, theme)
+    } catch {
+      // Ignore storage failures in restricted browser modes.
+    }
+  }, [theme])
+
+  const toggleTheme = () => setTheme((prev) => (prev === "dark" ? "light" : "dark"))
   const [showGuideTour, setShowGuideTour] = useState(() => {
     try {
       return localStorage.getItem(guideTourStorageKey) !== "seen"
@@ -1002,14 +1024,7 @@ export default function App() {
               if (!sidebarOpen) setSidebarOpen(true)
             }}
           >
-            <img
-              className="brand-logo"
-              src="/brand/logo-horizontal-light-transparent.png"
-              alt="StudyFlow AI"
-              width={1840}
-              height={366}
-              fetchPriority="high"
-            />
+            <BrandLogo className="brand-logo" fetchPriority="high" />
           </div>
           {!sidebarOpen && !isMobile && (
             <button
@@ -1030,6 +1045,23 @@ export default function App() {
               Chế độ Demo
             </span>
           )}
+          <button
+            type="button"
+            className="theme-toggle-btn"
+            onClick={toggleTheme}
+            aria-pressed={theme === "dark"}
+            aria-label={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
+            title={theme === "dark" ? "Chuyển sang chế độ sáng" : "Chuyển sang chế độ tối"}
+          >
+            {theme === "dark" ? (
+              <Sun size={16} aria-hidden="true" />
+            ) : (
+              <Moon size={16} aria-hidden="true" />
+            )}
+            <span className="theme-toggle-label">
+              {theme === "dark" ? "Sáng" : "Tối"}
+            </span>
+          </button>
           <NotificationBell
             ref={bellRef}
             unreadCount={notif.unreadCount}

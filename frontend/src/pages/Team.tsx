@@ -1,10 +1,15 @@
-import { useRef } from "react"
-import { GitBranch } from "lucide-react"
+import { useRef, useState } from "react"
+import { ArrowUpRight, GitBranch } from "lucide-react"
+import Modal from "../components/ui/Modal"
 import ProductJourney from "../features/team/ProductJourney"
 import TechMarquee from "../features/team/TechMarquee"
 import TeamHero from "../features/team/TeamHero"
 import TeamMemberCard from "../features/team/TeamMemberCard"
-import { REPOSITORY_URL, TEAM_MEMBERS } from "../features/team/teamData"
+import {
+  REPOSITORY_URL,
+  TEAM_MEMBERS,
+  type TeamMember,
+} from "../features/team/teamData"
 import { useTeamAnimations } from "../features/team/useTeamAnimations"
 
 type TeamPageProps = {
@@ -20,6 +25,7 @@ export default function Team({
   const containerRef = useRef<HTMLDivElement>(null)
   const storyRef = useRef<HTMLElement>(null)
   const membersRef = useRef<HTMLElement>(null)
+  const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null)
 
   useTeamAnimations(containerRef)
 
@@ -36,13 +42,13 @@ export default function Team({
 
   return (
     <div ref={containerRef} className="team-page">
-      {/* 01 — CINEMATIC HERO & 02 — INTEGRATED BRAND NUMBERS */}
+      {/* 01 — STUDIO HERO & 02 — BRAND NUMBERS */}
       <TeamHero
         onExploreTeam={() => scrollToSection(membersRef.current)}
         onExploreStory={() => scrollToSection(storyRef.current)}
       />
 
-      {/* 03 — MEET THE TEAM (WARM EDITORIAL PAPER SURFACE) */}
+      {/* 03 — MEET THE TEAM */}
       <section
         ref={membersRef}
         id="team-members"
@@ -56,15 +62,18 @@ export default function Team({
               Gặp gỡ đội ngũ StudyFlow AI.
             </h2>
             <p className="team-section-desc">
-              Từ thiết kế, kỹ thuật đến kiểm thử, mỗi thành viên mang đến một
-              thế mạnh riêng để cùng xây dựng trải nghiệm học tập tốt hơn cho
-              sinh viên.
+              Bấm vào từng thẻ thành viên để xem chi tiết vai trò, kỹ năng và
+              đóng góp trong dự án.
             </p>
           </div>
 
           <div className="team-members-grid" data-team-grid>
             {TEAM_MEMBERS.map((member) => (
-              <TeamMemberCard key={member.id} member={member} />
+              <TeamMemberCard
+                key={member.id}
+                member={member}
+                onInspect={() => setSelectedMember(member)}
+              />
             ))}
           </div>
         </div>
@@ -120,42 +129,57 @@ export default function Team({
               aria-hidden="true"
             >
               <path
-                d="M8 40 C 96 40, 124 14, 212 14 C 300 14, 326 38, 412 18"
-                stroke="var(--team-accent)"
-                strokeWidth="1.75"
+                d="M4 44 C82 14, 152 48, 224 24 C296 0, 356 32, 416 12"
+                stroke="currentColor"
+                strokeWidth="1.5"
                 strokeLinecap="round"
+                opacity="0.35"
               />
-              <path
-                d="M8 48 C 96 48, 124 22, 212 22 C 300 22, 326 46, 412 26"
-                stroke="var(--team-highlight)"
-                strokeWidth="1"
-                strokeOpacity="0.55"
-                strokeLinecap="round"
-              />
-              <circle cx="8" cy="40" r="3.5" fill="var(--team-accent)" />
-              <circle cx="212" cy="14" r="4.5" fill="var(--team-highlight)" />
-              <circle cx="412" cy="18" r="3.5" fill="var(--team-accent)" />
             </svg>
           </div>
         </div>
       </section>
 
-      {/* 05 — PRODUCT EXPERIENCE */}
-      <div className="team-container">
-        <ProductJourney
-          onNavigatePlanner={onNavigatePlanner}
-          onNavigateStudy={onNavigateStudy}
-        />
-      </div>
+      {/* 05 — PRODUCT JOURNEY */}
+      <ProductJourney
+        onNavigatePlanner={onNavigatePlanner}
+        onNavigateStudy={onNavigateStudy}
+      />
 
-      {/* 07 — TECHNOLOGY SIGNATURE */}
-      <section
-        className="team-section team-container team-tech"
-        aria-label="Nền tảng công nghệ"
-        data-reveal-section
-      >
-        <TechMarquee />
-      </section>
+      {/* 06 — TECH STACK MARQUEE */}
+      <TechMarquee />
+
+      {/* INTERACTIVE MEMBER DETAIL MODAL */}
+      {selectedMember && (
+        <Modal
+          title={selectedMember.name}
+          close={() => setSelectedMember(null)}
+        >
+          <div className="team-modal-body">
+            <p className="team-modal-role">{selectedMember.role}</p>
+            <p className="team-modal-bio">{selectedMember.bio}</p>
+            <div className="team-modal-skills">
+              {selectedMember.skills.map((skill) => (
+                <span key={skill} className="team-modal-skill-chip">
+                  {skill}
+                </span>
+              ))}
+            </div>
+            <div className="team-modal-footer">
+              <a
+                href={selectedMember.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="team-github-link"
+              >
+                <GitBranch size={15} aria-hidden="true" />
+                <span>GitHub @{selectedMember.githubHandle}</span>
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

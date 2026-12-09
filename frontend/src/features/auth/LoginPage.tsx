@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react"
 
 import { AlertCircle, Eye, EyeOff, Lock, Mail } from "lucide-react"
 
+import BrandLogo from "../../components/ui/BrandLogo"
 import Button from "../../components/ui/Button"
 import { signIn, signUp } from "../../api/auth"
 
@@ -58,13 +59,7 @@ export default function LoginPage() {
   return (
     <main className="auth-page" id="main-content">
       <div className="auth-brand-wrap">
-        <img
-          className="auth-logo"
-          src="/brand/logo-horizontal-light-transparent.png"
-          alt="StudyFlow AI"
-          width={1840}
-          height={366}
-        />
+        <BrandLogo className="auth-logo" />
       </div>
 
       <div className="auth-card">

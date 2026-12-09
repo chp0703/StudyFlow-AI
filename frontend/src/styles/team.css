@@ -944,3 +944,290 @@
     animation-play-state: running;
   }
 }
+
+
+/* ===== V4.0 STUDIO HERO + INTERACTIVE TEAM SHOWCASE OVERRIDES ===== */
+.team-page {
+  --team-hero-bg: #13112b;
+  --team-ink: var(--text-primary);
+  --team-surface: var(--bg-soft);
+  --team-surface-alt: var(--pastel-lavender);
+  --team-accent: var(--primary);
+  --team-accent-soft: var(--pastel-periwinkle);
+  --team-highlight: var(--teal);
+  --team-text: var(--text-primary);
+  --team-text-muted: var(--text-secondary);
+  --team-border: var(--border);
+  --team-focus: var(--primary);
+}
+
+.team-hero {
+  background: linear-gradient(135deg, #110f29 0%, #1c1744 52%, #192a46 100%);
+  border: 1px solid rgba(167, 153, 255, 0.22);
+  box-shadow: 0 22px 54px rgb(17 15 41 / 24%);
+  padding: clamp(28px, 3.5vw, 40px) clamp(24px, 4vw, 48px) 26px;
+  min-height: auto;
+  gap: 24px;
+}
+
+.team-hero-ambient {
+  background:
+    radial-gradient(circle at 82% 20%, rgba(139, 92, 246, 0.3), transparent 46%),
+    radial-gradient(circle at 14% 85%, rgba(34, 184, 167, 0.24), transparent 44%);
+}
+
+.team-hero-grid-bg {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: linear-gradient(140deg, rgba(0, 0, 0, 0.65), transparent 78%);
+  pointer-events: none;
+}
+
+.team-hero-numbers {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 0;
+  padding-top: 20px;
+  border-top: 1px solid rgba(196, 181, 253, 0.22);
+}
+
+.team-hero-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding-right: 16px;
+}
+
+.team-hero-stat + .team-hero-stat {
+  padding-left: 24px;
+  border-left: 1px solid rgba(196, 181, 253, 0.2);
+}
+
+.team-hero-stat-value {
+  font-size: clamp(1.9rem, 3vw, 2.6rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(100deg, #ffffff 0%, #c4b5fd 60%, #5eead4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.team-hero-stat-label {
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: #cbd5e1;
+  letter-spacing: 0.01em;
+}
+
+@media (max-width: 720px) {
+  .team-hero-numbers {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .team-hero-stat + .team-hero-stat {
+    padding-left: 0;
+    padding-top: 14px;
+    border-left: 0;
+    border-top: 1px solid rgba(196, 181, 253, 0.18);
+  }
+}
+
+.team-hero-badge {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  padding: 6px 13px;
+  margin-bottom: 18px;
+  border: 1px solid rgba(167, 153, 255, 0.34);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ddd6fe;
+  font-size: 0.8rem;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+}
+
+.team-hero-line--accent {
+  background: linear-gradient(95deg, #ffffff 0%, #c4b5fd 52%, #5eead4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.team-hero-description {
+  color: #cfd6f0;
+}
+
+.team-btn-primary {
+  background: #ffffff;
+  color: #161336;
+}
+
+.team-btn-primary:hover {
+  background: #ede9fe;
+}
+
+.team-btn-secondary {
+  background: rgba(255, 255, 255, 0.08);
+  color: #eef2ff;
+  border-color: rgba(196, 181, 253, 0.32);
+}
+
+.team-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* 3-Pillar Showcase Stack inside Hero */
+.team-hero-showcase {
+  position: relative;
+}
+
+.team-pillar-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.team-pillar-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 15px 18px;
+  border: 1px solid rgba(196, 181, 253, 0.22);
+  border-radius: 16px;
+  background: rgba(15, 18, 40, 0.62);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 22%);
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.team-pillar-item:hover {
+  transform: translateY(-2px);
+  border-color: rgba(167, 139, 250, 0.45);
+  background: rgba(24, 28, 60, 0.78);
+}
+
+.team-pillar-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(109, 92, 231, 0.45), rgba(34, 184, 167, 0.35));
+  border: 1px solid rgba(196, 181, 253, 0.28);
+  color: #e0e7ff;
+}
+
+.team-pillar-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.team-pillar-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.team-pillar-code {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #5eead4;
+}
+
+.team-pillar-title {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.team-pillar-detail {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.48;
+  color: #c7d2fe;
+}
+
+.team-profile-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.team-inspect-btn {
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-soft);
+  color: var(--indigo);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.team-inspect-btn:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+/* Member Detail Modal */
+.team-modal-body {
+  display: grid;
+  gap: 14px;
+}
+
+.team-modal-role {
+  margin: 0;
+  color: var(--indigo);
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.team-modal-bio {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.62;
+}
+
+.team-modal-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.team-modal-skill-chip {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.team-modal-footer {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 960px) {
+  .team-hero-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1788,6 +1788,7 @@
 
 .learning-session-body {
   background: color-mix(in srgb, var(--bg-soft) 64%, white);
+  overflow-y: auto;
 }
 
 .learning-mode-note {
@@ -1880,25 +1881,34 @@
   width: 100%;
   max-width: none;
   margin: 0;
-  padding-block: 14px;
+  padding: 16px clamp(20px, 4vw, 48px) 14px;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .learning-demo-preview {
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
+  min-height: fit-content;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 8px;
-  padding: 12px clamp(22px, 5vw, 54px);
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 14px clamp(20px, 4vw, 48px) 18px;
   border-top: 1px solid var(--color-line);
 }
 
 @media (max-height: 820px) {
-  .learning-demo-setup { padding-block: 10px; gap: 10px; }
-  .learning-goal-field textarea { min-height: 54px; padding: 9px 12px; }
-  .learning-demo-preview { padding-block: 10px; }
+  .learning-demo-setup {
+    padding-block: 12px;
+    gap: 10px;
+  }
+  .learning-goal-field textarea {
+    min-height: 52px;
+    padding: 9px 12px;
+  }
+  .learning-demo-preview {
+    padding-block: 12px 16px;
+  }
 }
 
 .learning-demo-preview-label {
