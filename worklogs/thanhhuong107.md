@@ -158,3 +158,10 @@
 - Giải quyết xung đột tại `App.tsx`, giữ điều hướng của Kent và thêm mục Hướng dẫn.
 
 **Kết quả.** TypeScript, build và 213 test frontend đều đạt trên bản tích hợp.
+
+## 2026-12-09 — Hộp thoại hướng dẫn khi vào ứng dụng
+
+- Đặt Hướng dẫn và Giới thiệu ngay trên Cài đặt.
+- Hiện hộp thoại chào mừng khi người dùng lần đầu vào giao diện chính. Trình duyệt ghi nhớ khi người dùng đóng hộp thoại.
+- Kiểm thử trên trình duyệt ở chế độ demo: hộp thoại xuất hiện lần đầu, nút Xem hướng dẫn mở đúng trang, ba mục cuối menu đúng thứ tự và tải lại trang không hiện hộp thoại.
+- TypeScript, build và 213 test frontend đều đạt. Chưa kiểm thử sau đăng nhập API.

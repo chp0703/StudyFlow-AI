@@ -161,3 +161,28 @@
   .guide-intro { grid-template-columns: minmax(0, 1fr); }
   .guide-intro-art { display: none; }
 }
+.guide-welcome-copy {
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.guide-welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.guide-welcome-actions .button {
+  min-height: 44px;
+}
+
+.guide-welcome-actions .guide-welcome-primary {
+  background: var(--indigo);
+  color: var(--sf-white);
+}
+
+.guide-welcome-actions .guide-welcome-primary:hover {
+  background: var(--primary);
+}

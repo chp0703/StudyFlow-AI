@@ -91,6 +91,8 @@ const supportDestinations = [
   { name: "Team", label: "Giới thiệu", icon: Users },
 ]
 
+const welcomeStorageKey = "studyflow_guide_welcome_v1"
+
 type PageInfo = {
   title: string
 
@@ -199,6 +201,22 @@ export default function App() {
   const revision = apiEnabled ? server.revision : demoRevision
 
   const [modal, setModal] = useState("")
+  const [showWelcome, setShowWelcome] = useState(() => {
+    try {
+      return localStorage.getItem(welcomeStorageKey) !== "seen"
+    } catch {
+      return true
+    }
+  })
+
+  const dismissWelcome = () => {
+    setShowWelcome(false)
+    try {
+      localStorage.setItem(welcomeStorageKey, "seen")
+    } catch {
+      // The dialog can still be dismissed when browser storage is unavailable.
+    }
+  }
 
   useEffect(() => {
     setModal("")
@@ -1278,6 +1296,28 @@ export default function App() {
           />
         </div>
       </main>
+      {showWelcome && !modal && (
+        <Modal title="Chào mừng bạn đến với StudyFlow AI" close={dismissWelcome}>
+          <p className="guide-welcome-copy">
+            Lập kế hoạch học, kiểm tra kiến thức và học cùng AI. Xem hướng dẫn
+            để biết cách bắt đầu với từng tính năng.
+          </p>
+          <div className="guide-welcome-actions">
+            <Button className="secondary" onClick={dismissWelcome}>
+              Để sau
+            </Button>
+            <Button
+              className="guide-welcome-primary"
+              onClick={() => {
+                dismissWelcome()
+                go("Guide")
+              }}
+            >
+              Xem hướng dẫn
+            </Button>
+          </div>
+        </Modal>
+      )}
       {modal === "account" && (
         <AccountModal
           apiEnabled={apiEnabled}
