@@ -4,6 +4,10 @@ import Modal from "../../components/ui/Modal"
 import type { Task } from "../../types/task"
 import { vietnamClock, vietnamDate } from "../../utils/date"
 import TaskColorPicker from "./TaskColorPicker"
+import {
+  prepareTaskDescriptionEdit,
+  resolveTaskDescriptionEdit,
+} from "./taskPresentation"
 
 const localDateTime = (value: string) => {
   const date = new Date(value)
@@ -15,9 +19,12 @@ export default function EditTaskModal({ task, close, save }: {
   close: () => void
   save: (patch: Record<string, unknown>) => Promise<void> | void
 }) {
+  const [descriptionEdit] = useState(() =>
+    prepareTaskDescriptionEdit(task.description),
+  )
   const [form, setForm] = useState(() => ({
     title: task.title,
-    description: task.description ?? "",
+    description: descriptionEdit.initialValue,
     start: task.startAt ? localDateTime(task.startAt) : "",
     precision: task.deadlinePrecision ?? "DATETIME" as "DATE" | "DATETIME",
     deadline: task.deadlinePrecision === "DATE" ? (task.deadlineDate ?? task.deadline) : task.deadlineAt ? localDateTime(task.deadlineAt) : "",
@@ -43,7 +50,11 @@ export default function EditTaskModal({ task, close, save }: {
           ? new Date(new Date(`${form.deadline}T00:00:00+07:00`).getTime() + 86400000).toISOString()
           : `${form.deadline}:00+07:00`
         await save({
-          title: form.title.trim(), description: form.description || null,
+          title: form.title.trim(),
+          description: resolveTaskDescriptionEdit(
+            descriptionEdit,
+            form.description,
+          ),
           start_at: `${form.start}:00+07:00`, deadline_at: deadlineAt,
           deadline_precision: form.precision, deadline_date: form.precision === "DATE" ? form.deadline : null,
           estimated_minutes: effort, priority: Number(form.priority), color: form.color,
