@@ -210,17 +210,24 @@
   color: #fef08a;
 }
 
-:root[data-theme="dark"] .nav-item {
+:root[data-theme="dark"] .nav-item,
+:root[data-theme="dark"] .button.nav-item {
+  background: transparent;
+  border-color: transparent;
   color: var(--text-secondary);
 }
 
-:root[data-theme="dark"] .nav-item:hover {
+:root[data-theme="dark"] .nav-item:hover,
+:root[data-theme="dark"] .button.nav-item:hover {
   background: rgba(148, 163, 184, 0.1);
+  border-color: transparent;
   color: #f8fafc;
 }
 
-:root[data-theme="dark"] .nav-item.active {
+:root[data-theme="dark"] .nav-item.active,
+:root[data-theme="dark"] .button.nav-item.active {
   background: linear-gradient(95deg, rgba(129, 140, 248, 0.2), rgba(17, 24, 39, 0.4));
+  border-color: transparent;
   color: #f8fafc;
   box-shadow: inset 3px 0 0 var(--primary);
 }
