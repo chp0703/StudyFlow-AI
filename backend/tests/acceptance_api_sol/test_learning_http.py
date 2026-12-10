@@ -203,6 +203,16 @@ class LearningInteractionHttpAcceptance(unittest.TestCase):
             self.receipts[rk] = {"fingerprint": args["fingerprint"], "session_id": sid, "response": copy.deepcopy(session)}
             return ok("COMMITTED", {"session": session, "replayed": False})
 
+        if op == "list_learning_sessions":
+            assert contract.is_valid("ListLearningSessionsArguments", args)
+            assert envelope["attestation"] is None
+            items = [
+                session for session in self.sessions.values()
+                if session["owner_id"] == uid
+                and (not args["status_filter"] or session["status"] in args["status_filter"])
+            ]
+            return ok("READ", {"items": items[:args["limit"]]})
+
         if op == "get_learning_session":
             assert contract.is_valid("GetLearningSessionArguments", args)
             assert envelope["attestation"] is None
@@ -348,6 +358,39 @@ class LearningInteractionHttpAcceptance(unittest.TestCase):
             "planner_block_id": planner_block_id,
         }
         return client.post("/v1/learning/sessions", headers=self.headers(USER_A, key), json=body)
+
+    def test_list_learning_sessions_filters_and_limit(self):
+        with self.make_client() as client:
+            created = self._create_session(client)
+            self.assertEqual(created.status_code, 200, created.text)
+            session = created.json()["data"]
+            for params, statuses, limit in (
+                ([("status", "ACTIVE"), ("status", "SUMMARY_PENDING"), ("limit", "1")],
+                 ["ACTIVE", "SUMMARY_PENDING"], 1),
+                ([], [], 10),
+                ([("limit", "50")], [], 50),
+            ):
+                with self.subTest(params=params):
+                    response = client.get("/v1/learning/sessions", params=params, headers=self.headers())
+                    self.assertEqual(response.status_code, 200, response.text)
+                    self.assertEqual(response.json()["data"]["items"], [session])
+                    self.assertEqual(self.rpc_calls[-1], (
+                        "list_learning_sessions", {"status_filter": statuses, "limit": limit},
+                    ))
+
+    def test_list_learning_sessions_rejects_invalid_limits_before_rpc(self):
+        with self.make_client() as client:
+            for value, field in (("nope", "limit"), ("0", None), ("51", None)):
+                with self.subTest(limit=value):
+                    response = client.get(
+                        "/v1/learning/sessions", params={"limit": value}, headers=self.headers(),
+                    )
+                    self.assertEqual(response.status_code, 400, response.text)
+                    error = response.json()["error"]
+                    self.assertEqual(error["code"], "INVALID_PARAMETER")
+                    if field:
+                        self.assertEqual(error["field"], field)
+                    self.assertEqual(self.rpc_calls, [])
 
     def test_session_create_validation_isolation_and_idempotency(self):
         with self.make_client() as client:
