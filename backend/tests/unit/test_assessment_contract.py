@@ -129,6 +129,84 @@ class AssessmentContractTests(unittest.TestCase):
             " ".join(validate_instance(DEFS, "RevisionRecommendation", bad_rec)),
         )
 
+    def test_quiz_attempt_and_evidence_omission_semantics_and_historic_replay(self) -> None:
+        base_attempt = read_json("examples/valid/QuizAttempt.json")
+        qids_10 = [f"00000000-0000-4000-8000-0000000003{i:02d}" for i in range(10)]
+        mixed = {
+            **base_attempt,
+            "question_ids": qids_10,
+            "total_questions": 10,
+            "valid_response_count": 6,
+            "correct_count": 1,
+            "incorrect_count": 5,
+            "omitted_count": 4,
+        }
+        self.assertEqual(validate_instance(DEFS, "QuizAttempt", {**mixed, "score_percent": 10.0}), [])
+        self.assertEqual(validate_instance(DEFS, "QuizAttempt", {**mixed, "score_percent": 16.67}), [])
+        self.assertTrue(validate_instance(DEFS, "QuizAttempt", {**mixed, "score_percent": 15.0}))
+        self.assertTrue(validate_instance(DEFS, "QuizAttempt", {**mixed, "score_percent": None}))
+
+        all_omitted = {
+            **mixed,
+            "valid_response_count": 0,
+            "correct_count": 0,
+            "incorrect_count": 0,
+            "omitted_count": 10,
+        }
+        self.assertEqual(validate_instance(DEFS, "QuizAttempt", {**all_omitted, "score_percent": 0}), [])
+        self.assertEqual(validate_instance(DEFS, "QuizAttempt", {**all_omitted, "score_percent": None}), [])
+        self.assertTrue(validate_instance(DEFS, "QuizAttempt", {**all_omitted, "score_percent": 10.0}))
+
+        in_progress = read_json("examples/valid/quiz-attempt-in-progress.json")
+        self.assertEqual(validate_instance(DEFS, "QuizAttempt", in_progress), [])
+        self.assertTrue(validate_instance(DEFS, "QuizAttempt", {**in_progress, "score_percent": 0}))
+
+        stats = read_json("examples/valid/TopicStatsData.json")
+        mixed_stats = copy.deepcopy(stats)
+        mixed_stats["items"][0].update(graded_question_count=10, valid_response_count=6, error_count=9, error_rate=0.9)
+        self.assertEqual(validate_instance(DEFS, "TopicStatsData", mixed_stats), [])
+
+        all_omitted_stats = copy.deepcopy(stats)
+        all_omitted_stats["items"][0].update(
+            graded_question_count=10, valid_response_count=0, error_count=10, error_rate=1.0
+        )
+        self.assertEqual(validate_instance(DEFS, "TopicStatsData", all_omitted_stats), [])
+
+        for patch in (
+            {"error_count": 3, "error_rate": 0.3},
+            {"graded_question_count": 5, "error_count": 5, "error_rate": 1.0},
+            {"error_count": 11, "error_rate": 1.0},
+            {"error_rate": 5 / 6},
+        ):
+            bad = copy.deepcopy(mixed_stats)
+            bad["items"][0].update(patch)
+            self.assertTrue(validate_instance(DEFS, "TopicStatsData", bad), patch)
+
+        rec = read_json("examples/valid/RevisionRecommendation.json")
+        mixed_rec = copy.deepcopy(rec)
+        mixed_rec["evidence"].update(graded_question_count=10, valid_response_count=6, error_count=9, error_rate=0.9)
+        self.assertEqual(validate_instance(DEFS, "RevisionRecommendation", mixed_rec), [])
+
+        all_omitted_rec = copy.deepcopy(rec)
+        all_omitted_rec["evidence"].update(
+            graded_question_count=10, valid_response_count=0, error_count=10, error_rate=1.0
+        )
+        self.assertEqual(validate_instance(DEFS, "RevisionRecommendation", all_omitted_rec), [])
+
+        for patch in (
+            {"error_count": 3, "error_rate": 0.3},
+            {"graded_question_count": 5, "error_count": 5, "error_rate": 1.0},
+            {"error_count": 11, "error_rate": 1.0},
+            {"error_rate": 5 / 6},
+        ):
+            bad = copy.deepcopy(mixed_rec)
+            bad["evidence"].update(patch)
+            self.assertTrue(validate_instance(DEFS, "RevisionRecommendation", bad), patch)
+
+        legacy_zero_valid = copy.deepcopy(rec)
+        legacy_zero_valid["evidence"].update(valid_response_count=0, error_count=1, error_rate=1.0)
+        self.assertTrue(validate_instance(DEFS, "RevisionRecommendation", legacy_zero_valid))
+
     def test_f2_b3_b4_pending_action_tool_result_command_and_receipt_contracts(self) -> None:
         presentation = read_json("examples/valid/QuestionDraftActionPresentation.json")
         self.assertEqual(validate_instance(DEFS, "ActionPresentation", presentation), [])

@@ -310,7 +310,7 @@ class AttemptsLocalSupabaseIntegrationTests(unittest.TestCase):
             self.assertEqual(sub_data["attempt"]["correct_count"], 1)
             self.assertEqual(sub_data["attempt"]["incorrect_count"], 0)
             self.assertEqual(sub_data["attempt"]["omitted_count"], 1)
-            self.assertEqual(sub_data["attempt"]["score_percent"], 100)
+            self.assertEqual(sub_data["attempt"]["score_percent"], 50)
 
             # B6 reads persisted grades, including after the backend process restarts.
             with self._app_with_llm(fake_llm) as fresh_app:
@@ -320,7 +320,15 @@ class AttemptsLocalSupabaseIntegrationTests(unittest.TestCase):
                 self.assertEqual(stats.status_code, 200, stats.text)
                 self.assertTrue(contract.is_valid("TopicStatsResult", stats.json()))
                 item = stats.json()["data"]["items"][0]
-                self.assertEqual((item["valid_response_count"], item["error_count"], item["error_rate"]), (1, 0, 0))
+                self.assertEqual(
+                    (
+                        item["graded_question_count"],
+                        item["valid_response_count"],
+                        item["error_count"],
+                        item["error_rate"],
+                    ),
+                    (2, 1, 1, 0.5),
+                )
                 self.assertEqual(item["status"], "AVAILABLE")
                 foreign = fresh_app.get(
                     "/v1/assessment/topics/stats", params={"material_id": material_id}, headers=f.auth("b")
@@ -344,7 +352,7 @@ class AttemptsLocalSupabaseIntegrationTests(unittest.TestCase):
             ).fetchone()
             self.assertEqual(row[0], "SUBMITTED")
             self.assertEqual((row[1], row[2], row[3], row[4]), (1, 1, 0, 1))
-            self.assertEqual(float(row[5]), 100.0)
+            self.assertEqual(float(row[5]), 50.0)
 
     def test_submit_retries_after_concurrent_response_save_and_grades_latest_answer(self):
         f = self.fixture
@@ -428,7 +436,7 @@ class AttemptsLocalSupabaseIntegrationTests(unittest.TestCase):
         self.assertEqual(sub_data["attempt"]["correct_count"], 1)
         self.assertEqual(sub_data["attempt"]["incorrect_count"], 0)
         self.assertEqual(sub_data["attempt"]["omitted_count"], 1)
-        self.assertEqual(sub_data["attempt"]["score_percent"], 100)
+        self.assertEqual(sub_data["attempt"]["score_percent"], 50)
 
         by_qid = {item["question_id"]: item for item in sub_data["responses"]}
         self.assertEqual(by_qid[q_ids[0]]["selected_option_id"], "B")
@@ -454,7 +462,7 @@ class AttemptsLocalSupabaseIntegrationTests(unittest.TestCase):
             ).fetchone()
             self.assertEqual(row[0], "SUBMITTED")
             self.assertEqual((row[1], row[2], row[3], row[4]), (1, 1, 0, 1))
-            self.assertEqual(float(row[5]), 100.0)
+            self.assertEqual(float(row[5]), 50.0)
 
     def test_submit_thirty_two_valid_answers_one_correct_rounds_half_up_and_replays(self):
         f = self.fixture
@@ -532,6 +540,227 @@ class AttemptsLocalSupabaseIntegrationTests(unittest.TestCase):
             self.assertEqual(row[0], "SUBMITTED")
             self.assertEqual((row[1], row[2], row[3], row[4], row[5]), (32, 32, 1, 31, 0))
             self.assertEqual(float(row[6]), 3.13)
+
+    def test_submit_mixed_ten_all_omitted_and_invalid_repair_flow(self):
+        f = self.fixture
+        with self._client() as app:
+            material_id, q_ids = self._create_material_with_verified_questions(
+                app,
+                question_count=10,
+                answer_key="B",
+            )
+
+            # 1. Mixed 10 questions: 1 correct, 5 wrong, 4 omitted -> 10%
+            att_mix = f.post(
+                app,
+                "/v1/assessment/attempts",
+                {
+                    "schema_version": "1.1",
+                    "material_id": material_id,
+                    "question_ids": q_ids,
+                    "origin": "MANUAL",
+                    "session_outcome_id": None,
+                },
+                who="a",
+            )
+            self.assertEqual(att_mix.status_code, 200, att_mix.text)
+            mix_attempt_id = att_mix.json()["data"]["attempt_id"]
+
+            for idx, opt in enumerate(["B", "A", "C", "D", "A", "C", None]):
+                saved = self._put(
+                    app,
+                    f"/v1/assessment/attempts/{mix_attempt_id}/responses/{q_ids[idx]}",
+                    {"schema_version": "1.1", "selected_option_id": opt},
+                    who="a",
+                )
+                self.assertEqual(saved.status_code, 200, saved.text)
+
+            sub_mix = f.post(
+                app,
+                f"/v1/assessment/attempts/{mix_attempt_id}/submit",
+                {"schema_version": "1.1"},
+                who="a",
+            )
+            self.assertEqual(sub_mix.status_code, 200, sub_mix.text)
+            mix_data = sub_mix.json()["data"]
+            self.assertTrue(contract.is_valid("QuizAttemptSubmissionData", mix_data))
+            self.assertEqual(
+                (
+                    mix_data["attempt"]["total_questions"],
+                    mix_data["attempt"]["valid_response_count"],
+                    mix_data["attempt"]["correct_count"],
+                    mix_data["attempt"]["incorrect_count"],
+                    mix_data["attempt"]["omitted_count"],
+                    mix_data["attempt"]["score_percent"],
+                ),
+                (10, 6, 1, 5, 4, 10),
+            )
+            mix_by_qid = {r["question_id"]: r for r in mix_data["responses"]}
+            for qid in q_ids[6:]:
+                self.assertEqual(mix_by_qid[qid]["validity"], "OMITTED")
+                self.assertIsNone(mix_by_qid[qid]["selected_option_id"])
+                self.assertIsNone(mix_by_qid[qid]["is_correct"])
+
+            # 2. All omitted -> 0%
+            att_omit = f.post(
+                app,
+                "/v1/assessment/attempts",
+                {
+                    "schema_version": "1.1",
+                    "material_id": material_id,
+                    "question_ids": q_ids[:2],
+                    "origin": "MANUAL",
+                    "session_outcome_id": None,
+                },
+                who="a",
+            )
+            self.assertEqual(att_omit.status_code, 200, att_omit.text)
+            omit_attempt_id = att_omit.json()["data"]["attempt_id"]
+            saved_omit = self._put(
+                app,
+                f"/v1/assessment/attempts/{omit_attempt_id}/responses/{q_ids[0]}",
+                {"schema_version": "1.1", "selected_option_id": None},
+                who="a",
+            )
+            self.assertEqual(saved_omit.status_code, 200, saved_omit.text)
+            sub_omit = f.post(
+                app,
+                f"/v1/assessment/attempts/{omit_attempt_id}/submit",
+                {"schema_version": "1.1"},
+                who="a",
+            )
+            self.assertEqual(sub_omit.status_code, 200, sub_omit.text)
+            omit_data = sub_omit.json()["data"]
+            self.assertTrue(contract.is_valid("QuizAttemptSubmissionData", omit_data))
+            self.assertEqual(
+                (
+                    omit_data["attempt"]["total_questions"],
+                    omit_data["attempt"]["valid_response_count"],
+                    omit_data["attempt"]["correct_count"],
+                    omit_data["attempt"]["incorrect_count"],
+                    omit_data["attempt"]["omitted_count"],
+                    omit_data["attempt"]["score_percent"],
+                ),
+                (2, 0, 0, 0, 2, 0),
+            )
+            for resp in omit_data["responses"]:
+                self.assertEqual(resp["validity"], "OMITTED")
+                self.assertIsNone(resp["selected_option_id"])
+                self.assertIsNone(resp["is_correct"])
+
+            # 3. INVALID rejected at submit -> stays IN_PROGRESS -> repair -> same key commits & replays
+            att_inv = f.post(
+                app,
+                "/v1/assessment/attempts",
+                {
+                    "schema_version": "1.1",
+                    "material_id": material_id,
+                    "question_ids": q_ids[:3],
+                    "origin": "MANUAL",
+                    "session_outcome_id": None,
+                },
+                who="a",
+            )
+            self.assertEqual(att_inv.status_code, 200, att_inv.text)
+            inv_attempt_id = att_inv.json()["data"]["attempt_id"]
+
+            self.assertEqual(
+                self._put(
+                    app,
+                    f"/v1/assessment/attempts/{inv_attempt_id}/responses/{q_ids[0]}",
+                    {"schema_version": "1.1", "selected_option_id": "B"},
+                    who="a",
+                ).status_code,
+                200,
+            )
+            inv_save = self._put(
+                app,
+                f"/v1/assessment/attempts/{inv_attempt_id}/responses/{q_ids[1]}",
+                {"schema_version": "1.1", "selected_option_id": "Z_INVALID"},
+                who="a",
+            )
+            self.assertEqual(inv_save.status_code, 200, inv_save.text)
+            self.assertEqual(inv_save.json()["data"]["validity"], "INVALID")
+
+            repair_key = f"it-repair-sub-{uuid4().hex}"
+            rej = f.post(
+                app,
+                f"/v1/assessment/attempts/{inv_attempt_id}/submit",
+                {"schema_version": "1.1"},
+                who="a",
+                key=repair_key,
+            )
+            self.assertEqual(rej.status_code, 422, rej.text)
+            rej_err = rej.json()["error"]
+            self.assertEqual(rej_err["code"], "INVALID_PARAMETER")
+            self.assertEqual(rej_err["field"], "selected_option_id")
+            self.assertIn("Câu 2", rej_err["message"])
+
+            with psycopg.connect(os.environ["F1_DB_TEST_DSN"]) as db:
+                row = db.execute(
+                    "select status, submitted_at from app_private.quiz_attempts where attempt_id = %s",
+                    (inv_attempt_id,),
+                ).fetchone()
+                self.assertEqual(row, ("IN_PROGRESS", None))
+
+            fix = self._put(
+                app,
+                f"/v1/assessment/attempts/{inv_attempt_id}/responses/{q_ids[1]}",
+                {"schema_version": "1.1", "selected_option_id": "A"},
+                who="a",
+            )
+            self.assertEqual(fix.status_code, 200, fix.text)
+            self.assertEqual(fix.json()["data"]["validity"], "VALID")
+
+            ok_sub = f.post(
+                app,
+                f"/v1/assessment/attempts/{inv_attempt_id}/submit",
+                {"schema_version": "1.1"},
+                who="a",
+                key=repair_key,
+            )
+            self.assertEqual(ok_sub.status_code, 200, ok_sub.text)
+            self.assertEqual(ok_sub.headers["Idempotency-Replayed"], "false")
+            ok_data = ok_sub.json()["data"]
+            self.assertEqual(
+                (
+                    ok_data["attempt"]["total_questions"],
+                    ok_data["attempt"]["valid_response_count"],
+                    ok_data["attempt"]["correct_count"],
+                    ok_data["attempt"]["incorrect_count"],
+                    ok_data["attempt"]["omitted_count"],
+                    ok_data["attempt"]["score_percent"],
+                ),
+                (3, 2, 1, 1, 1, 33.33),
+            )
+
+            replay_sub = f.post(
+                app,
+                f"/v1/assessment/attempts/{inv_attempt_id}/submit",
+                {"schema_version": "1.1"},
+                who="a",
+                key=repair_key,
+            )
+            self.assertEqual(replay_sub.status_code, 200, replay_sub.text)
+            self.assertEqual(replay_sub.headers["Idempotency-Replayed"], "true")
+            self.assertEqual(replay_sub.json()["data"], ok_data)
+
+        with psycopg.connect(os.environ["F1_DB_TEST_DSN"]) as db:
+            mix_row = db.execute(
+                "select score_percent from app_private.quiz_attempts where attempt_id = %s",
+                (mix_attempt_id,),
+            ).fetchone()
+            omit_row = db.execute(
+                "select score_percent from app_private.quiz_attempts where attempt_id = %s",
+                (omit_attempt_id,),
+            ).fetchone()
+            inv_row = db.execute(
+                "select score_percent from app_private.quiz_attempts where attempt_id = %s",
+                (inv_attempt_id,),
+            ).fetchone()
+            self.assertEqual(float(mix_row[0]), 10.0)
+            self.assertEqual(float(omit_row[0]), 0.0)
+            self.assertEqual(float(inv_row[0]), 33.33)
 
 
 if __name__ == "__main__":

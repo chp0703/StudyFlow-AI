@@ -8,7 +8,9 @@ import type {
   OrchestratorReply,
   QuestionDraft,
   QuestionOption,
+  QuizAttempt,
   QuizAttemptSubmissionData,
+  TopicStatsItem,
 } from "../../api/types.ts"
 import { eligibleQuestions } from "./eligibleQuestions.ts"
 
@@ -236,6 +238,114 @@ export function filterQuizReviewItems(
 ): QuizReviewItem[] {
   if (filter === "all") return items
   return items.filter((item) => item.status === filter)
+}
+
+function roundedPercent(numerator: number, denominator: number) {
+  return Math.floor((numerator * 20000 + denominator) / (2 * denominator)) / 100
+}
+
+export type AttemptScorePresentation = {
+  percentText: string
+  ratioText: string | null
+  caption: string
+  usesHistoricDenominator: boolean
+}
+
+/**
+ * Formats a submitted attempt's score as `correct/total (server%)` for new
+ * total-question scoring (including `0/N (0%)` when all omitted), while
+ * preserving historic `null` scores and matching the historic valid-answer
+ * denominator when a replayed percentage only matches `correct / valid`.
+ */
+export function attemptScorePresentation(
+  attempt: Pick<
+    QuizAttempt,
+    | "correct_count"
+    | "total_questions"
+    | "valid_response_count"
+    | "score_percent"
+  >,
+): AttemptScorePresentation {
+  const { correct_count, total_questions, valid_response_count, score_percent } =
+    attempt
+
+  if (score_percent === null) {
+    return {
+      percentText: "—",
+      ratioText: null,
+      caption:
+        "Điểm lịch sử chưa xác định do chưa có câu trả lời hợp lệ trước đây.",
+      usesHistoricDenominator: true,
+    }
+  }
+
+  const totalScore =
+    total_questions > 0 ? roundedPercent(correct_count, total_questions) : null
+  const validScore =
+    valid_response_count > 0
+      ? roundedPercent(correct_count, valid_response_count)
+      : null
+  const matchesTotal =
+    totalScore !== null && Math.abs(score_percent - totalScore) < 1e-9
+  const matchesHistoricValid =
+    validScore !== null &&
+    valid_response_count !== total_questions &&
+    Math.abs(score_percent - validScore) < 1e-9 &&
+    !matchesTotal
+
+  if (matchesHistoricValid) {
+    return {
+      percentText: `${score_percent}%`,
+      ratioText: `${correct_count}/${valid_response_count}`,
+      caption: `Điểm lịch sử tính trên ${valid_response_count} câu trả lời hợp lệ.`,
+      usesHistoricDenominator: true,
+    }
+  }
+
+  return {
+    percentText: `${score_percent}%`,
+    ratioText: `${correct_count}/${total_questions}`,
+    caption:
+      "Điểm do máy chủ chấm trên tổng số câu; câu bỏ qua tính 0 điểm và vẫn được thống kê riêng.",
+    usesHistoricDenominator: false,
+  }
+}
+
+export function observedErrorSummary(counts: {
+  graded_question_count?: number
+  valid_response_count: number
+  error_count: number
+}) {
+  const hasGradedCount = typeof counts.graded_question_count === "number"
+  const denominator = hasGradedCount
+    ? counts.graded_question_count!
+    : counts.valid_response_count
+  const unit = hasGradedCount ? "câu sai hoặc bỏ qua" : "câu sai"
+  return {
+    hasGradedCount,
+    denominator,
+    unit,
+    text: `${counts.error_count}/${denominator} ${unit}`,
+  }
+}
+
+export function hasTopicRecommendationEvidence(
+  item:
+    | Pick<
+        TopicStatsItem,
+        | "status"
+        | "error_count"
+        | "graded_question_count"
+        | "valid_response_count"
+      >
+    | undefined,
+) {
+  if (!item || item.status !== "AVAILABLE") return false
+  const denominator =
+    typeof item.graded_question_count === "number"
+      ? item.graded_question_count
+      : item.valid_response_count
+  return denominator > 0 && item.error_count > 0
 }
 
 export function recommendationFromReply(reply: OrchestratorReply) {

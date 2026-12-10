@@ -95,3 +95,27 @@ class RevisionRecommendationTests(TestCase):
         a=self.pres['pending_action'];ref=dict(action_id=a['action_id'],action_version=1,target_type='PENDING_ACTION',target_id=a['action_id'],target_version=1)
         _,result=self.ops.decide(self.ctx,self.receipt,'b7-decision-key-0001',{**self.body,'decision':'REJECT','action_reference':ref},a)
         self.assertEqual(result['state'],'SUCCEEDED');self.assertIsNone(result['result']['data']['candidate'])
+
+    def test_accepts_graded_question_count_and_all_omitted_evidence(self):
+        for counts in (
+            dict(graded_question_count=10, valid_response_count=6, error_count=9, error_rate=0.9),
+            dict(graded_question_count=10, valid_response_count=0, error_count=10, error_rate=1.0),
+        ):
+            with self.subTest(counts=counts):
+                pres = copy.deepcopy(self.pres)
+                pres['revision_recommendation']['evidence'].update(counts)
+                self.rpc.side_effect = lambda ctx, op, args, _p=pres, **kw: _ok(
+                    ctx.request_id, 'COMMITTED', _p if op == 'create_revision_recommendation' else args['message']
+                )
+                status, reply = self.ops.create(self.ctx, self.receipt, 'b7-unit-key-00002', self.body)
+                self.assertEqual(status, 200)
+                self.assertTrue(contract.is_valid('OrchestratorReply', reply))
+                evidence = reply['result']['data']['revision_recommendation']['evidence']
+                self.assertEqual(evidence['graded_question_count'], counts['graded_question_count'])
+                self.assertEqual(evidence['valid_response_count'], counts['valid_response_count'])
+
+        legacy_zero_valid = copy.deepcopy(self.pres['revision_recommendation']['evidence'])
+        legacy_zero_valid.pop('graded_question_count', None)
+        legacy_zero_valid.update(valid_response_count=0, error_count=1, error_rate=1.0)
+        self.assertFalse(contract.is_valid('RecommendationEvidence', legacy_zero_valid))
+        self.assertTrue(contract.is_valid('RecommendationEvidence', {**legacy_zero_valid, 'graded_question_count': 1}))

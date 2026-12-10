@@ -162,3 +162,17 @@ Bộ unit indexing 28 ca, contract checker, migration generator và test base64 
 - Đổi assertion đang giả định danh sách owner B rỗng thành kiểm tra không lộ ID của owner A và mọi dòng trả về đều thuộc B.
 
 **Kết quả:** CI trước đó qua pgTAP và ca upload đồng thời. Chạy lại HTTP integration sau khi sửa assertion.
+
+## 2026-12-10 - Kiểm thử nhánh gộp UI và chấm câu bỏ qua
+
+**Mục tiêu:** Xác minh bốn thay đổi ở luồng thật trước khi mở PR.
+
+**Đã làm**
+- Chạy nhánh `codex/ui-f2-local-e2e` trên Edge với frontend local, FastAPI, Supabase local và DeepSeek thật.
+- Sinh 10 câu Docker, trả lời đúng 1, sai 5 và bỏ qua 4. Điểm 1/10; đề xuất ôn ghi 9/10 sai hoặc bỏ qua.
+- Xác nhận lịch ôn, chỉnh mô tả rồi mở lại; ba ID không hiện, dữ liệu truy vết vẫn giữ trong DB.
+- F3 không còn nút hoặc bộ đếm gợi ý khi chat; in đậm, code inline và trích dẫn hoạt động với phản hồi thật.
+
+**Kết quả:** Frontend tests, TypeScript và build qua; 304 backend unit tests, 84 HTTP acceptance tests và kiểm tra schema migration qua.
+
+**Ghi chú:** Lỗi khôi phục phiên F3 khi list sessions có limit đã có trên main. Không đổi tính năng mentor, không deploy hoặc chạm Supabase production.

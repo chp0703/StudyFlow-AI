@@ -302,7 +302,7 @@ class ChatProcessor:
                 named = [i for i in wrong if hint.strip().lower() in i["topic"].lower()]
                 wrong = named or wrong
         if not wrong:
-            raise Terminal("INVALID_PARAMETER", "Bạn chưa có câu trả lời sai hợp lệ nào để đề xuất ôn tập. Hãy làm bài luyện tập trước.")
+            raise Terminal("INVALID_PARAMETER", "Bạn chưa có câu sai hoặc bỏ qua nào để đề xuất ôn tập. Hãy làm bài luyện tập trước.")
         best = max(wrong, key=lambda i: i["last_attempt_at"] or "")
         return {"material_id": best["material_id"], "topic": best["topic"]}
 

@@ -239,9 +239,6 @@ export default function DemoLearningWorkspace() {
                   onKeyDown={handleComposerKeyDown}
                 />
                 <div className="learning-composer-actions">
-                  <Button className="secondary" type="button" disabled>
-                    Gợi ý
-                  </Button>
                   <Button
                     className="primary learning-send-button"
                     type="submit"

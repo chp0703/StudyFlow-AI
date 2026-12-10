@@ -25,19 +25,21 @@ class TopicStatsOperations:
         valid = data["material_id"] == arguments["material_id"]
         for item in data["items"]:
             key = (item["material_id"], item["topic"])
-            count, errors = item["valid_response_count"], item["error_count"]
+            valid_count = item["valid_response_count"]
+            graded_count = item.get("graded_question_count", valid_count)
+            errors = item["error_count"]
             valid = valid and key not in seen and (
                 arguments["material_id"] is None or item["material_id"] == arguments["material_id"]
-            )
+            ) and graded_count >= valid_count
             seen.add(key)
-            if count == 0:
+            if graded_count == 0:
                 valid = valid and (
                     item["status"] == "INSUFFICIENT_DATA" and errors == 0
                     and item["error_rate"] is None and item["last_attempt_at"] is None
                 )
             else:
-                valid = valid and item["status"] == "AVAILABLE" and errors <= count and (
-                    item["error_rate"] is not None and isclose(item["error_rate"], errors / count, abs_tol=1e-12)
+                valid = valid and item["status"] == "AVAILABLE" and (graded_count - valid_count) <= errors <= graded_count and (
+                    item["error_rate"] is not None and isclose(item["error_rate"], errors / graded_count, abs_tol=1e-12)
                 ) and item["last_attempt_at"] is not None
         if not valid:
             raise WorkflowError("INTERNAL_ERROR", "Thống kê chủ đề không nhất quán với dữ liệu hợp lệ.")

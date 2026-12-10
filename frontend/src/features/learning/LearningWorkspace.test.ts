@@ -77,3 +77,23 @@ test("daily learning chat keeps an independent scroll container and deduplicates
 
   assert.match(sessionSource, /LearningMessageContent/)
 })
+
+test("learning composer omits the F3 hint request button and counter while preserving old hint history", () => {
+  assert.doesNotMatch(
+    sessionSource,
+    /requestHint|hintButtonLabel|initialHintState|applyServerHintLevel|Gợi ý \$\{/,
+  )
+
+  assert.doesNotMatch(
+    demoSource,
+    /<Button[^>]*>\s*Gợi ý\s*<\/Button>/,
+  )
+
+  assert.match(sessionSource, /turn\.kind === "HINT"/)
+
+  assert.match(sessionSource, /Gợi ý mức \$\{turn\.hint_level\}/)
+
+  assert.match(sessionSource, /learning-send-button/)
+
+  assert.match(sessionSource, /learning-citations/)
+})

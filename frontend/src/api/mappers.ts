@@ -750,6 +750,14 @@ export function summarize(
 
   if (!r) return base
 
+  const hasGradedCount = typeof r.evidence.graded_question_count === "number"
+
+  const denominator = hasGradedCount
+    ? r.evidence.graded_question_count
+    : r.evidence.valid_response_count
+
+  const observedUnit = hasGradedCount ? "câu sai hoặc bỏ qua" : "câu sai"
+
   return {
     ...base,
 
@@ -763,7 +771,7 @@ export function summarize(
       {
         label: "Kết quả quan sát",
 
-        value: `${r.evidence.error_count}/${r.evidence.valid_response_count} câu sai (${Math.round(r.evidence.error_rate * 100)}%)`,
+        value: `${r.evidence.error_count}/${denominator} ${observedUnit} (${Math.round(r.evidence.error_rate * 100)}%)`,
       },
 
       { label: "Lý do", value: r.reason_summary },

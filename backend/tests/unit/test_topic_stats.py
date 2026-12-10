@@ -13,17 +13,21 @@ MATERIAL = "00000000-0000-4000-8000-000000000201"
 OTHER = "00000000-0000-4000-8000-000000000202"
 
 
-def result(count=3, errors=1):
+def result(count=3, errors=1, graded=None):
+    denominator = count if graded is None else graded
+    item = {
+        "material_id": MATERIAL, "topic": "Xác suất",
+        "status": "AVAILABLE" if denominator else "INSUFFICIENT_DATA",
+        "valid_response_count": count, "error_count": errors,
+        "error_rate": errors / denominator if denominator else None,
+        "last_attempt_at": "2026-11-17T08:30:00Z" if denominator else None,
+    }
+    if graded is not None:
+        item["graded_question_count"] = graded
     return {
         "schema_version": "1.1", "request_id": "stats-test", "outcome": "READ",
         "error": None, "warnings": [],
-        "data": {"assessment_version": "1.0.0", "material_id": MATERIAL, "items": [{
-            "material_id": MATERIAL, "topic": "Xác suất",
-            "status": "AVAILABLE" if count else "INSUFFICIENT_DATA",
-            "valid_response_count": count, "error_count": errors,
-            "error_rate": errors / count if count else None,
-            "last_attempt_at": "2026-11-17T08:30:00Z" if count else None,
-        }]},
+        "data": {"assessment_version": "1.0.0", "material_id": MATERIAL, "items": [item]},
     }
 
 
@@ -90,3 +94,31 @@ class TopicStatsTests(unittest.TestCase):
         }
         self.rpc.return_value = copy.deepcopy(error)
         self.assertEqual(self.service.get(self.ctx, {"material_id": MATERIAL}), error)
+
+    def test_accepts_graded_question_count_with_omissions_and_all_omitted(self):
+        for valid_count, errors, graded in [(6, 9, 10), (6, 4, 10), (0, 10, 10), (0, 0, 0), (4, 0, 4)]:
+            with self.subTest(valid_count=valid_count, errors=errors, graded=graded):
+                payload = result(valid_count, errors, graded=graded)
+                self.rpc.return_value = payload
+                self.assertEqual(self.service.get(self.ctx, {"material_id": MATERIAL}), payload)
+
+    def test_rejects_inconsistent_graded_question_count(self):
+        cases = [
+            (result(6, 5, graded=10), {"graded_question_count": 5}),
+            (result(6, 9, graded=10), {"error_count": 11}),
+            (result(6, 4, graded=10), {"error_count": 3, "error_rate": 0.3}),
+            (result(0, 10, graded=10), {"error_count": 9, "error_rate": 0.9}),
+            (result(6, 9, graded=10), {"error_rate": 5 / 6}),
+            (result(0, 10, graded=10), {"status": "INSUFFICIENT_DATA"}),
+            (result(0, 10, graded=10), {"last_attempt_at": None}),
+            (result(0, 0, graded=0), {"status": "AVAILABLE"}),
+            (result(0, 0, graded=0), {"error_rate": 0.0}),
+            (result(0, 0, graded=0), {"last_attempt_at": "2026-11-17T08:30:00Z"}),
+        ]
+        for payload, patch in cases:
+            with self.subTest(patch=patch):
+                self.rpc.return_value = copy.deepcopy(payload)
+                self.rpc.return_value["data"]["items"][0].update(patch)
+                with self.assertRaises(WorkflowError) as error:
+                    self.service.get(self.ctx, {"material_id": MATERIAL})
+                self.assertEqual(error.exception.code, "INTERNAL_ERROR")
