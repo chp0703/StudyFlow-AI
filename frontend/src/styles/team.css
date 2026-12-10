@@ -944,3 +944,80 @@
     animation-play-state: running;
   }
 }
+
+
+/* ===== TEAM TECH CENTERING, INSPECT BUTTON & MEMBER DETAIL MODAL ===== */
+.team-tech-label {
+  text-align: center;
+}
+
+.team-profile-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.team-inspect-btn {
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-soft);
+  color: var(--indigo);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.team-inspect-btn:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+/* Member Detail Modal */
+.team-modal-body {
+  display: grid;
+  gap: 14px;
+}
+
+.team-modal-role {
+  margin: 0;
+  color: var(--indigo);
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.team-modal-bio {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.62;
+}
+
+.team-modal-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.team-modal-skill-chip {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.team-modal-footer {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 960px) {
+  .team-hero-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

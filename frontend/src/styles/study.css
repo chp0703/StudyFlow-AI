@@ -1460,6 +1460,18 @@
   gap: 16px;
 }
 
+.daily-learning-workspace.is-resizable {
+  grid-template-columns: var(--learning-materials-w, 340px) 12px minmax(0, 1fr);
+  gap: 4px;
+}
+
+@media (max-width: 960px) {
+  .daily-learning-workspace.is-resizable {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
 .learning-materials-card,
 .learning-session-card { height: 100%; min-height: 0; }
 
@@ -1788,6 +1800,7 @@
 
 .learning-session-body {
   background: color-mix(in srgb, var(--bg-soft) 64%, white);
+  overflow-y: auto;
 }
 
 .learning-mode-note {
@@ -1880,25 +1893,39 @@
   width: 100%;
   max-width: none;
   margin: 0;
-  padding-block: 14px;
-  gap: 12px;
+  padding: 12px clamp(18px, 3.5vw, 40px) 10px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .learning-demo-preview {
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
+  min-height: fit-content;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
-  padding: 12px clamp(22px, 5vw, 54px);
+  padding: 10px clamp(18px, 3.5vw, 40px) 12px;
   border-top: 1px solid var(--color-line);
 }
 
-@media (max-height: 820px) {
-  .learning-demo-setup { padding-block: 10px; gap: 10px; }
-  .learning-goal-field textarea { min-height: 54px; padding: 9px 12px; }
-  .learning-demo-preview { padding-block: 10px; }
+@media (max-height: 860px) {
+  .learning-demo-setup {
+    padding-block: 10px 8px;
+    gap: 8px;
+  }
+  .learning-goal-field textarea {
+    min-height: 46px;
+    padding: 8px 12px;
+  }
+  .learning-demo-preview {
+    padding-block: 8px 10px;
+    gap: 6px;
+  }
+  .learning-question-suggestions button {
+    min-height: 32px;
+    padding: 6px 10px;
+  }
 }
 
 .learning-demo-preview-label {

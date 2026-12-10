@@ -6,7 +6,7 @@ import type {
   RefObject,
 } from "react"
 
-import { FileText, Plus, Send, X } from "lucide-react"
+import { ArrowUp, FileText, LoaderCircle, Plus, X } from "lucide-react"
 
 import type { ChatAttachment } from "../../types/assistant"
 
@@ -220,7 +220,8 @@ export default function ChatComposer({
           )}
           <button
             type="submit"
-            aria-label="Gửi tin nhắn"
+            className="sf-send-btn"
+            aria-label={thinking ? "Đang gửi tin nhắn" : "Gửi tin nhắn"}
             disabled={
               !hydrated ||
               thinking ||
@@ -228,7 +229,15 @@ export default function ChatComposer({
               (!input.trim() && attachedFiles.length === 0)
             }
           >
-            <Send size={18} aria-hidden="true" />
+            {thinking ? (
+              <LoaderCircle
+                size={18}
+                className="planner-command-spinner"
+                aria-hidden="true"
+              />
+            ) : (
+              <ArrowUp size={18} strokeWidth={2.4} aria-hidden="true" />
+            )}
           </button>
         </div>
       </form>

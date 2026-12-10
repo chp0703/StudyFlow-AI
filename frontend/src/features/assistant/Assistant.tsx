@@ -1,3 +1,4 @@
+import BrandLogo from "../../components/ui/BrandLogo"
 import ChatComposer from "./ChatComposer"
 
 import ChatTranscript from "./ChatTranscript"
@@ -1458,13 +1459,7 @@ export default function Assistant({
         </div>
         {messages.length === 0 ? (
           <div className="assistant-welcome">
-            <img
-              className="assistant-welcome-logo"
-              src="/brand/logo-horizontal-light-transparent.png"
-              alt="StudyFlow AI"
-              width={1840}
-              height={366}
-            />
+            <BrandLogo className="assistant-welcome-logo" />
             <h1 ref={welcomeRef} data-assistant-heading tabIndex={-1}>
               Hôm nay bạn muốn làm gì?
             </h1>

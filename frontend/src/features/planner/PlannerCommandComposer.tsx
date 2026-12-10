@@ -5,7 +5,7 @@ import {
   type RefObject,
 } from "react"
 
-import { LoaderCircle, Send } from "lucide-react"
+import { ArrowUp, LoaderCircle } from "lucide-react"
 
 import Button from "../../components/ui/Button"
 
@@ -142,7 +142,7 @@ export default function PlannerCommandComposer({
                 aria-hidden="true"
               />
             ) : (
-              <Send size={18} aria-hidden="true" />
+              <ArrowUp size={18} strokeWidth={2.4} aria-hidden="true" />
             )}
           </Button>
         </div>

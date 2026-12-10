@@ -25,21 +25,33 @@ test("contains exactly six unique team members in approved order", () => {
   )
 })
 
-test("preserves required role labels and Minh Khang responsibilities", () => {
+test("preserves required role labels and QA responsibilities", () => {
+  const phat = TEAM_MEMBERS.find((m) => m.id === "chau-hoa-phat")
+  const khang = TEAM_MEMBERS.find((m) => m.id === "nguyen-tran-minh-khang")
+  const hien = TEAM_MEMBERS.find((m) => m.id === "huynh-nguyen-the-hien")
   const huong = TEAM_MEMBERS.find((m) => m.id === "nguyen-ngoc-thanh-huong")
   const khoi = TEAM_MEMBERS.find((m) => m.id === "pham-hung-khoi")
-  assert.equal(huong?.role, "Full-stack Developer")
+  const hung = TEAM_MEMBERS.find((m) => m.id === "dang-minh-hung")
+
+  assert.ok(phat)
+  assert.match(phat.role, /QA Lead/)
+  assert.match(phat.bio, /workflow QA/i)
+  assert.ok(phat.skills.includes("QA Workflow"))
+
   assert.equal(khoi?.role, "Full-stack Developer")
 
-  const khang = TEAM_MEMBERS.find((m) => m.id === "nguyen-tran-minh-khang")
+  for (const qaMember of [khang, hien, huong, hung]) {
+    assert.ok(qaMember)
+    assert.match(qaMember.role, /Manual QA/)
+    assert.ok(qaMember.skills.includes("Manual QA"))
+  }
+
   assert.ok(khang)
-  assert.match(khang.role, /QA Engineer/)
   assert.match(khang.bio, /thông báo/i)
   assert.match(khang.bio, /cài đặt/i)
   assert.match(khang.bio, /kiểm thử/i)
   assert.ok(khang.skills.includes("Notifications"))
   assert.ok(khang.skills.includes("Settings"))
-  assert.ok(khang.skills.includes("Quality Assurance"))
 })
 
 test("all members have valid GitHub URLs and optional portrait paths", () => {

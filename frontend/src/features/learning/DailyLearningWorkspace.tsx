@@ -1,10 +1,11 @@
-import { useCallback, useState } from "react"
+import { useCallback, useState, type CSSProperties } from "react"
 
 import { BookOpen, MessageSquareText } from "lucide-react"
 
 import type { DailyLearningMaterial } from "../../api/types"
 
 import LearningSession from "./LearningSession"
+import { ResizeHandle, useResizablePane } from "../../components/ui/ResizableSplit"
 
 import MaterialsCard from "./MaterialsCard"
 
@@ -48,6 +49,14 @@ export default function DailyLearningWorkspace({
   const [mobileView, setMobileView] = useState<"materials" | "session">(
     "session",
   )
+
+  const materialsPane = useResizablePane({
+    storageKey: "studyflow_learning_materials_w",
+    defaultWidth: 340,
+    minWidth: 240,
+    maxWidth: 560,
+    side: "left",
+  })
 
   const select = useCallback(
     (items: DailyLearningMaterial[]) => setSelected(items),
@@ -93,7 +102,10 @@ export default function DailyLearningWorkspace({
           Phiên học
         </button>
       </div>
-      <div className="daily-learning-workspace">
+      <div
+        className={`daily-learning-workspace is-resizable${materialsPane.dragging ? " is-resizing" : ""}`}
+        style={{ "--learning-materials-w": `${materialsPane.width}px` } as CSSProperties}
+      >
         <div className={mobileView !== "materials" ? "is-mobile-hidden" : ""}>
           <MaterialsCard
             notify={notify}
@@ -104,6 +116,10 @@ export default function DailyLearningWorkspace({
             onMaterialsMutated={onSharedMaterialsChanged}
           />
         </div>
+        <ResizeHandle
+          label="Thay đổi độ rộng khung Tài liệu và Trợ lý học tập"
+          {...materialsPane.handleProps}
+        />
         <div className={mobileView !== "session" ? "is-mobile-hidden" : ""}>
           <LearningSession
             notify={notify}

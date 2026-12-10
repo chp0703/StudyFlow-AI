@@ -1,14 +1,15 @@
-import { useRef, useState, type FormEvent, type KeyboardEvent } from "react"
+import { useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from "react"
 import {
+  ArrowUp,
   BookOpen,
   FileText,
   MessageSquareText,
-  Send,
   Sparkles,
   Upload,
 } from "lucide-react"
 import Button from "../../components/ui/Button"
 import Card from "../../components/ui/Card"
+import { ResizeHandle, useResizablePane } from "../../components/ui/ResizableSplit"
 
 type MobileView = "materials" | "session"
 
@@ -25,6 +26,13 @@ export default function DemoLearningWorkspace() {
   const [notice, setNotice] = useState("")
   const [mobileView, setMobileView] = useState<MobileView>("session")
   const uploadRef = useRef<HTMLInputElement>(null)
+  const materialsPane = useResizablePane({
+    storageKey: "studyflow_learning_materials_w",
+    defaultWidth: 340,
+    minWidth: 240,
+    maxWidth: 560,
+    side: "left",
+  })
 
   function explainDemoLimit(event: FormEvent) {
     event.preventDefault()
@@ -70,19 +78,22 @@ export default function DemoLearningWorkspace() {
           Phiên học
         </button>
       </div>
-      <div className="daily-learning-workspace is-demo">
-        <input
-          ref={uploadRef}
-          className="hidden"
-          type="file"
-          accept=".pdf,.txt,.md"
-          multiple
-          onChange={(event) => {
-            setFiles(Array.from(event.target.files ?? [], (file) => file.name))
-            setNotice("Tệp chỉ được hiển thị cục bộ, chưa được tải lên.")
-            event.target.value = ""
-          }}
-        />
+      <input
+        ref={uploadRef}
+        className="hidden"
+        type="file"
+        accept=".pdf,.txt,.md"
+        multiple
+        onChange={(event) => {
+          setFiles(Array.from(event.target.files ?? [], (file) => file.name))
+          setNotice("Tệp chỉ được hiển thị cục bộ, chưa được tải lên.")
+          event.target.value = ""
+        }}
+      />
+      <div
+        className={`daily-learning-workspace is-demo is-resizable${materialsPane.dragging ? " is-resizing" : ""}`}
+        style={{ "--learning-materials-w": `${materialsPane.width}px` } as CSSProperties}
+      >
         <Card
           className={`study-card learning-materials-card ${
             mobileView !== "materials" ? "is-mobile-hidden" : ""
@@ -143,6 +154,11 @@ export default function DemoLearningWorkspace() {
             </p>
           </div>
         </Card>
+
+        <ResizeHandle
+          label="Thay đổi độ rộng khung Tài liệu và Trợ lý học tập"
+          {...materialsPane.handleProps}
+        />
 
         <Card
           className={`study-card learning-session-card ${
@@ -245,7 +261,7 @@ export default function DemoLearningWorkspace() {
                     disabled={!input.trim()}
                     aria-label="Gửi câu hỏi minh hoạ"
                   >
-                    <Send size={17} aria-hidden="true" />
+                    <ArrowUp size={17} strokeWidth={2.4} aria-hidden="true" />
                     <span>Gửi</span>
                   </Button>
                 </div>
