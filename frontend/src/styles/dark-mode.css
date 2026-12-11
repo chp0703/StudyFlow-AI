@@ -448,6 +448,58 @@
   color: #ffe4e6;
 }
 
+:root[data-theme="dark"] .planner-calendar .schedule-event {
+  --evt-ink: #e0f2fe !important;
+}
+
+:root[data-theme="dark"] .task-panel-list li {
+  background: #172033;
+  border-color: #334569;
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .task-panel-list li > strong {
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .task-panel-meta,
+:root[data-theme="dark"] .task-panel-description,
+:root[data-theme="dark"] .task-panel-description-text {
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .status-chip.is-draft,
+:root[data-theme="dark"] .status-chip.is-confirmed,
+:root[data-theme="dark"] .status-chip.is-unscheduled {
+  background: #272f42;
+  border-color: #64748b;
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .planner-notice {
+  background: #172033;
+  border-color: #334569;
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .planner-notice.is-error,
+:root[data-theme="dark"] .planner-notice.is-clarification {
+  background: #2c2415;
+  border-color: #7c5b24;
+  color: #fcd34d;
+}
+
+:root[data-theme="dark"] .planner-notice.is-info {
+  background: #201b36;
+  color: #ddd6fe;
+}
+
+:root[data-theme="dark"] .planner-notice.is-success {
+  background: #132a28;
+  border-color: #2b6c55;
+  color: #86efac;
+}
+
 :root[data-theme="dark"] .planner-tabs,
 :root[data-theme="dark"] .planner-view-switch,
 :root[data-theme="dark"] .study-segmented {
