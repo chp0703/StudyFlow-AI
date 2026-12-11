@@ -462,6 +462,12 @@
   color: #f8fafc;
 }
 
+:root[data-theme="dark"] .priority-badge {
+  background: #272f42;
+  border: 1px solid #3a4966;
+  color: #e2e8f0;
+}
+
 :root[data-theme="dark"] .task-panel-meta,
 :root[data-theme="dark"] .task-panel-description,
 :root[data-theme="dark"] .task-panel-description-text {
@@ -498,6 +504,12 @@
   background: #132a28;
   border-color: #2b6c55;
   color: #86efac;
+}
+
+:root[data-theme="dark"] .assistant-result {
+  background: #172033;
+  border-color: #334569;
+  color: #e2e8f0;
 }
 
 :root[data-theme="dark"] .planner-tabs,

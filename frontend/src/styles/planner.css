@@ -555,6 +555,7 @@
 .planner-calendar .schedule-event {
   z-index: 2;
   position: absolute;
+  container-type: inline-size;
   left: 4px; right: 4px; width: auto;
   min-height: 28px;
   padding: 4px 10px 4px 12px;
@@ -625,6 +626,15 @@
   flex: 0 0 auto;
   font-size: 10.5px;
   line-height: 1.2;
+}
+@container (max-width: 160px) {
+  .planner-calendar .schedule-event.is-compact strong {
+    position: absolute;
+    inset-inline: 10px 6px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .planner-calendar .schedule-event.is-compact small { display: none; }
 }
 .planner-calendar .priority-high {
   --evt: var(--pink);
