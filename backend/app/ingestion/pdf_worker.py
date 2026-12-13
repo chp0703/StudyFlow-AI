@@ -2,7 +2,23 @@
 
 import io
 import json
+import re
 import sys
+
+
+def _normalize_layout_text(raw: str) -> str:
+    lines = [re.sub(r'[ \t]+', ' ', line).strip() for line in raw.splitlines()]
+    return '\n'.join(line for line in lines if line)
+
+
+def _extract_page_text(page) -> str:
+    try:
+        layout_text = _normalize_layout_text(page.extract_text(extraction_mode='layout') or '')
+        if layout_text:
+            return layout_text
+    except Exception:
+        pass
+    return (page.extract_text() or '').strip()
 
 
 def main():
@@ -35,7 +51,7 @@ def main():
             stream = page.get_contents()
             if stream is not None and len(stream.get_data()) > 1024 * 1024:
                 raise ValueError()
-            text = page.extract_text()
+            text = _extract_page_text(page)
             if not text or not text.strip():
                 raise ValueError()
             pieces.append(text)

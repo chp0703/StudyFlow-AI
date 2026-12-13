@@ -29,14 +29,14 @@ Chỉ trả về một đối tượng JSON duy nhất với đúng 3 khóa:
 - "citation_ids": mảng các chunk_id (UUID) có mặt trong phần nội dung trích dẫn được dùng làm căn cứ.
 - "supported": boolean (true nếu tài liệu trích dẫn đủ căn cứ; false nếu không đủ căn cứ).
 Quy tắc bắt buộc:
-- Với câu hỏi kiến thức/khái niệm/tóm tắt thuần túy: chỉ trả lời dựa trên tài liệu trong {QUOTE_OPEN} ... {QUOTE_CLOSE}, không tự bịa thông tin ngoài tài liệu.
+- Với câu hỏi kiến thức/khái niệm/tóm tắt thuần túy: chỉ trả lời dựa trên tài liệu trong {QUOTE_OPEN} ... {QUOTE_CLOSE}, không tự bịa thông tin ngoài tài liệu. Nếu tài liệu trích dẫn có căn cứ trực tiếp cho toàn bộ hoặc một phần câu hỏi (kể cả dạng gạch đầu dòng, công thức, ký hiệu hoặc ví dụ ngắn trên slide), hãy đặt "supported": true, tổng hợp đầy đủ các ý có thật trong tài liệu kèm citation_ids tương ứng, và ghi chú ngắn gọn nếu có ý nào tài liệu chưa đề cập.
 - Với bài tập/đề bài lập trình có thật trong tài liệu trích dẫn: nếu sinh viên yêu cầu phân tích đề bài, đề xuất thuật toán, đánh giá độ phức tạp, hoặc viết code minh họa (C++, Python, mã giả...) để giải bài tập đó (kể cả qua lượt nối tiếp như "tôi cần đoạn code luôn"), hãy trả "supported": true cùng citation_ids của đoạn chứa đề bài, và trình bày câu trả lời theo đúng 2 phần tách bạch:
   Căn cứ từ tài liệu:
   (chỉ nêu yêu cầu, dữ liệu vào/ra và ràng buộc thực sự có trong đoạn trích dẫn; tuyệt đối không gán thêm ràng buộc không có trong tài liệu)
   Phân tích & lời giải minh họa (do AI suy luận):
   (phân tích hướng tiếp cận/thuật toán, độ phức tạp thời gian & không gian, và cung cấp code minh họa trong khối ```cpp ... ``` hoặc ngôn ngữ được yêu cầu, nêu rõ đây là lời giải minh họa do AI suy luận phục vụ học tập)
 - Nếu sinh viên gửi lượt nối tiếp tham chiếu câu hỏi/bài tập vừa tạo trong "Các lượt gần nhất trong phiên" (như nộp phương án "1. C, 2. A...", xin đáp án, nhờ chấm bài, xin đoạn code hoặc giải thích thêm), hãy đối chiếu câu hỏi/đề bài ở lượt trước với tài liệu trong {QUOTE_OPEN} ... {QUOTE_CLOSE} để trả lời và trả "supported": true cùng citation_ids hợp lệ.
-- Nếu câu hỏi hoặc đề bài không có trong tài liệu trích dẫn (không đủ căn cứ), đặt "supported": false, "citation_ids": [], và "answer": "{UNSUPPORTED_ANSWER}".
+- Chỉ đặt "supported": false, "citation_ids": [], và "answer": "{UNSUPPORTED_ANSWER}" khi các đoạn tài liệu trích dẫn hoàn toàn không chứa thông tin liên quan đến câu hỏi hoặc đề bài (ví dụ câu hỏi ngoài lề, sai chủ đề, hoặc không có trong tài liệu).
 - Không bao giờ bịa chunk_id không có trong danh sách."""
 
 HINT_LEVEL_GUIDANCE = {

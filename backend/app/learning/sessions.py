@@ -32,7 +32,7 @@ from .hints import normalize_hint_answer, resolve_hint_target_and_level
 from .summary import SummaryNormalizationError, build_summary_messages, normalize_summary
 
 log = logging.getLogger(__name__)
-DEFAULT_RETRIEVAL_K = 6
+DEFAULT_RETRIEVAL_K = 10
 _FOLLOWUP_MAX_CHARS = 180
 _FOLLOWUP_MAX_WORDS = 20
 _CHOICE_REPLY_RE = re.compile(r"(?:^|[\n,;\s])\d+[.):\-\s]+[a-dA-D](?:$|[\s.,;)])")
