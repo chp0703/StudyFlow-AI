@@ -6,8 +6,17 @@ import re
 import sys
 
 
+_CONTROL_CHARS_RE = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]')
+
+
+def _strip_control_chars(raw: str) -> str:
+    """Remove NUL and non-whitespace C0/DEL control bytes from PDF font CMaps."""
+    return _CONTROL_CHARS_RE.sub('', raw)
+
+
 def _normalize_layout_text(raw: str) -> str:
-    lines = [re.sub(r'[ \t]+', ' ', line).strip() for line in raw.splitlines()]
+    cleaned = _strip_control_chars(raw)
+    lines = [re.sub(r'[ \t]+', ' ', line).strip() for line in cleaned.splitlines()]
     return '\n'.join(line for line in lines if line)
 
 
@@ -18,7 +27,7 @@ def _extract_page_text(page) -> str:
             return layout_text
     except Exception:
         pass
-    return (page.extract_text() or '').strip()
+    return _strip_control_chars(page.extract_text() or '').strip()
 
 
 def main():

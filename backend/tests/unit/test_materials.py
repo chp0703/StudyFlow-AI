@@ -98,6 +98,22 @@ class MaterialParsingTests(unittest.TestCase):
             with self.assertRaises(WorkflowError):
                 self.prepare(body)
 
+    def test_pdf_with_nul_control_bytes_prepares_clean_chunks(self):
+        pdf = small_pdf(b'BT /F1 12 Tf 10 100 Td (Matrix\\000\\001OK) Tj ET')
+        body = {**upload_body(), 'filename': 'matrix.pdf', 'mime_type': 'application/pdf',
+                'content_base64': base64.b64encode(pdf).decode()}
+        result = self.prepare(body)
+        self.assertTrue(contract.is_valid('StoreMaterialArguments', result))
+        self.assertEqual(result['chunks'][0]['text'], 'MatrixOK')
+
+    def test_assessment_rejects_unexpected_nul_from_reader(self):
+        body = {**upload_body(), 'filename': 'x.pdf', 'mime_type': 'application/pdf',
+                'content_base64': base64.b64encode(small_pdf(b'BT /F1 12 Tf 10 100 Td (OK) Tj ET')).decode()}
+        with patch('backend.app.assessment.materials.read_document_pages', return_value=['bad\x00page']):
+            with self.assertRaises(WorkflowError) as error:
+                self.prepare(body)
+        self.assertEqual(error.exception.code, 'INVALID_PARAMETER')
+
 
 class MaterialOperationsTests(unittest.TestCase):
     def test_uppercase_UUIDs_use_same_material_for_upload_read_and_search(self):
