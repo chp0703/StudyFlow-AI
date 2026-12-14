@@ -175,6 +175,16 @@ class PdfTests(unittest.TestCase):
             read_document(small_pdf(b'q Q'), 'application/pdf')
         self.assertEqual(error.exception.code, 'INVALID_PARAMETER')
 
+    def test_pdf_control_characters_are_stripped_and_control_only_pages_rejected(self):
+        cleaned = read_document(
+            small_pdf(b'BT /F1 12 Tf 10 100 Td (Matrix\\000\\001\\003\\010OK) Tj ET'),
+            'application/pdf',
+        )
+        self.assertEqual(cleaned.strip(), 'MatrixOK')
+        with self.assertRaises(WorkflowError) as error:
+            read_document(small_pdf(b'BT /F1 12 Tf 10 100 Td (\\000\\001) Tj ET'), 'application/pdf')
+        self.assertEqual(error.exception.code, 'INVALID_PARAMETER')
+
 
 if __name__ == '__main__':
     unittest.main()

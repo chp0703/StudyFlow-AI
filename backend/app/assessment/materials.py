@@ -25,6 +25,8 @@ def prepare_material(body: dict, *, user_id: str, material_id: str, now) -> dict
     content = decode_upload(body['filename'], body['mime_type'], body['content_base64'], max_bytes=MAX_BYTES)
     pages = read_document_pages(content, body['mime_type'], max_bytes=MAX_BYTES,
                                 max_pages=MAX_PAGES, max_text=MAX_TEXT, timeout=15)
+    if any('\x00' in page for page in pages):
+        raise invalid('Văn bản chứa ký tự không hợp lệ.')
     chunks = []
     for page, text in enumerate(pages, 1):
         text = text.strip()

@@ -369,6 +369,13 @@ class TestActualPdfIndexing(unittest.TestCase):
         self.assertEqual(res.page_count, 1)
         self.assertIn("StudyFlow AI Lesson 1", res.f3_chunks[0]["text"])
 
+    def test_extract_and_index_pdf_with_nul_and_control_chars(self):
+        data = small_pdf(b"BT /F1 12 Tf 10 100 Td (Ma tran \\000I3 | A-1\\001) Tj ET")
+        res = index_document(data, "application/pdf", model=self.fake_model)
+        self.assertEqual(res.page_count, 1)
+        self.assertIn("Ma tran I3 | A-1", res.f3_chunks[0]["text"])
+        self.assertNotIn("\x00", res.f3_chunks[0]["text"])
+
 
 class TestPageCeiling(unittest.TestCase):
     def test_learning_page_ceiling_matches_assessment(self):
