@@ -7,6 +7,7 @@ import {
   ListTodo,
   Pause,
   Play,
+  RotateCcw,
 } from "lucide-react"
 
 import Button from "./ui/Button"
@@ -120,18 +121,32 @@ export default function HomeSummary({
           ) : card.toggle ? (
             <div className="summary-link">
               {summary(card)}
-              <Button
-                className="icon-button secondary"
-                aria-label={running ? "Tạm dừng đếm giờ" : "Bắt đầu đếm giờ"}
-                title={running ? "Tạm dừng" : "Bắt đầu"}
-                onClick={() => setRunning((r) => !r)}
-              >
-                {running ? (
-                  <Pause aria-hidden="true" size={15} />
-                ) : (
-                  <Play aria-hidden="true" size={15} />
-                )}
-              </Button>
+              <div className="summary-timer-actions">
+                <Button
+                  className="icon-button secondary"
+                  aria-label={running ? "Tạm dừng đếm giờ" : "Bắt đầu đếm giờ"}
+                  title={running ? "Tạm dừng" : "Bắt đầu"}
+                  onClick={() => setRunning((r) => !r)}
+                >
+                  {running ? (
+                    <Pause aria-hidden="true" size={15} />
+                  ) : (
+                    <Play aria-hidden="true" size={15} />
+                  )}
+                </Button>
+                <Button
+                  className="icon-button secondary"
+                  aria-label="Đặt lại phiên tập trung"
+                  title="Đặt lại phiên tập trung"
+                  disabled={!running && elapsedMs === 0}
+                  onClick={() => {
+                    setRunning(false)
+                    setElapsedMs(0)
+                  }}
+                >
+                  <RotateCcw aria-hidden="true" size={15} />
+                </Button>
+              </div>
             </div>
           ) : (
             summary(card)
