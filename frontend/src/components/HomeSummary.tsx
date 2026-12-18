@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 
 import {
   CalendarDays,
+  ChevronDown,
   ChevronRight,
   Clock3,
   ListTodo,
@@ -17,6 +18,9 @@ import Card from "./ui/Card"
 import type { Task } from "../types/task"
 
 import { daysUntil } from "../utils/date"
+
+const maxDeadlineDays = 7
+const deadlineOptions = Array.from({ length: maxDeadlineDays }, (_, index) => index + 1)
 
 const formatElapsed = (ms: number) => {
   const s = Math.floor(ms / 1000)
@@ -37,6 +41,7 @@ export default function HomeSummary({
 
   go: (page: string) => void
 }) {
+  const [upcomingDeadlineDays, setUpcomingDeadlineDays] = useState(maxDeadlineDays)
   const [running, setRunning] = useState(false)
   const [elapsedMs, setElapsedMs] = useState(0)
 
@@ -52,7 +57,7 @@ export default function HomeSummary({
   const deadlines = tasks.filter((task) => {
     const days = daysUntil(task.deadline)
 
-    return !task.done && days > 0 && days <= 5
+    return !task.done && days > 0 && days <= upcomingDeadlineDays
   })
 
   const cards = [
@@ -69,7 +74,7 @@ export default function HomeSummary({
     },
 
     {
-      title: "Deadline 5 ngày tới",
+      title: `Deadline ${upcomingDeadlineDays} ngày tới`,
 
       value: String(deadlines.length),
 
@@ -108,16 +113,38 @@ export default function HomeSummary({
   return (
     <div className="home-stats" role="group" aria-label="Tổng quan việc học">
       {cards.map((card) => (
-        <Card key={card.title} className={`summary-card ${card.color}`}>
+        <Card key={card.color} className={`summary-card ${card.color}`}>
           {card.page ? (
-            <Button
-              className="summary-link"
-              onClick={() => go(card.page)}
-              aria-label={`${card.title}: ${card.value}`}
-            >
-              {summary(card)}
-              <ChevronRight aria-hidden="true" size={17} />
-            </Button>
+            <div className="summary-card-row">
+              <Button
+                className="summary-link"
+                onClick={() => go(card.page)}
+                aria-label={`${card.title}: ${card.value}`}
+              >
+                {summary(card)}
+                <ChevronRight aria-hidden="true" size={17} />
+              </Button>
+              {card.color === "summary-rose" && (
+                <div className="summary-deadline-control">
+                  <select
+                    className="summary-deadline-picker"
+                    aria-label="Số ngày tới"
+                    title="Chọn số ngày tới"
+                    value={upcomingDeadlineDays}
+                    onChange={(event) =>
+                      setUpcomingDeadlineDays(Number(event.target.value))
+                    }
+                  >
+                    {deadlineOptions.map((days) => (
+                      <option key={days} value={days} aria-label={`${days} ngày`}>
+                        {days}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown aria-hidden="true" size={12} />
+                </div>
+              )}
+            </div>
           ) : card.toggle ? (
             <div className="summary-link">
               {summary(card)}

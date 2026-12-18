@@ -13,3 +13,36 @@
 .summary-link>svg { color: var(--color-muted); width: 16px; }
 
 .summary-timer-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+
+.summary-card-row { display: flex; align-items: center; gap: 6px; }
+.summary-deadline-control {
+  position: relative;
+  flex-shrink: 0;
+  color: var(--color-ink);
+}
+
+.summary-deadline-control > .summary-deadline-picker {
+  appearance: none;
+  width: 42px;
+  min-height: 32px;
+  padding: 3px 18px 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--pastel-blush);
+  color: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.summary-deadline-control > .summary-deadline-picker:hover {
+  border-color: var(--pink);
+}
+
+.summary-deadline-control > svg {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
