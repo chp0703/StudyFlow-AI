@@ -179,3 +179,10 @@
 - TypeScript, build và 213 test frontend đạt. Chưa thử luồng đăng nhập API.
 
 - Thêm lớp phủ tối 42% cho phần ngoài vùng thao tác trong tour. Kiểm tra trên trình duyệt demo rằng vùng sáng khớp ô đang hướng dẫn sau khi cuộn, ô vẫn nhập được và lớp phủ biến mất khi thoát.
+
+## 2026-12-18 — Điều khiển Trang chủ và lối tắt Hướng dẫn
+
+- Đặt lại Phiên tập trung sẽ dừng đồng hồ và đưa thời gian về 00:00:00.
+- Thẻ Deadline mặc định lọc 7 ngày. Nút chọn nhỏ cho phép đổi từ 1 đến 7 ngày.
+- Các nút trong Hướng dẫn mở trực tiếp Lập kế hoạch, Đánh giá kiến thức và Học cùng AI trên giao diện hiện tại của main.
+- TypeScript, build và 228 test frontend đạt. Đã thử bộ chọn, đặt lại đồng hồ và ba lối tắt trên bản demo.

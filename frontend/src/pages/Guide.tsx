@@ -24,7 +24,6 @@ const FEATURE_GUIDES: Array<{
   steps: string[]
   demoSteps: string[]
   cta: string
-  target: "planner" | "study"
 }> = [
   {
     id: "planner",
@@ -44,7 +43,6 @@ const FEATURE_GUIDES: Array<{
       "Xem thẻ đề xuất thay đổi rồi bấm Duyệt hoặc Từ chối.",
     ],
     cta: "Mở Lập kế hoạch",
-    target: "planner",
   },
   {
     id: "assessment",
@@ -63,8 +61,7 @@ const FEATURE_GUIDES: Array<{
       "Chọn phương án và bấm Kiểm tra đáp án để xem giải thích chi tiết.",
       "Hoàn thành câu cuối để xem thống kê kết quả minh họa.",
     ],
-    cta: "Mở Học tập",
-    target: "study",
+    cta: "Mở Đánh giá kiến thức",
   },
   {
     id: "learning",
@@ -83,8 +80,7 @@ const FEATURE_GUIDES: Array<{
       "Thử đặt câu hỏi mẫu và bấm xem gợi ý từng bước không lộ đáp án sớm.",
       "Kết nối tài khoản ở chế độ API để tải tài liệu cá nhân và hỏi AI thật.",
     ],
-    cta: "Mở Học tập",
-    target: "study",
+    cta: "Mở Học cùng AI",
   },
 ]
 
@@ -96,7 +92,7 @@ export default function Guide({
 }: {
   connected: boolean
   onOpenPlanner: () => void
-  onOpenStudy: () => void
+  onOpenStudy: (area: Exclude<GuideTab, "planner">) => void
   onReplayTour: () => void
 }) {
   const [activeTab, setActiveTab] = useState<GuideTab>("planner")
@@ -104,9 +100,9 @@ export default function Guide({
   const ActiveIcon = activeGuide.icon
   const activeSteps = connected ? activeGuide.steps : activeGuide.demoSteps
 
-  const openTarget = (target: "planner" | "study") => {
+  const openTarget = (target: GuideTab) => {
     if (target === "planner") onOpenPlanner()
-    else onOpenStudy()
+    else onOpenStudy(target)
   }
 
   return (
@@ -196,7 +192,7 @@ export default function Guide({
                 <p>{activeGuide.summary}</p>
               </div>
             </div>
-            <Button className="guide-intro-primary" onClick={() => openTarget(activeGuide.target)}>
+            <Button className="guide-intro-primary" onClick={() => openTarget(activeGuide.id)}>
               <span>{activeGuide.cta}</span>
               <ArrowRight size={15} aria-hidden="true" />
             </Button>
