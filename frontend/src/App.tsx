@@ -1315,7 +1315,10 @@ export default function App() {
             connected={apiEnabled}
             onOpenPlanner={() => go("Planner")}
             onReplayTour={() => setShowGuideTour(true)}
-            onOpenStudy={() => go("Study")}
+            onOpenStudy={(area) => {
+              setStudyArea(area)
+              go("Study")
+            }}
           />
         )}
         {page === "Planner" && (
